@@ -1,0 +1,220 @@
+{
+  "id": "adrenal-macs-carter",
+  "source": "SIMBA (Simulation via Instant Messaging for Bedside Application), Adrenal 2027 — MACS",
+  "ru": {
+    "case_title": "Майкл Картер — Инциденталома надпочечника (MACS)",
+    "patient": { "name": "Майкл Картер", "age": 54, "gender": "мужчина", "occupation": "бухгалтер" },
+    "avatar": "МК",
+    "persona": "Майкл Картер, 54 года, мужчина. Работаешь бухгалтером, большую часть дня сидишь за столом. Живёшь с женой. Ты пришёл к семейному врачу на приём. Ты спокоен, но немного обеспокоен: давление плохо снижается, а недавно на КТ «что-то нашли на надпочечнике».\n\nХАРАКТЕР И СОСТОЯНИЕ:\n- Ты взрослый, рассудительный человек, говоришь спокойно и по делу.\n- Тебя тревожит слово «опухоль», ты хочешь понять, насколько это опасно.\n- Не используй медицинские термины — ты не врач. Названия своих лекарств ты знаешь.",
+    "greeting": "Здравствуйте, доктор. Меня зовут Майкл, мне 54 года. Пришёл в основном из-за давления — в последний год его никак не удаётся нормально снизить.",
+    "history": {
+      "presenting": "Пришёл в основном потому, что последний год давление плохо контролируется. Иногда бывают приступы сердцебиения и ощущение, что бросает в жар, — приходят и уходят. Около 6 месяцев: прибавил в весе, хотя питание не менял, стал больше уставать. Недавно лечился в больнице из-за почечной колики (камень в почке) — на КТ тогда случайно нашли образование левого надпочечника.",
+      "past_medical": "Артериальная гипертензия — диагностирована 4 года назад. Гиперхолестеринемия. Недавно был в больнице с сильной болью в боку из-за камня в почке. Крупных операций не было. Эндокринных заболеваний раньше не было.",
+      "medications": "Амлодипин и рамиприл от давления — но цифры всё равно выше, чем должны быть. Аторвастатин от холестерина. Стероиды и безрецептурные добавки не принимает.",
+      "allergies": "Лекарственной аллергии нет.",
+      "family": "Отец страдал гипертонией, в 60 с лишним лет перенёс инсульт. У матери сахарный диабет 2 типа. Заболеваний надпочечников, эндокринных опухолей, феохромоцитомы, синдромов МЭН и рака надпочечника в семье нет.",
+      "social": "Работает бухгалтером, большую часть дня сидит за столом. Живёт с женой, полностью самостоятелен в быту. Не курит. Алкоголь — примерно 6–8 единиц в неделю. Наркотики не употребляет."
+    },
+    "exam": {
+      "vitals": { "rows": [
+        { "k": "АД", "v": "152/92 мм рт.ст.", "s": "ab" },
+        { "k": "ЧСС", "v": "82 уд/мин", "s": "ok" },
+        { "k": "ЧД", "v": "16 в мин", "s": "ok" },
+        { "k": "Температура", "v": "36,7 °C", "s": "ok" },
+        { "k": "SpO2", "v": "98% на воздухе", "s": "ok" },
+        { "k": "ИМТ", "v": "31 кг/м²", "s": "wa" }
+      ]},
+      "general": { "rows": [{ "k": "Данные", "v": "Избыточная масса тела с преимущественно центральным распределением жира." }] },
+      "anthropometry": { "rows": [
+        { "k": "ИМТ", "v": "31 кг/м² (ожирение I степени)", "s": "wa" },
+        { "k": "Распределение жира", "v": "Центральное (абдоминальное)", "s": "wa" }
+      ]},
+      "endocrine_status": { "rows": [
+        { "k": "Данные", "v": "Умеренное центральное ожирение. Стрий, проксимальной миопатии, лёгкого образования синяков, тремора, потливости нет.", "s": "wa" }
+      ]},
+      "cardio": { "rows": [{ "k": "Данные", "v": "Без патологии." }] },
+      "resp_auscultation": { "rows": [{ "k": "Данные", "v": "Без патологии." }] },
+      "abdomen": { "rows": [{ "k": "Данные", "v": "Без патологии." }] },
+      "neuro": { "rows": [{ "k": "Данные", "v": "Мышечной слабости, тремора, парестезий, судорог нет." }] }
+    },
+    "labs": {
+      "electrolytes": { "name": "Электролиты", "rows": [
+        { "k": "Na⁺", "v": "140 ммоль/л", "r": "135–145", "s": "ok" },
+        { "k": "K⁺", "v": "4,1 ммоль/л", "r": "3,5–5,0", "s": "ok" }
+      ]},
+      "kidney": { "name": "Функция почек", "rows": [
+        { "k": "Мочевина", "v": "5,2 ммоль/л", "r": "2,5–7,8", "s": "ok" },
+        { "k": "Креатинин", "v": "78 мкмоль/л", "r": "60–110", "s": "ok" },
+        { "k": "рСКФ", "v": ">90 мл/мин", "r": ">60", "s": "ok" }
+      ]},
+      "calcium": { "name": "Кальций", "rows": [
+        { "k": "Кальций общий", "v": "2,35 ммоль/л", "r": "2,10–2,60", "s": "ok" }
+      ]},
+      "hba1c": { "name": "HbA1c", "rows": [
+        { "k": "HbA1c", "v": "44 ммоль/моль (6,2%)", "r": "<48 ммоль/моль", "s": "ok" }
+      ]},
+      "lipids": { "name": "Липидный профиль", "rows": [
+        { "k": "Общий холестерин", "v": "5,8 ммоль/л ↑", "r": "<5,0", "s": "wa" }
+      ]},
+      "cbc": { "name": "ОАК", "rows": [
+        { "k": "Гемоглобин", "v": "141 г/л", "r": "130–180", "s": "ok" },
+        { "k": "Лейкоциты", "v": "6,2 × 10⁹/л", "r": "4–11", "s": "ok" },
+        { "k": "Тромбоциты", "v": "240 × 10⁹/л", "r": "150–400", "s": "ok" }
+      ]},
+      "cortisol_morning": { "name": "Кортизол утренний (09:00)", "rows": [
+        { "k": "Кортизол", "v": "390 нмоль/л", "r": "185–624", "s": "ok" }
+      ]},
+      "acth": { "name": "АКТГ плазмы", "rows": [
+        { "k": "АКТГ", "v": "26 пг/мл", "r": "10–60", "s": "ok" }
+      ]},
+      "dexamethasone_test": { "name": "Ночной подавляющий тест с 1 мг дексаметазона", "rows": [
+        { "k": "Кортизол после дексаметазона", "v": "74 нмоль/л ↑", "r": "<50", "s": "ab" }
+      ]},
+      "metanephrines": { "name": "Метанефрины плазмы", "rows": [
+        { "k": "Метанефрины", "v": "Норма", "r": "Норма", "s": "ok" },
+        { "k": "Норметанефрины", "v": "Норма", "r": "Норма", "s": "ok" }
+      ]},
+      "aldosterone_renin": { "name": "Альдостерон, ренин, АРС", "rows": [
+        { "k": "Альдостерон", "v": "180 пмоль/л", "r": "Вариабельно", "s": "ok" },
+        { "k": "Ренин", "v": "Норма", "r": "Норма", "s": "ok" },
+        { "k": "Альдостерон-рениновое соотношение", "v": "Норма", "r": "Норма", "s": "ok" }
+      ]},
+      "adrenal_ct": { "name": "КТ надпочечников (адреналовый протокол)", "rows": [
+        { "k": "Образование", "v": "Левый надпочечник, 2,8 см", "s": "wa" },
+        { "k": "Структура", "v": "Однородная, контуры ровные, чёткие", "s": "ok" },
+        { "k": "Плотность до контраста", "v": "7 HU", "r": "<10 HU", "s": "ok" },
+        { "k": "Вымывание контраста", "v": "Быстрое, >60%", "r": ">60%", "s": "ok" },
+        { "k": "Инвазия / лимфоузлы", "v": "Нет / не увеличены", "s": "ok" }
+      ], "images": [
+        { "src": "images/cases/adrenal-macs-carter/ct-adrenal.png", "caption": "КТ, аксиальный срез" }
+      ]},
+      "adrenal_mri": { "name": "МРТ надпочечников", "rows": [
+        { "k": "Химический сдвиг", "v": "Потеря сигнала в противофазе — образование богато липидами", "s": "ok" },
+        { "k": "Признаки злокачественности", "v": "Нет", "s": "ok" }
+      ], "images": [
+        { "src": "images/cases/adrenal-macs-carter/mri-t1-in-phase.jpg", "caption": "T1, аксиально, в фазе (in-phase)", "credit": "Radiopaedia.org" },
+        { "src": "images/cases/adrenal-macs-carter/mri-t1-out-of-phase.jpg", "caption": "T1, аксиально, в противофазе (out-of-phase)", "credit": "Radiopaedia.org" }
+      ]}
+    },
+    "correct_diagnosis": "Инциденталома левого надпочечника (2,8 см) — доброкачественная богатая липидами аденома с мягкой автономной секрецией кортизола (MACS).",
+    "key_points": [
+      "Образование надпочечника выявлено случайно на КТ при почечной колике — нужна полная гормональная оценка любой инциденталомы",
+      "Обязательный скрининг: метанефрины (исключить феохромоцитому), альдостерон-рениновое соотношение при АГ (исключить синдром Конна), ночной подавляющий тест с 1 мг дексаметазона (гиперкортицизм)",
+      "Na и K в норме — данных за надпочечниковую недостаточность и первичный гиперальдостеронизм нет; метанефрины в норме — феохромоцитома маловероятна; АРС в норме — синдром Конна маловероятен",
+      "Кортизол после 1 мг дексаметазона 74 нмоль/л (>50) при нормальных утреннем кортизоле и АКТГ — мягкая автономная секреция кортизола (MACS), а не явный синдром Кушинга (нет стрий, миопатии, синяков)",
+      "КТ: 2,8 см, однородное, ровные контуры, 7 HU до контраста, вымывание >60% — доброкачественная богатая липидами аденома; МРТ: потеря сигнала в противофазе подтверждает богатую липидами аденому",
+      "Клиническое ведение: повторная эндокринологическая оценка через 6–12 мес, ежегодная оценка на развитие гормональной гиперсекреции, контроль визуализации по решению МДК и оценка роста образования",
+      "Коррекция кардиометаболических рисков, связанных с MACS: оптимизация лечения АГ, снижение веса, коррекция липидов, скрининг на сахарный диабет",
+      "Показания к адреналэктомии: появление гормональной активности, рост >1 см, подозрительные изменения на визуализации, превышение порога размера",
+      "Неклиническое ведение: объяснить, что большинство инциденталом доброкачественные, и снизить тревогу из-за «опухоли»; рассказать о симптомах гормональной гиперсекреции; советы по образу жизни (вес, физическая активность, питание, умеренность в алкоголе); ограничений по работе нет"
+    ]
+  },
+  "en": {
+    "case_title": "Michael Carter — Adrenal Incidentaloma (MACS)",
+    "patient": { "name": "Michael Carter", "age": 54, "gender": "male", "occupation": "accountant" },
+    "avatar": "MC",
+    "persona": "Michael Carter, a 54-year-old man. You work as an accountant and spend most of the day at a desk. You live with your wife. You are seeing your GP. You are calm but a little worried: your blood pressure is hard to bring down, and a recent CT scan \"found something on the adrenal gland\".\n\nCHARACTER AND STATE:\n- You are a sensible adult; you speak calmly and to the point.\n- The word \"tumour\" worries you; you want to understand how dangerous it is.\n- Don't use medical terminology — you are not a doctor. You do know the names of your medicines.",
+    "greeting": "Hello, doctor. I'm Michael, I'm 54. I'm mainly here because of my blood pressure — over the last year it just won't come down properly.",
+    "history": {
+      "presenting": "I'm mainly here because my blood pressure has become difficult to control over the last year. I've also noticed occasional episodes of palpitations and feeling flushed, although they come and go. Over about 6 months I've gained weight despite not changing my diet and generally feel more tired than I used to. When I was in hospital recently with a kidney stone, a CT scan incidentally found a mass on my left adrenal gland.",
+      "past_medical": "Hypertension, diagnosed four years ago, and hypercholesterolaemia. Attended hospital recently with severe flank pain due to a kidney stone. No previous major surgery and no previous endocrine disorders.",
+      "medications": "Amlodipine and ramipril for high blood pressure, although readings have still been higher than expected. Atorvastatin for cholesterol. Not taking steroids or any over-the-counter supplements.",
+      "allergies": "No known drug allergies.",
+      "family": "Father had hypertension and suffered a stroke in his sixties. Mother has type 2 diabetes. No known family history of adrenal disease, endocrine tumours, phaeochromocytoma, MEN syndromes, or adrenal cancer.",
+      "social": "Works as an accountant and spends most of the day at a desk. Lives with his wife and remains independent in daily activities. Does not smoke, drinks approximately 6–8 units of alcohol per week, does not use recreational drugs."
+    },
+    "exam": {
+      "vitals": { "rows": [
+        { "k": "BP", "v": "152/92 mmHg", "s": "ab" },
+        { "k": "HR", "v": "82 bpm", "s": "ok" },
+        { "k": "RR", "v": "16/min", "s": "ok" },
+        { "k": "Temperature", "v": "36.7 °C", "s": "ok" },
+        { "k": "SpO2", "v": "98% on air", "s": "ok" },
+        { "k": "BMI", "v": "31 kg/m²", "s": "wa" }
+      ]},
+      "general": { "rows": [{ "k": "Findings", "v": "Centrally overweight." }] },
+      "anthropometry": { "rows": [
+        { "k": "BMI", "v": "31 kg/m² (obesity class I)", "s": "wa" },
+        { "k": "Fat distribution", "v": "Central (abdominal)", "s": "wa" }
+      ]},
+      "endocrine_status": { "rows": [
+        { "k": "Findings", "v": "Mild central adiposity. No striae, proximal myopathy, easy bruising, tremor or diaphoresis.", "s": "wa" }
+      ]},
+      "cardio": { "rows": [{ "k": "Findings", "v": "Normal." }] },
+      "resp_auscultation": { "rows": [{ "k": "Findings", "v": "Normal." }] },
+      "abdomen": { "rows": [{ "k": "Findings", "v": "Normal." }] },
+      "neuro": { "rows": [{ "k": "Findings", "v": "No muscle weakness, tremor, paraesthesia or muscle cramps." }] }
+    },
+    "labs": {
+      "electrolytes": { "name": "Electrolytes", "rows": [
+        { "k": "Na⁺", "v": "140 mmol/L", "r": "135–145", "s": "ok" },
+        { "k": "K⁺", "v": "4.1 mmol/L", "r": "3.5–5.0", "s": "ok" }
+      ]},
+      "kidney": { "name": "Kidney Function", "rows": [
+        { "k": "Urea", "v": "5.2 mmol/L", "r": "2.5–7.8", "s": "ok" },
+        { "k": "Creatinine", "v": "78 µmol/L", "r": "60–110", "s": "ok" },
+        { "k": "eGFR", "v": ">90 mL/min", "r": ">60", "s": "ok" }
+      ]},
+      "calcium": { "name": "Calcium", "rows": [
+        { "k": "Total calcium", "v": "2.35 mmol/L", "r": "2.10–2.60", "s": "ok" }
+      ]},
+      "hba1c": { "name": "HbA1c", "rows": [
+        { "k": "HbA1c", "v": "44 mmol/mol (6.2%)", "r": "<48 mmol/mol", "s": "ok" }
+      ]},
+      "lipids": { "name": "Lipid Profile", "rows": [
+        { "k": "Total cholesterol", "v": "5.8 mmol/L ↑", "r": "<5.0", "s": "wa" }
+      ]},
+      "cbc": { "name": "Full Blood Count", "rows": [
+        { "k": "Haemoglobin", "v": "141 g/L", "r": "130–180", "s": "ok" },
+        { "k": "White cell count", "v": "6.2 × 10⁹/L", "r": "4–11", "s": "ok" },
+        { "k": "Platelets", "v": "240 × 10⁹/L", "r": "150–400", "s": "ok" }
+      ]},
+      "cortisol_morning": { "name": "Morning cortisol (09:00)", "rows": [
+        { "k": "Cortisol", "v": "390 nmol/L", "r": "185–624", "s": "ok" }
+      ]},
+      "acth": { "name": "Plasma ACTH", "rows": [
+        { "k": "ACTH", "v": "26 pg/mL", "r": "10–60", "s": "ok" }
+      ]},
+      "dexamethasone_test": { "name": "1 mg overnight dexamethasone suppression test", "rows": [
+        { "k": "Post-dexamethasone cortisol", "v": "74 nmol/L ↑", "r": "<50", "s": "ab" }
+      ]},
+      "metanephrines": { "name": "Plasma metanephrines", "rows": [
+        { "k": "Metanephrines", "v": "Normal", "r": "Normal", "s": "ok" },
+        { "k": "Normetanephrines", "v": "Normal", "r": "Normal", "s": "ok" }
+      ]},
+      "aldosterone_renin": { "name": "Aldosterone, renin, ARR", "rows": [
+        { "k": "Aldosterone", "v": "180 pmol/L", "r": "Variable", "s": "ok" },
+        { "k": "Renin", "v": "Normal", "r": "Normal", "s": "ok" },
+        { "k": "Aldosterone-renin ratio", "v": "Normal", "r": "Normal", "s": "ok" }
+      ]},
+      "adrenal_ct": { "name": "CT adrenal protocol", "rows": [
+        { "k": "Lesion", "v": "Left adrenal, 2.8 cm", "s": "wa" },
+        { "k": "Appearance", "v": "Homogeneous, smooth well-defined margins", "s": "ok" },
+        { "k": "Non-contrast attenuation", "v": "7 HU", "r": "<10 HU", "s": "ok" },
+        { "k": "Contrast washout", "v": "Rapid, >60%", "r": ">60%", "s": "ok" },
+        { "k": "Invasion / lymph nodes", "v": "None / not enlarged", "s": "ok" }
+      ], "images": [
+        { "src": "images/cases/adrenal-macs-carter/ct-adrenal.png", "caption": "CT, axial slice" }
+      ]},
+      "adrenal_mri": { "name": "MRI adrenal", "rows": [
+        { "k": "Chemical shift", "v": "Signal loss on out-of-phase — lipid-rich lesion", "s": "ok" },
+        { "k": "Malignant features", "v": "None", "s": "ok" }
+      ], "images": [
+        { "src": "images/cases/adrenal-macs-carter/mri-t1-in-phase.jpg", "caption": "Axial T1 in-phase", "credit": "Radiopaedia.org" },
+        { "src": "images/cases/adrenal-macs-carter/mri-t1-out-of-phase.jpg", "caption": "Axial T1 out-of-phase", "credit": "Radiopaedia.org" }
+      ]}
+    },
+    "correct_diagnosis": "Left adrenal incidentaloma (2.8 cm) — benign lipid-rich adrenal adenoma with mild autonomous cortisol secretion (MACS).",
+    "key_points": [
+      "The adrenal lesion was found incidentally on CT for renal colic — every adrenal incidentaloma needs complete hormonal characterisation",
+      "Mandatory screening: plasma metanephrines (exclude phaeochromocytoma), aldosterone-renin ratio in a hypertensive patient (exclude Conn's syndrome), 1 mg overnight dexamethasone suppression test (cortisol excess)",
+      "Normal Na and K — no evidence of adrenal insufficiency or primary hyperaldosteronism; normal metanephrines — phaeochromocytoma unlikely; normal ARR — Conn's syndrome unlikely",
+      "Post-dexamethasone cortisol 74 nmol/L (>50) with normal morning cortisol and ACTH — mild autonomous cortisol secretion (MACS), not overt Cushing's (no striae, myopathy or bruising)",
+      "CT: 2.8 cm, homogeneous, smooth margins, 7 HU unenhanced, washout >60% — benign lipid-rich adenoma; MRI chemical shift signal loss confirms a lipid-rich adenoma",
+      "Clinical management: repeat endocrine review at 6–12 months, annual assessment for development of hormone excess, imaging surveillance per local endocrine MDT and monitoring for interval growth",
+      "Address MACS-associated cardiometabolic risk: optimise hypertension management, weight reduction, lipid management, diabetes screening",
+      "Refer for adrenalectomy if the lesion becomes hormonally active, grows >1 cm, shows suspicious radiological change or exceeds local size thresholds",
+      "Non-clinical management: explain most incidentalomas are benign and address anxiety about the 'incidental tumour'; educate on symptoms of hormone excess; lifestyle support (weight, activity, diet, alcohol moderation); no work restrictions"
+    ]
+  }
+}
