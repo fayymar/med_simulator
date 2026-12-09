@@ -202,6 +202,10 @@
     .progress-step.active { flex: 1 1 auto; }
     .progress-step.done { cursor: pointer; }
     .progress-bar { justify-content: center; }
+    /* Открыта клавиатура: оставляем место переписке — прячем шапку, этапы и «Далее». */
+    body.typing .exam-header, body.kb-open .exam-header,
+    body.typing .progress-bar, body.kb-open .progress-bar,
+    body.typing .next-btn, body.kb-open .next-btn { display: none; }
   }
   @media (min-width: 900px) {
     .progress-step { cursor: default; }
@@ -1469,7 +1473,12 @@ function translateInstructionScreen() {
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(apply); };
   // Пока печатают — прячем плавающую кнопку отзыва, чтобы не перекрывала «Отправить».
-  document.addEventListener('focusin', e => { if (e.target.matches('input, textarea')) document.body.classList.add('typing'); });
+  document.addEventListener('focusin', e => {
+    if (!e.target.matches('input, textarea')) return;
+    document.body.classList.add('typing');
+    const chat = e.target.closest('.exam-col')?.querySelector('[id^="chatbody-"]');
+    if (chat) requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+  });
   document.addEventListener('focusout', () => document.body.classList.remove('typing'));
   vv.addEventListener('resize', schedule);
   vv.addEventListener('scroll', schedule);
