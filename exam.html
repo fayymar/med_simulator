@@ -56,7 +56,7 @@
   #screen-exam { height: 100vh; height: 100dvh; overflow: hidden; }
   /* Экран кейса привязан к видимой области (visualViewport): при открытой
      клавиатуре на телефоне он сжимается, а не уезжает вверх вместе с чатом. */
-  #screen-exam.active { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); max-height: none; }
+  #screen-exam.active { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); min-height: 0; max-height: none; }
   .exam-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; height: 50px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .exam-header .logo { font-size: 13px; font-weight: 700; color: var(--accent); }
   .exam-header .student-name { font-size: 12px; color: var(--text2); }
