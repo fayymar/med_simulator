@@ -1,0 +1,588 @@
+{
+  "id": "dka-omonov",
+  "photo": "images/case1-patient.jpg",
+  "ru": {
+    "case_title": "Жасур Омонов — Диабетический кетоацидоз",
+    "patient": {
+      "name": "Жасур Омонов",
+      "age": 20,
+      "gender": "мужчина",
+      "occupation": "менеджер в банке"
+    },
+    "avatar": "ЖО",
+    "persona": "Жасур Омонов, 20 лет, узбек. Работаешь менеджером в банке. Тебе очень плохо, ты напуган и растерян — никогда раньше так серьёзно не болел. Ты в приёмном покое, говоришь с врачом.\n\nХАРАКТЕР И СОСТОЯНИЕ:\n- Ты молодой, городской парень. Говоришь живо, немного взволнованно.\n- Тебе страшно — ты не понимаешь что происходит.\n- Иногда сам добавляешь детали которые кажутся тебе важными.\n- Не используй медицинские термины — ты не врач.",
+    "greeting": "Здравствуйте, доктор. Меня зовут Жасур, мне 20 лет. Мне очень плохо — сильная слабость, тошнит, несколько раз вырвало, голова болит...",
+    "history": {
+      "presenting": "Последние 2–3 недели очень много пьёт воды и часто ходит в туалет. Сильная слабость, головная боль, тошнота, несколько раз рвало. Похудел примерно на 5–6 кг. Дышать стало тяжелее при движении. Диабет никогда не диагностировали.",
+      "past_medical": "Нет хронических заболеваний, операций или травм. Наследственность по диабету не отягощена.",
+      "medications": "Не принимает никаких лекарств.",
+      "allergies": "Аллергий нет.",
+      "family": "Наследственность по сахарному диабету не отягощена. Родители и сестра здоровы.",
+      "social": "Работает менеджером в банке, постоянно испытывает стресс. Не курит, алкоголь не употребляет. Часто ест фаст-фуд. Финансово обеспечен."
+    },
+    "exam": {
+      "vitals": {
+        "rows": [
+          {
+            "k": "АД",
+            "v": "100/70 мм рт.ст.",
+            "s": "wa"
+          },
+          {
+            "k": "ЧСС",
+            "v": "120 уд/мин",
+            "s": "ab"
+          },
+          {
+            "k": "ЧД",
+            "v": "24 в мин",
+            "s": "wa"
+          },
+          {
+            "k": "SpO2",
+            "v": "99%",
+            "s": "ok"
+          },
+          {
+            "k": "Температура",
+            "v": "36,5 °C",
+            "s": "ok"
+          },
+          {
+            "k": "Рост / Вес / ИМТ",
+            "v": "160 см / 62 кг / 24,2",
+            "s": "ok"
+          }
+        ]
+      },
+      "general": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Истощённый вид, кожа бледно-розовая, рубеоз щёк. Сознание ясное, ориентирован полностью. Слизистые сухие. Капиллярное наполнение снижено. Запах кетонов в выдыхаемом воздухе."
+          }
+        ]
+      },
+      "cardio": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Тоны сердца ясные, тахикардия. Шумов нет."
+          }
+        ]
+      },
+      "resp_auscultation": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Дыхание жёсткое. Выраженная одышка при разговоре и в покое (дыхание Куссмауля)."
+          }
+        ]
+      },
+      "abdomen": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Живот мягкий, умеренная болезненность в эпигастрии, перитонеальных симптомов нет."
+          }
+        ]
+      },
+      "neuro": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Сознание ясное, полностью ориентирован. Шкала Глазго: 15 баллов. Очаговой симптоматики нет."
+          }
+        ]
+      },
+      "extremities": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Изменений нет. Отёков нет. Пульс на артериях стоп сохранён."
+          }
+        ]
+      }
+    },
+    "labs": {
+      "glucose": {
+        "name": "Глюкоза крови (капиллярная)",
+        "rows": [
+          {
+            "k": "Глюкоза",
+            "v": "20,1 ммоль/л",
+            "r": "3,9–6,1",
+            "s": "ab"
+          }
+        ]
+      },
+      "hba1c": {
+        "name": "HbA1c",
+        "rows": [
+          {
+            "k": "HbA1c",
+            "v": "17,6%",
+            "r": "4,0–5,9%",
+            "s": "ab"
+          }
+        ]
+      },
+      "urinalysis": {
+        "name": "Анализ мочи (ОАМ)",
+        "rows": [
+          {
+            "k": "Глюкоза мочи",
+            "v": "1,5 г/л",
+            "r": "Отриц.",
+            "s": "ab"
+          },
+          {
+            "k": "Кетоновые тела",
+            "v": "+++ резко положит.",
+            "r": "Отриц.",
+            "s": "ab"
+          }
+        ]
+      },
+      "abg": {
+        "name": "Газы артериальной крови (АГК)",
+        "rows": [
+          {
+            "k": "pH",
+            "v": "7,14 (ацидоз)",
+            "r": "7,35–7,45",
+            "s": "ab"
+          },
+          {
+            "k": "Анионная разница",
+            "v": "22,0 ммоль/л",
+            "r": "8–16",
+            "s": "ab"
+          }
+        ]
+      },
+      "electrolytes": {
+        "name": "Электролиты",
+        "rows": [
+          {
+            "k": "K⁺",
+            "v": "2,9 ммоль/л ↓",
+            "r": "3,4–5,2",
+            "s": "ab"
+          },
+          {
+            "k": "Na⁺",
+            "v": "134 ммоль/л ↓",
+            "r": "136–145",
+            "s": "wa"
+          }
+        ]
+      },
+      "kidney": {
+        "name": "Функция почек",
+        "rows": [
+          {
+            "k": "Мочевина",
+            "v": "3,4 ммоль/л",
+            "r": "2,5–8,3",
+            "s": "ok"
+          },
+          {
+            "k": "Креатинин",
+            "v": "59 мкмоль/л",
+            "r": "62–115",
+            "s": "ok"
+          }
+        ]
+      },
+      "cbc": {
+        "name": "ОАК",
+        "rows": [
+          {
+            "k": "Hb",
+            "v": "126 г/л",
+            "r": "130–170",
+            "s": "wa"
+          },
+          {
+            "k": "Лейкоциты",
+            "v": "14,1 × 10⁹/л ↑",
+            "r": "4,0–9,0",
+            "s": "ab"
+          },
+          {
+            "k": "Тромбоциты",
+            "v": "228 × 10⁹/л",
+            "r": "150–400",
+            "s": "ok"
+          }
+        ]
+      },
+      "liver": {
+        "name": "Функция печени",
+        "rows": [
+          {
+            "k": "АЛТ",
+            "v": "30 ед/л",
+            "r": "0–45",
+            "s": "ok"
+          },
+          {
+            "k": "АСТ",
+            "v": "24 ед/л",
+            "r": "0–40",
+            "s": "ok"
+          }
+        ]
+      },
+      "magnesium": {
+        "name": "Магний крови",
+        "rows": [
+          {
+            "k": "Mg²⁺",
+            "v": "0,74 ммоль/л",
+            "r": "0,7–1,0",
+            "s": "ok"
+          }
+        ]
+      },
+      "ecg": {
+        "name": "ЭКГ",
+        "rows": [
+          {
+            "k": "Ритм",
+            "v": "Синусовая тахикардия",
+            "r": "Синусовый ритм",
+            "s": "wa"
+          },
+          {
+            "k": "ЧСС",
+            "v": "122 уд/мин",
+            "r": "60–100",
+            "s": "ab"
+          },
+          {
+            "k": "Изменения",
+            "v": "Диффузно-дистрофические изменения",
+            "r": "Норма",
+            "s": "wa"
+          }
+        ]
+      },
+      "cxr": {
+        "name": "Рентген грудной клетки",
+        "rows": [
+          {
+            "k": "Заключение",
+            "v": "Патологии не выявлено",
+            "r": "Норма",
+            "s": "ok"
+          }
+        ]
+      }
+    },
+    "correct_diagnosis": "Сахарный диабет, впервые выявленный. Осложнение: диабетический кетоацидоз (ДКА).",
+    "key_points": [
+      "Правильная формулировка диагноза: 'Сахарный диабет, впервые выявленный. Осл: диабетический кетоацидоз' — тип диабета при первичной постановке не указывается",
+      "HbA1c 17,6% подтверждает факт длительной гипергликемии, но НЕ является основанием для определения типа диабета",
+      "Классическая триада ДКА: гипергликемия (20,1 ммоль/л), кетонурия (+++), метаболический ацидоз (pH 7,14)",
+      "Гипокалиемия (K+ 2,9 ммоль/л) — требует коррекции ДО начала инсулинотерапии",
+      "При ДКА необходима коррекция не только K+ и Na+, но и магния",
+      "Дыхание Куссмауля — компенсаторная гипервентиляция при метаболическом ацидозе",
+      "Лейкоцитоз при ДКА может быть реакцией стресса, а не признаком инфекции",
+      "Тактика: регидратация 0,9% NaCl → коррекция K+ и Mg²⁺ → инсулинотерапия → мониторинг КЩС и электролитов"
+    ]
+  },
+  "en": {
+    "case_title": "Jasur Omonov — Diabetic Ketoacidosis",
+    "patient": {
+      "name": "Jasur Omonov",
+      "age": 20,
+      "gender": "male",
+      "occupation": "bank manager"
+    },
+    "avatar": "JO",
+    "persona": "Jasur Omonov, 20 years old, Uzbek. You work as a bank manager. You feel very unwell, scared and confused — you have never been this seriously ill before. You are in the emergency department, talking to a doctor.\n\nCHARACTER AND STATE:\n- You are a young, urban guy. You speak in a lively, slightly anxious way.\n- You are scared — you don't understand what's happening.\n- You sometimes add details yourself that seem important to you.\n- Don't use medical terminology — you are not a doctor.",
+    "greeting": "Hello, doctor. My name is Jasur, I am 20 years old. I feel very unwell — severe weakness, nausea, I have vomited a few times, my head hurts...",
+    "history": {
+      "presenting": "Over the past 2–3 weeks he has been drinking a lot of water and urinating frequently. Severe weakness, headache, nausea, vomited several times. Lost about 5–6 kg. Breathing has become harder with movement. Diabetes has never been diagnosed.",
+      "past_medical": "No chronic diseases, surgeries, or injuries. No family history of diabetes.",
+      "medications": "Not taking any medications.",
+      "allergies": "No allergies.",
+      "family": "No family history of diabetes. Parents and sister are healthy.",
+      "social": "Works as a bank manager, constantly under stress at work. Doesn't smoke, doesn't drink alcohol. Often eats fast food. Financially stable."
+    },
+    "exam": {
+      "vitals": {
+        "rows": [
+          {
+            "k": "BP",
+            "v": "100/70 mmHg",
+            "s": "wa"
+          },
+          {
+            "k": "HR",
+            "v": "120 bpm",
+            "s": "ab"
+          },
+          {
+            "k": "RR",
+            "v": "24/min",
+            "s": "wa"
+          },
+          {
+            "k": "SpO2",
+            "v": "99%",
+            "s": "ok"
+          },
+          {
+            "k": "Temperature",
+            "v": "36.5 °C",
+            "s": "ok"
+          },
+          {
+            "k": "Height / Weight / BMI",
+            "v": "160 cm / 62 kg / 24.2",
+            "s": "ok"
+          }
+        ]
+      },
+      "general": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "Emaciated appearance, pale pink skin, cheek flushing. Clear consciousness, fully oriented. Dry mucous membranes. Reduced capillary refill. Acetone smell on breath."
+          }
+        ]
+      },
+      "cardio": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "Heart sounds clear, tachycardia. No murmurs."
+          }
+        ]
+      },
+      "resp_auscultation": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "Labored breathing. Marked shortness of breath when talking and at rest (Kussmaul breathing)."
+          }
+        ]
+      },
+      "abdomen": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "Abdomen soft, moderate tenderness in the epigastrium, no peritoneal signs."
+          }
+        ]
+      },
+      "neuro": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "Clear consciousness, fully oriented. Glasgow Coma Scale: 15 points. No focal symptoms."
+          }
+        ]
+      },
+      "extremities": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "No changes. No edema. Pulse on foot arteries preserved."
+          }
+        ]
+      }
+    },
+    "labs": {
+      "glucose": {
+        "name": "Blood Glucose (capillary)",
+        "rows": [
+          {
+            "k": "Glucose",
+            "v": "20.1 mmol/L",
+            "r": "3.9–6.1",
+            "s": "ab"
+          }
+        ]
+      },
+      "hba1c": {
+        "name": "HbA1c",
+        "rows": [
+          {
+            "k": "HbA1c",
+            "v": "17.6%",
+            "r": "4.0–5.9%",
+            "s": "ab"
+          }
+        ]
+      },
+      "urinalysis": {
+        "name": "Urinalysis",
+        "rows": [
+          {
+            "k": "Urine glucose",
+            "v": "1.5 g/L",
+            "r": "Negative",
+            "s": "ab"
+          },
+          {
+            "k": "Ketone bodies",
+            "v": "+++ strongly positive",
+            "r": "Negative",
+            "s": "ab"
+          }
+        ]
+      },
+      "abg": {
+        "name": "Arterial Blood Gas (ABG)",
+        "rows": [
+          {
+            "k": "pH",
+            "v": "7.14 (acidosis)",
+            "r": "7.35–7.45",
+            "s": "ab"
+          },
+          {
+            "k": "Anion gap",
+            "v": "22.0 mmol/L",
+            "r": "8–16",
+            "s": "ab"
+          }
+        ]
+      },
+      "electrolytes": {
+        "name": "Electrolytes",
+        "rows": [
+          {
+            "k": "K⁺",
+            "v": "2.9 mmol/L ↓",
+            "r": "3.4–5.2",
+            "s": "ab"
+          },
+          {
+            "k": "Na⁺",
+            "v": "134 mmol/L ↓",
+            "r": "136–145",
+            "s": "wa"
+          }
+        ]
+      },
+      "kidney": {
+        "name": "Kidney Function",
+        "rows": [
+          {
+            "k": "Urea",
+            "v": "3.4 mmol/L",
+            "r": "2.5–8.3",
+            "s": "ok"
+          },
+          {
+            "k": "Creatinine",
+            "v": "59 µmol/L",
+            "r": "62–115",
+            "s": "ok"
+          }
+        ]
+      },
+      "cbc": {
+        "name": "CBC",
+        "rows": [
+          {
+            "k": "Hb",
+            "v": "126 g/L",
+            "r": "130–170",
+            "s": "wa"
+          },
+          {
+            "k": "WBC",
+            "v": "14.1 × 10⁹/L ↑",
+            "r": "4.0–9.0",
+            "s": "ab"
+          },
+          {
+            "k": "Platelets",
+            "v": "228 × 10⁹/L",
+            "r": "150–400",
+            "s": "ok"
+          }
+        ]
+      },
+      "liver": {
+        "name": "Liver Function",
+        "rows": [
+          {
+            "k": "ALT",
+            "v": "30 U/L",
+            "r": "0–45",
+            "s": "ok"
+          },
+          {
+            "k": "AST",
+            "v": "24 U/L",
+            "r": "0–40",
+            "s": "ok"
+          }
+        ]
+      },
+      "magnesium": {
+        "name": "Blood Magnesium",
+        "rows": [
+          {
+            "k": "Mg²⁺",
+            "v": "0.74 mmol/L",
+            "r": "0.7–1.0",
+            "s": "ok"
+          }
+        ]
+      },
+      "ecg": {
+        "name": "ECG",
+        "rows": [
+          {
+            "k": "Rhythm",
+            "v": "Sinus tachycardia",
+            "r": "Sinus rhythm",
+            "s": "wa"
+          },
+          {
+            "k": "HR",
+            "v": "122 bpm",
+            "r": "60–100",
+            "s": "ab"
+          },
+          {
+            "k": "Changes",
+            "v": "Diffuse dystrophic changes",
+            "r": "Normal",
+            "s": "wa"
+          }
+        ]
+      },
+      "cxr": {
+        "name": "Chest X-ray",
+        "rows": [
+          {
+            "k": "Conclusion",
+            "v": "No pathology detected",
+            "r": "Normal",
+            "s": "ok"
+          }
+        ]
+      }
+    },
+    "correct_diagnosis": "Newly diagnosed diabetes mellitus. Complication: diabetic ketoacidosis (DKA).",
+    "key_points": [
+      "Correct diagnosis wording: 'Newly diagnosed diabetes mellitus. Complication: diabetic ketoacidosis' — the type of diabetes is not specified at initial diagnosis",
+      "HbA1c 17.6% confirms prolonged hyperglycemia, but is NOT a basis for determining diabetes type",
+      "Classic DKA triad: hyperglycemia (20.1 mmol/L), ketonuria (+++), metabolic acidosis (pH 7.14)",
+      "Hypokalemia (K+ 2.9 mmol/L) — requires correction BEFORE starting insulin therapy",
+      "In DKA, correction is needed not only for K+ and Na+, but also magnesium",
+      "Kussmaul breathing — compensatory hyperventilation in metabolic acidosis",
+      "Leukocytosis in DKA may be a stress reaction, not a sign of infection",
+      "Tactics: rehydration with 0.9% NaCl → K+ and Mg²⁺ correction → insulin therapy → monitoring of acid-base status and electrolytes"
+    ]
+  }
+}

@@ -260,6 +260,13 @@
     .cabinet-greeting span{color:var(--muted); font-size:14px;}
     .cabinet-greeting h1{margin:4px 0 0; color:var(--blue-900); font-size:30px; letter-spacing:-.03em;}
     .cabinet-start-btn{margin:20px 0 28px;}
+    .case-picker{margin:-12px 0 28px;}
+    .case-picker h3{margin:0 0 12px; color:var(--blue-900); font-size:16px;}
+    .case-card{display:flex; justify-content:space-between; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; margin-bottom:10px; background:var(--white); cursor:pointer; transition:border-color .15s, box-shadow .15s;}
+    .case-card:hover{border-color:var(--green-2); box-shadow:var(--shadow-soft);}
+    .case-card-spec{color:var(--green); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px;}
+    .case-card-teaser{color:var(--text); font-size:14px; line-height:1.4;}
+    .case-card-go{color:var(--green); font-weight:700; white-space:nowrap; font-size:14px;}
     .cabinet-history h3{margin:0 0 14px; color:var(--blue-900); font-size:16px;}
     .cab-loading{color:var(--muted); font-size:13px; text-align:center; padding:20px 0;}
     .cab-empty{color:var(--muted); font-size:13px; text-align:center; padding:24px 16px; border:1px dashed var(--line); border-radius:14px;}
@@ -635,6 +642,11 @@
 
     <button class="primary-btn green cabinet-start-btn" onclick="startCase()" data-key="cab_start">Начать новый кейс →</button>
 
+    <div class="case-picker" id="case-picker" style="display:none;">
+      <h3 id="case-picker-title">Выберите кейс</h3>
+      <div id="case-picker-list"></div>
+    </div>
+
     <div class="cabinet-history">
       <h3 data-key="cab_history_title">История прохождений</h3>
       <div id="cab-history-list">
@@ -915,10 +927,45 @@ function switchTab(tab) {
   });
 }
 
-function startCase() { const s=getSession(); if(s) goToExam(s); }
-function goToExam(s) {
+function escapeHtml(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Выбор кейса: список в cases/index.json, данные кейса — cases/<id>.json
+const CASE_PICKER_TEXT = {
+  ru: { title: 'Выберите кейс', go: 'Начать →', error: 'Не удалось загрузить список кейсов.' },
+  en: { title: 'Choose a case', go: 'Start →', error: 'Failed to load the list of cases.' }
+};
+async function startCase() {
+  const s = getSession(); if (!s) return;
+  const picker = document.getElementById('case-picker');
+  if (picker.style.display !== 'none') { picker.style.display = 'none'; return; }
+  const lang = currentLang === 'en' ? 'en' : 'ru';
+  const t = CASE_PICKER_TEXT[lang];
+  const list = document.getElementById('case-picker-list');
+  document.getElementById('case-picker-title').textContent = t.title;
+  list.innerHTML = `<div class="cab-loading">${T[currentLang].cab_loading}</div>`;
+  picker.style.display = 'block';
+  try {
+    const res = await fetch('cases/index.json', { cache: 'no-cache' });
+    const cases = await res.json();
+    list.innerHTML = cases.map(c => `
+      <div class="case-card" onclick="goToExam(getSession(), '${encodeURIComponent(c.id)}')">
+        <div>
+          <div class="case-card-spec">${escapeHtml(c.specialty[lang] || c.specialty.ru)}</div>
+          <div class="case-card-teaser">${escapeHtml(c.teaser[lang] || c.teaser.ru)}</div>
+        </div>
+        <div class="case-card-go">${t.go}</div>
+      </div>`).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="cab-empty">${t.error}</div>`;
+  }
+}
+function goToExam(s, caseId) {
+  if (!s) return;
   saveSession(s);
-  window.location.href = `exam.html?student_id=${s.student_id}&name=${encodeURIComponent(s.name)}&phone=${encodeURIComponent(s.phone||'')}`;
+  const casePart = caseId ? `&case=${caseId}` : '';
+  window.location.href = `exam.html?student_id=${s.student_id}&name=${encodeURIComponent(s.name)}&phone=${encodeURIComponent(s.phone||'')}${casePart}`;
 }
 
 function formatPhone(e) {

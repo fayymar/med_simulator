@@ -232,6 +232,18 @@
   .lang-mini-btn { background: transparent; border: none; padding: 5px 11px; font-weight: 800; font-size: 11px; color: var(--text3); cursor: pointer; }
   .lang-mini-btn.active { background: var(--accent-light); color: var(--accent); }
 
+  /* Снимки к результатам и просмотр на весь экран */
+  .result-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
+  .result-image { margin: 0; cursor: zoom-in; }
+  .result-image img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; background: #000; }
+  .result-image figcaption { font-size: 10px; color: var(--text3); margin-top: 3px; line-height: 1.3; }
+  .img-credit { opacity: .8; }
+  .img-viewer { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 400; padding: 20px; cursor: zoom-out; }
+  .img-viewer.show { display: flex; }
+  .img-viewer img { max-width: 100%; max-height: 85vh; border-radius: 8px; }
+  .img-viewer-caption { color: #fff; font-size: 13px; margin-top: 10px; text-align: center; }
+  .img-viewer-close { position: absolute; top: 14px; right: 18px; color: #fff; font-size: 28px; background: none; border: none; cursor: pointer; }
+  .instr-case { margin-top: 6px; font-size: 13px; color: var(--text2); }
 </style>
 </head>
 <body>
@@ -248,6 +260,7 @@
     <div class="instr-logo">🏥</div>
     <div class="instr-title" id="instr-title-text"></div>
     <div class="instr-sub" id="instr-student-name"></div>
+    <div class="instr-case" id="instr-case"></div>
 
     <div class="instr-section">
       <h3 id="instr-purpose-h"></h3>
@@ -309,6 +322,12 @@
 </div>
 
 <!-- TIME UP for whole case (safety net) -->
+<div class="img-viewer" id="img-viewer" onclick="closeImageViewer()">
+  <button class="img-viewer-close" aria-label="Close">×</button>
+  <img id="img-viewer-img" alt="">
+  <div class="img-viewer-caption" id="img-viewer-caption"></div>
+</div>
+
 <div class="timeup-overlay" id="timeup-overlay">
   <div class="timeup-card">
     <div class="ic">⏱</div>
@@ -355,167 +374,27 @@ let currentLang = (() => {
   return saved === 'en' ? 'en' : 'ru';
 })();
 
-// ── CASE DATA (RU/EN) ──────────────────────────────────
-const CASE_DATA = {
-ru: {
-  patient: { name: "Жасур Омонов", age: 20, gender: "мужчина", occupation: "менеджер в банке" },
-  history: {
-    presenting: "Последние 2–3 недели очень много пьёт воды и часто ходит в туалет. Сильная слабость, головная боль, тошнота, несколько раз рвало. Похудел примерно на 5–6 кг. Дышать стало тяжелее при движении. Диабет никогда не диагностировали.",
-    past_medical: "Нет хронических заболеваний, операций или травм. Наследственность по диабету не отягощена.",
-    medications: "Не принимает никаких лекарств.",
-    allergies: "Аллергий нет.",
-    family: "Наследственность по сахарному диабету не отягощена. Родители и сестра здоровы.",
-    social: "Работает менеджером в банке, постоянно испытывает стресс. Не курит, алкоголь не употребляет. Часто ест фаст-фуд. Финансово обеспечен."
-  },
-  vitals: [
-    { k: "АД", v: "100/70 мм рт.ст.", s: "wa" },
-    { k: "ЧСС", v: "120 уд/мин", s: "ab" },
-    { k: "ЧД", v: "24 в мин", s: "wa" },
-    { k: "SpO2", v: "99%", s: "ok" },
-    { k: "Температура", v: "36,5 °C", s: "ok" },
-    { k: "Рост / Вес / ИМТ", v: "160 см / 62 кг / 24,2", s: "ok" }
-  ],
-  exam: {
-    general: "Истощённый вид, кожа бледно-розовая, рубеоз щёк. Сознание ясное, ориентирован полностью. Слизистые сухие. Капиллярное наполнение снижено. Запах кетонов в выдыхаемом воздухе.",
-    cardio: "Тоны сердца ясные, тахикардия. Шумов нет.",
-    resp: "Дыхание жёсткое. Выраженная одышка при разговоре и в покое (дыхание Куссмауля).",
-    abdomen: "Живот мягкий, умеренная болезненность в эпигастрии, перитонеальных симптомов нет.",
-    neuro: "Сознание ясное, полностью ориентирован. Шкала Глазго: 15 баллов. Очаговой симптоматики нет.",
-    extremities: "Изменений нет. Отёков нет. Пульс на артериях стоп сохранён."
-  },
-  labs: {
-    "глюкоза": { name: "Глюкоза крови (капиллярная)", rows: [{ k: "Глюкоза", v: "20,1 ммоль/л", r: "3,9–6,1", s: "ab" }] },
-    "hba1c":   { name: "HbA1c", rows: [{ k: "HbA1c", v: "17,6%", r: "4,0–5,9%", s: "ab" }] },
-    "моча":    { name: "Анализ мочи (ОАМ)", rows: [
-      { k: "Глюкоза мочи", v: "1,5 г/л", r: "Отриц.", s: "ab" },
-      { k: "Кетоновые тела", v: "+++ резко положит.", r: "Отриц.", s: "ab" }
-    ]},
-    "агк":     { name: "Газы артериальной крови (АГК)", rows: [
-      { k: "pH", v: "7,14 (ацидоз)", r: "7,35–7,45", s: "ab" },
-      { k: "Анионная разница", v: "22,0 ммоль/л", r: "8–16", s: "ab" }
-    ]},
-    "электролиты": { name: "Электролиты", rows: [
-      { k: "K⁺", v: "2,9 ммоль/л ↓", r: "3,4–5,2", s: "ab" },
-      { k: "Na⁺", v: "134 ммоль/л ↓", r: "136–145", s: "wa" }
-    ]},
-    "почки":   { name: "Функция почек", rows: [
-      { k: "Мочевина", v: "3,4 ммоль/л", r: "2,5–8,3", s: "ok" },
-      { k: "Креатинин", v: "59 мкмоль/л", r: "62–115", s: "ok" }
-    ]},
-    "оак":     { name: "ОАК", rows: [
-      { k: "Hb", v: "126 г/л", r: "130–170", s: "wa" },
-      { k: "Лейкоциты", v: "14,1 × 10⁹/л ↑", r: "4,0–9,0", s: "ab" },
-      { k: "Тромбоциты", v: "228 × 10⁹/л", r: "150–400", s: "ok" }
-    ]},
-    "печень":  { name: "Функция печени", rows: [
-      { k: "АЛТ", v: "30 ед/л", r: "0–45", s: "ok" },
-      { k: "АСТ", v: "24 ед/л", r: "0–40", s: "ok" }
-    ]},
-    "магний":  { name: "Магний крови", rows: [
-      { k: "Mg²⁺", v: "0,74 ммоль/л", r: "0,7–1,0", s: "ok" }
-    ]},
-    "экг":     { name: "ЭКГ", rows: [
-      { k: "Ритм", v: "Синусовая тахикардия", r: "Синусовый ритм", s: "wa" },
-      { k: "ЧСС", v: "122 уд/мин", r: "60–100", s: "ab" },
-      { k: "Изменения", v: "Диффузно-дистрофические изменения", r: "Норма", s: "wa" }
-    ]},
-    "рентген": { name: "Рентген грудной клетки", rows: [
-      { k: "Заключение", v: "Патологии не выявлено", r: "Норма", s: "ok" }
-    ]}
-  },
-  correct_diagnosis: "Сахарный диабет, впервые выявленный. Осложнение: диабетический кетоацидоз (ДКА).",
-  key_points: [
-    "Правильная формулировка диагноза: 'Сахарный диабет, впервые выявленный. Осл: диабетический кетоацидоз' — тип диабета при первичной постановке не указывается",
-    "HbA1c 17,6% подтверждает факт длительной гипергликемии, но НЕ является основанием для определения типа диабета",
-    "Классическая триада ДКА: гипергликемия (20,1 ммоль/л), кетонурия (+++), метаболический ацидоз (pH 7,14)",
-    "Гипокалиемия (K+ 2,9 ммоль/л) — требует коррекции ДО начала инсулинотерапии",
-    "При ДКА необходима коррекция не только K+ и Na+, но и магния",
-    "Дыхание Куссмауля — компенсаторная гипервентиляция при метаболическом ацидозе",
-    "Лейкоцитоз при ДКА может быть реакцией стресса, а не признаком инфекции",
-    "Тактика: регидратация 0,9% NaCl → коррекция K+ и Mg²⁺ → инсулинотерапия → мониторинг КЩС и электролитов"
-  ]
-},
-en: {
-  patient: { name: "Jasur Omonov", age: 20, gender: "male", occupation: "bank manager" },
-  history: {
-    presenting: "Over the past 2–3 weeks he has been drinking a lot of water and urinating frequently. Severe weakness, headache, nausea, vomited several times. Lost about 5–6 kg. Breathing has become harder with movement. Diabetes has never been diagnosed.",
-    past_medical: "No chronic diseases, surgeries, or injuries. No family history of diabetes.",
-    medications: "Not taking any medications.",
-    allergies: "No allergies.",
-    family: "No family history of diabetes. Parents and sister are healthy.",
-    social: "Works as a bank manager, constantly under stress at work. Doesn't smoke, doesn't drink alcohol. Often eats fast food. Financially stable."
-  },
-  vitals: [
-    { k: "BP", v: "100/70 mmHg", s: "wa" },
-    { k: "HR", v: "120 bpm", s: "ab" },
-    { k: "RR", v: "24/min", s: "wa" },
-    { k: "SpO2", v: "99%", s: "ok" },
-    { k: "Temperature", v: "36.5 °C", s: "ok" },
-    { k: "Height / Weight / BMI", v: "160 cm / 62 kg / 24.2", s: "ok" }
-  ],
-  exam: {
-    general: "Emaciated appearance, pale pink skin, cheek flushing. Clear consciousness, fully oriented. Dry mucous membranes. Reduced capillary refill. Acetone smell on breath.",
-    cardio: "Heart sounds clear, tachycardia. No murmurs.",
-    resp: "Labored breathing. Marked shortness of breath when talking and at rest (Kussmaul breathing).",
-    abdomen: "Abdomen soft, moderate tenderness in the epigastrium, no peritoneal signs.",
-    neuro: "Clear consciousness, fully oriented. Glasgow Coma Scale: 15 points. No focal symptoms.",
-    extremities: "No changes. No edema. Pulse on foot arteries preserved."
-  },
-  labs: {
-    "глюкоза": { name: "Blood Glucose (capillary)", rows: [{ k: "Glucose", v: "20.1 mmol/L", r: "3.9–6.1", s: "ab" }] },
-    "hba1c":   { name: "HbA1c", rows: [{ k: "HbA1c", v: "17.6%", r: "4.0–5.9%", s: "ab" }] },
-    "моча":    { name: "Urinalysis", rows: [
-      { k: "Urine glucose", v: "1.5 g/L", r: "Negative", s: "ab" },
-      { k: "Ketone bodies", v: "+++ strongly positive", r: "Negative", s: "ab" }
-    ]},
-    "агк":     { name: "Arterial Blood Gas (ABG)", rows: [
-      { k: "pH", v: "7.14 (acidosis)", r: "7.35–7.45", s: "ab" },
-      { k: "Anion gap", v: "22.0 mmol/L", r: "8–16", s: "ab" }
-    ]},
-    "электролиты": { name: "Electrolytes", rows: [
-      { k: "K⁺", v: "2.9 mmol/L ↓", r: "3.4–5.2", s: "ab" },
-      { k: "Na⁺", v: "134 mmol/L ↓", r: "136–145", s: "wa" }
-    ]},
-    "почки":   { name: "Kidney Function", rows: [
-      { k: "Urea", v: "3.4 mmol/L", r: "2.5–8.3", s: "ok" },
-      { k: "Creatinine", v: "59 µmol/L", r: "62–115", s: "ok" }
-    ]},
-    "оак":     { name: "CBC", rows: [
-      { k: "Hb", v: "126 g/L", r: "130–170", s: "wa" },
-      { k: "WBC", v: "14.1 × 10⁹/L ↑", r: "4.0–9.0", s: "ab" },
-      { k: "Platelets", v: "228 × 10⁹/L", r: "150–400", s: "ok" }
-    ]},
-    "печень":  { name: "Liver Function", rows: [
-      { k: "ALT", v: "30 U/L", r: "0–45", s: "ok" },
-      { k: "AST", v: "24 U/L", r: "0–40", s: "ok" }
-    ]},
-    "магний":  { name: "Blood Magnesium", rows: [
-      { k: "Mg²⁺", v: "0.74 mmol/L", r: "0.7–1.0", s: "ok" }
-    ]},
-    "экг":     { name: "ECG", rows: [
-      { k: "Rhythm", v: "Sinus tachycardia", r: "Sinus rhythm", s: "wa" },
-      { k: "HR", v: "122 bpm", r: "60–100", s: "ab" },
-      { k: "Changes", v: "Diffuse dystrophic changes", r: "Normal", s: "wa" }
-    ]},
-    "рентген": { name: "Chest X-ray", rows: [
-      { k: "Conclusion", v: "No pathology detected", r: "Normal", s: "ok" }
-    ]}
-  },
-  correct_diagnosis: "Newly diagnosed diabetes mellitus. Complication: diabetic ketoacidosis (DKA).",
-  key_points: [
-    "Correct diagnosis wording: 'Newly diagnosed diabetes mellitus. Complication: diabetic ketoacidosis' — the type of diabetes is not specified at initial diagnosis",
-    "HbA1c 17.6% confirms prolonged hyperglycemia, but is NOT a basis for determining diabetes type",
-    "Classic DKA triad: hyperglycemia (20.1 mmol/L), ketonuria (+++), metabolic acidosis (pH 7.14)",
-    "Hypokalemia (K+ 2.9 mmol/L) — requires correction BEFORE starting insulin therapy",
-    "In DKA, correction is needed not only for K+ and Na+, but also magnesium",
-    "Kussmaul breathing — compensatory hyperventilation in metabolic acidosis",
-    "Leukocytosis in DKA may be a stress reaction, not a sign of infection",
-    "Tactics: rehydration with 0.9% NaCl → K+ and Mg²⁺ correction → insulin therapy → monitoring of acid-base status and electrolytes"
-  ]
-}
-};
+// ── CASE (loaded from cases/<id>.json) ────────────────
+// Список кейсов — cases/index.json, данные кейса — cases/<id>.json (ru/en).
+const DEFAULT_CASE_ID = 'dka-omonov';
+const CASE_ID = (() => {
+  const id = new URLSearchParams(window.location.search).get('case') || DEFAULT_CASE_ID;
+  return /^[a-z0-9-]+$/.test(id) ? id : DEFAULT_CASE_ID;
+})();
+let CASE = null;          // данные кейса на текущем языке
+let CASE_PHOTO = null;    // фото пациента для блока «Осмотр» (необязательно)
+let CASE_CONTEXT = '';    // эталон для оценки на бэкенде
+let SYSTEM_PROMPT = '';   // промпт ИИ-пациента
 
-const CASE = CASE_DATA[currentLang];
+async function loadCase() {
+  const res = await fetch(`cases/${CASE_ID}.json`, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`case ${CASE_ID}: HTTP ${res.status}`);
+  const data = await res.json();
+  CASE = data[currentLang] || data.ru;
+  CASE_PHOTO = data.photo || null;
+  CASE_CONTEXT = buildCaseContext();
+  SYSTEM_PROMPT = buildSystemPrompt();
+}
 
 function buildCaseContext() {
   return `Patient: ${CASE.patient.name}, ${CASE.patient.age}, ${CASE.patient.gender}, ${CASE.patient.occupation}.
@@ -523,41 +402,10 @@ History: ${CASE.history.presenting}
 Correct diagnosis: ${CASE.correct_diagnosis}
 Key points: ${CASE.key_points.join(' | ')}`;
 }
-const CASE_CONTEXT = buildCaseContext();
 
-const SYSTEM_PROMPTS = {
-ru: `Ты — Жасур Омонов, 20 лет, узбек. Работаешь менеджером в банке. Тебе очень плохо, ты напуган и растерян — никогда раньше так серьёзно не болел. Ты в приёмном покое, говоришь с врачом.
-
-ХАРАКТЕР И СОСТОЯНИЕ:
-- Ты молодой, городской парень. Говоришь живо, немного взволнованно.
-- Тебе страшно — ты не понимаешь что происходит.
-- Иногда сам добавляешь детали которые кажутся тебе важными.
-- Не используй медицинские термины — ты не врач.
-
-АБСОЛЮТНЫЕ ПРАВИЛА (нарушение недопустимо):
-1. Отвечай ИСКЛЮЧИТЕЛЬНО на основе данных кейса ниже. НИКОГДА ничего не выдумывай и не добавляй от себя.
-2. КРИТИЧЕСКИ ВАЖНО: если спрашивают о чём-то, чего НЕТ в данных кейса — ты НЕ ЗНАЕШЬ ответа. Говори "не знаю", "не помню", "не обращал внимания", "не могу сказать". НЕ придумывай подробности: ни про еду, ни про быт, ни про поездки, ни про привычки, ни про что-либо ещё. Любая выдуманная деталь может ввести врача в заблуждение и навредить обучению.
-3. Отвечай коротко — 1-3 предложения. Живым разговорным языком.
-4. На вопрос о диагнозе или лечении — "Я не знаю, вы же доктор, вам виднее".
-5. НЕ комментируй анализы, результаты, назначения.
-6. Раскрывай информацию ТОЛЬКО если врач прямо спросил.
-7. Не повторяй одинаковые фразы в каждом ответе.
-8. Лучше честно сказать "не знаю", чем придумать правдоподобный ответ. Это строгое требование.
-
-ДАННЫЕ КЕЙСА (используй только это):
-Жалобы: ${CASE.history.presenting}
-Анамнез заболеваний: ${CASE.history.past_medical}
-Препараты: ${CASE.history.medications}
-Аллергии: ${CASE.history.allergies}
-Семейный анамнез: ${CASE.history.family}
-Социальный анамнез: ${CASE.history.social}`,
-en: `You are Jasur Omonov, 20 years old, Uzbek. You work as a bank manager. You feel very unwell, scared and confused — you have never been this seriously ill before. You are in the emergency department, talking to a doctor.
-
-CHARACTER AND STATE:
-- You are a young, urban guy. You speak in a lively, slightly anxious way.
-- You are scared — you don't understand what's happening.
-- You sometimes add details yourself that seem important to you.
-- Don't use medical terminology — you are not a doctor.
+function buildSystemPrompt() {
+  const h = CASE.history;
+  if (currentLang === 'en') return `You are ${CASE.persona}
 
 ABSOLUTE RULES (violation is unacceptable):
 1. Respond EXCLUSIVELY based on the case data below. NEVER invent or add anything of your own.
@@ -571,204 +419,245 @@ ABSOLUTE RULES (violation is unacceptable):
 9. IMPORTANT: Respond entirely in English, in character.
 
 CASE DATA (use only this):
-Complaint: ${CASE.history.presenting}
-Medical history: ${CASE.history.past_medical}
-Medications: ${CASE.history.medications}
-Allergies: ${CASE.history.allergies}
-Family history: ${CASE.history.family}
-Social history: ${CASE.history.social}`
-};
-const SYSTEM_PROMPT = SYSTEM_PROMPTS[currentLang];
+Complaint: ${h.presenting}
+Medical history: ${h.past_medical}
+Medications: ${h.medications}
+Allergies: ${h.allergies}
+Family history: ${h.family}
+Social history: ${h.social}`;
+  return `Ты — ${CASE.persona}
 
-// Comprehensive physical exam catalog (not case-specific)
+АБСОЛЮТНЫЕ ПРАВИЛА (нарушение недопустимо):
+1. Отвечай ИСКЛЮЧИТЕЛЬНО на основе данных кейса ниже. НИКОГДА ничего не выдумывай и не добавляй от себя.
+2. КРИТИЧЕСКИ ВАЖНО: если спрашивают о чём-то, чего НЕТ в данных кейса — ты НЕ ЗНАЕШЬ ответа. Говори "не знаю", "не помню", "не обращал внимания", "не могу сказать". НЕ придумывай подробности: ни про еду, ни про быт, ни про поездки, ни про привычки, ни про что-либо ещё. Любая выдуманная деталь может ввести врача в заблуждение и навредить обучению.
+3. Отвечай коротко — 1-3 предложения. Живым разговорным языком.
+4. На вопрос о диагнозе или лечении — "Я не знаю, вы же доктор, вам виднее".
+5. НЕ комментируй анализы, результаты, назначения.
+6. Раскрывай информацию ТОЛЬКО если врач прямо спросил.
+7. Не повторяй одинаковые фразы в каждом ответе.
+8. Лучше честно сказать "не знаю", чем придумать правдоподобный ответ. Это строгое требование.
+9. ВАЖНО: отвечай только на русском языке.
+
+ДАННЫЕ КЕЙСА (используй только это):
+Жалобы: ${h.presenting}
+Анамнез заболеваний: ${h.past_medical}
+Препараты: ${h.medications}
+Аллергии: ${h.allergies}
+Семейный анамнез: ${h.family}
+Социальный анамнез: ${h.social}`;
+}
+
+// Общий каталог осмотра (не зависит от кейса). key связывает пункт с
+// данными кейса: cases/<id>.json → exam[key]. Нет данных — «без особенностей».
 const EXAM_GROUPS_DATA = {
 ru: [
   { title: '📊 Общий осмотр', items: [
-    { key: 'витальные', label: 'Витальные показатели (АД, ЧСС, ЧД, SpO2, t°)' },
-    { key: 'общий', label: 'Внешний вид, кожа, слизистые' },
-    { key: null, label: 'Антропометрия (рост, вес, ИМТ)' },
-    { key: null, label: 'Лимфатические узлы' },
+    { key: 'vitals', label: 'Витальные показатели (АД, ЧСС, ЧД, SpO2, t°)' },
+    { key: 'general', label: 'Внешний вид, кожа, слизистые' },
+    { key: 'anthropometry', label: 'Антропометрия (рост, вес, ИМТ)' },
+    { key: 'lymph_nodes', label: 'Лимфатические узлы' },
   ]},
   { title: '❤️ Сердечно-сосудистая система', items: [
-    { key: 'кардио', label: 'Аускультация сердца' },
-    { key: null, label: 'Пульс на периферических артериях' },
-    { key: null, label: 'ЦВД / набухание вен шеи' },
+    { key: 'cardio', label: 'Аускультация сердца' },
+    { key: 'peripheral_pulse', label: 'Пульс на периферических артериях' },
+    { key: 'jvp', label: 'ЦВД / набухание вен шеи' },
   ]},
   { title: '🫁 Дыхательная система', items: [
-    { key: 'дыхание', label: 'Аускультация лёгких' },
-    { key: null, label: 'Перкуссия грудной клетки' },
+    { key: 'resp_auscultation', label: 'Аускультация лёгких' },
+    { key: 'chest_percussion', label: 'Перкуссия грудной клетки' },
   ]},
   { title: '🩻 Живот', items: [
-    { key: 'живот', label: 'Пальпация и перкуссия живота' },
-    { key: null, label: 'Симптомы раздражения брюшины' },
-    { key: null, label: 'Пальпация печени и селезёнки' },
+    { key: 'abdomen', label: 'Пальпация и перкуссия живота' },
+    { key: 'peritoneal', label: 'Симптомы раздражения брюшины' },
+    { key: 'liver_spleen', label: 'Пальпация печени и селезёнки' },
   ]},
   { title: '🧠 Неврологический статус', items: [
-    { key: 'неврология', label: 'Сознание, ориентация, рефлексы' },
-    { key: null, label: 'Менингeальные знаки' },
-    { key: null, label: 'Шкала Глазго' },
+    { key: 'neuro', label: 'Сознание, ориентация, рефлексы' },
+    { key: 'meningeal', label: 'Менингеальные знаки' },
+    { key: 'gcs', label: 'Шкала Глазго' },
   ]},
   { title: '🦵 Конечности', items: [
-    { key: 'конечности', label: 'Осмотр конечностей, отёки, пульсация' },
-    { key: null, label: 'Осмотр стоп и чувствительность' },
+    { key: 'extremities', label: 'Осмотр конечностей, отёки, пульсация' },
+    { key: 'feet', label: 'Осмотр стоп и чувствительность' },
   ]},
-  { title: '🦋 Голова и шея', items: [
-    { key: null, label: 'Пальпация щитовидной железы' },
-    { key: null, label: 'Осмотр зева и миндалин' },
+  { title: '🦋 Эндокринный статус, голова и шея', items: [
+    { key: 'endocrine_status', label: 'Эндокринный статус (распределение жира, стрии, мышечная сила, тремор)' },
+    { key: 'thyroid_palpation', label: 'Пальпация щитовидной железы' },
+    { key: 'throat', label: 'Осмотр зева и миндалин' },
   ]}
 ],
 en: [
   { title: '📊 General Examination', items: [
-    { key: 'витальные', label: 'Vital signs (BP, HR, RR, SpO2, t°)' },
-    { key: 'общий', label: 'General appearance, skin, mucous membranes' },
-    { key: null, label: 'Anthropometry (height, weight, BMI)' },
-    { key: null, label: 'Lymph nodes' },
+    { key: 'vitals', label: 'Vital signs (BP, HR, RR, SpO2, t°)' },
+    { key: 'general', label: 'General appearance, skin, mucous membranes' },
+    { key: 'anthropometry', label: 'Anthropometry (height, weight, BMI)' },
+    { key: 'lymph_nodes', label: 'Lymph nodes' },
   ]},
   { title: '❤️ Cardiovascular System', items: [
-    { key: 'кардио', label: 'Heart auscultation' },
-    { key: null, label: 'Peripheral artery pulse' },
-    { key: null, label: 'JVP / jugular vein distension' },
+    { key: 'cardio', label: 'Heart auscultation' },
+    { key: 'peripheral_pulse', label: 'Peripheral artery pulse' },
+    { key: 'jvp', label: 'JVP / jugular vein distension' },
   ]},
   { title: '🫁 Respiratory System', items: [
-    { key: 'дыхание', label: 'Lung auscultation' },
-    { key: null, label: 'Chest percussion' },
+    { key: 'resp_auscultation', label: 'Lung auscultation' },
+    { key: 'chest_percussion', label: 'Chest percussion' },
   ]},
   { title: '🩻 Abdomen', items: [
-    { key: 'живот', label: 'Abdominal palpation and percussion' },
-    { key: null, label: 'Signs of peritoneal irritation' },
-    { key: null, label: 'Liver and spleen palpation' },
+    { key: 'abdomen', label: 'Abdominal palpation and percussion' },
+    { key: 'peritoneal', label: 'Signs of peritoneal irritation' },
+    { key: 'liver_spleen', label: 'Liver and spleen palpation' },
   ]},
   { title: '🧠 Neurological Status', items: [
-    { key: 'неврология', label: 'Consciousness, orientation, reflexes' },
-    { key: null, label: 'Meningeal signs' },
-    { key: null, label: 'Glasgow Coma Scale' },
+    { key: 'neuro', label: 'Consciousness, orientation, reflexes' },
+    { key: 'meningeal', label: 'Meningeal signs' },
+    { key: 'gcs', label: 'Glasgow Coma Scale' },
   ]},
   { title: '🦵 Extremities', items: [
-    { key: 'конечности', label: 'Limb exam, edema, pulsation' },
-    { key: null, label: 'Foot exam and sensation' },
+    { key: 'extremities', label: 'Limb exam, edema, pulsation' },
+    { key: 'feet', label: 'Foot exam and sensation' },
   ]},
-  { title: '🦋 Head and Neck', items: [
-    { key: null, label: 'Thyroid gland palpation' },
-    { key: null, label: 'Throat and tonsil exam' },
+  { title: '🦋 Endocrine Status, Head and Neck', items: [
+    { key: 'endocrine_status', label: 'Endocrine status (fat distribution, striae, muscle strength, tremor)' },
+    { key: 'thyroid_palpation', label: 'Thyroid gland palpation' },
+    { key: 'throat', label: 'Throat and tonsil exam' },
   ]}
 ]
 };
 const EXAM_GROUPS = EXAM_GROUPS_DATA[currentLang];
 
-// Comprehensive lab/instrumental catalog (not case-specific — avoids being a hint)
+// Общий каталог анализов и исследований (не зависит от кейса — не подсказка).
+// key → cases/<id>.json → labs[key]. Нет данных — «без патологии».
 const LAB_GROUPS_DATA = {
 ru: [
   { title: '🩸 Общий анализ крови', items: [
-    { key: 'оак', label: 'ОАК (общий анализ крови)' },
-    { key: null, label: 'Лейкоцитарная формула' },
-    { key: null, label: 'СОЭ' },
-    { key: null, label: 'Коагулограмма' },
+    { key: 'cbc', label: 'ОАК (общий анализ крови)' },
+    { key: 'wbc_diff', label: 'Лейкоцитарная формула' },
+    { key: 'esr', label: 'СОЭ' },
+    { key: 'coagulation', label: 'Коагулограмма' },
   ]},
   { title: '🍬 Углеводный обмен', items: [
-    { key: 'глюкоза', label: 'Глюкоза крови' },
+    { key: 'glucose', label: 'Глюкоза крови' },
     { key: 'hba1c', label: 'HbA1c' },
-    { key: null, label: 'Инсулин' },
-    { key: null, label: 'С-пептид' },
-    { key: null, label: 'Глюкозотолерантный тест' },
+    { key: 'insulin', label: 'Инсулин' },
+    { key: 'c_peptide', label: 'С-пептид' },
+    { key: 'ogtt', label: 'Глюкозотолерантный тест' },
   ]},
   { title: '🧬 Биохимия крови', items: [
-    { key: 'электролиты', label: 'Электролиты (K⁺, Na⁺, Cl⁻)' },
-    { key: 'почки', label: 'Функция почек (мочевина, креатинин)' },
-    { key: 'печень', label: 'Функция печени (АЛТ, АСТ, билирубин)' },
-    { key: 'магний', label: 'Магний крови' },
-    { key: null, label: 'Кальций общий и ионизированный' },
-    { key: null, label: 'Фосфор' },
-    { key: null, label: 'Общий белок, альбумин' },
+    { key: 'electrolytes', label: 'Электролиты (K⁺, Na⁺, Cl⁻)' },
+    { key: 'kidney', label: 'Функция почек (мочевина, креатинин, СКФ)' },
+    { key: 'liver', label: 'Функция печени (АЛТ, АСТ, билирубин)' },
+    { key: 'magnesium', label: 'Магний крови' },
+    { key: 'calcium', label: 'Кальций общий и ионизированный' },
+    { key: 'phosphate', label: 'Фосфор' },
+    { key: 'protein', label: 'Общий белок, альбумин' },
   ]},
   { title: '⚗️ Кислотно-щелочное состояние', items: [
-    { key: 'агк', label: 'Газы артериальной крови' },
-    { key: null, label: 'Лактат' },
-    { key: null, label: 'Осмолярность крови' },
+    { key: 'abg', label: 'Газы артериальной крови' },
+    { key: 'lactate', label: 'Лактат' },
+    { key: 'osmolality', label: 'Осмолярность крови' },
   ]},
   { title: '🧫 Анализ мочи', items: [
-    { key: 'моча', label: 'Общий анализ мочи (ОАМ)' },
-    { key: null, label: 'Микроальбуминурия' },
-    { key: null, label: 'Посев мочи' },
+    { key: 'urinalysis', label: 'Общий анализ мочи (ОАМ)' },
+    { key: 'microalbumin', label: 'Микроальбуминурия' },
+    { key: 'urine_culture', label: 'Посев мочи' },
   ]},
   { title: '🧪 Липидный профиль и воспаление', items: [
-    { key: null, label: 'Липидограмма (ОХС, ЛПНП, ЛПВП, ТГ)' },
-    { key: null, label: 'СРБ' },
-    { key: null, label: 'Прокальцитонин' },
+    { key: 'lipids', label: 'Липидограмма (ОХС, ЛПНП, ЛПВП, ТГ)' },
+    { key: 'crp', label: 'СРБ' },
+    { key: 'procalcitonin', label: 'Прокальцитонин' },
   ]},
   { title: '🦋 Эндокринные гормоны', items: [
-    { key: null, label: 'ТТГ, Т3, Т4' },
-    { key: null, label: 'Кортизол' },
-    { key: null, label: 'Антитела к GAD, ICA' },
+    { key: 'thyroid', label: 'ТТГ, Т3, Т4' },
+    { key: 'cortisol_morning', label: 'Кортизол утренний' },
+    { key: 'acth', label: 'АКТГ' },
+    { key: 'dexamethasone_test', label: 'Ночной подавляющий тест с 1 мг дексаметазона' },
+    { key: 'urine_cortisol', label: 'Суточный свободный кортизол мочи' },
+    { key: 'metanephrines', label: 'Метанефрины плазмы' },
+    { key: 'aldosterone_renin', label: 'Альдостерон, ренин, альдостерон-рениновое соотношение' },
+    { key: 'gad_ica', label: 'Антитела к GAD, ICA' },
   ]},
   { title: '❤️ Кардиомаркеры', items: [
-    { key: null, label: 'Тропонин' },
-    { key: null, label: 'NT-proBNP' },
-    { key: null, label: 'Д-димер' },
+    { key: 'troponin', label: 'Тропонин' },
+    { key: 'ntprobnp', label: 'NT-proBNP' },
+    { key: 'ddimer', label: 'Д-димер' },
   ]},
   { title: '📈 Инструментальные', items: [
-    { key: 'экг', label: 'ЭКГ' },
-    { key: 'рентген', label: 'Рентген грудной клетки' },
-    { key: null, label: 'УЗИ органов брюшной полости' },
-    { key: null, label: 'УЗИ щитовидной железы' },
-    { key: null, label: 'ЭхоКГ' },
-    { key: null, label: 'КТ головного мозга' },
+    { key: 'ecg', label: 'ЭКГ' },
+    { key: 'cxr', label: 'Рентген грудной клетки' },
+    { key: 'abdo_us', label: 'УЗИ органов брюшной полости' },
+    { key: 'thyroid_us', label: 'УЗИ щитовидной железы' },
+    { key: 'echo', label: 'ЭхоКГ' },
+    { key: 'brain_ct', label: 'КТ головного мозга' },
+    { key: 'abdo_ct', label: 'КТ брюшной полости' },
+    { key: 'adrenal_ct', label: 'КТ надпочечников (адреналовый протокол)' },
+    { key: 'adrenal_mri', label: 'МРТ надпочечников' },
+    { key: 'pituitary_mri', label: 'МРТ гипофиза' },
   ]}
 ],
 en: [
   { title: '🩸 Complete Blood Count', items: [
-    { key: 'оак', label: 'CBC (complete blood count)' },
-    { key: null, label: 'WBC differential' },
-    { key: null, label: 'ESR' },
-    { key: null, label: 'Coagulogram' },
+    { key: 'cbc', label: 'CBC (complete blood count)' },
+    { key: 'wbc_diff', label: 'WBC differential' },
+    { key: 'esr', label: 'ESR' },
+    { key: 'coagulation', label: 'Coagulogram' },
   ]},
   { title: '🍬 Carbohydrate Metabolism', items: [
-    { key: 'глюкоза', label: 'Blood glucose' },
+    { key: 'glucose', label: 'Blood glucose' },
     { key: 'hba1c', label: 'HbA1c' },
-    { key: null, label: 'Insulin' },
-    { key: null, label: 'C-peptide' },
-    { key: null, label: 'Glucose tolerance test' },
+    { key: 'insulin', label: 'Insulin' },
+    { key: 'c_peptide', label: 'C-peptide' },
+    { key: 'ogtt', label: 'Glucose tolerance test' },
   ]},
   { title: '🧬 Blood Chemistry', items: [
-    { key: 'электролиты', label: 'Electrolytes (K⁺, Na⁺, Cl⁻)' },
-    { key: 'почки', label: 'Kidney function (urea, creatinine)' },
-    { key: 'печень', label: 'Liver function (ALT, AST, bilirubin)' },
-    { key: 'магний', label: 'Blood magnesium' },
-    { key: null, label: 'Total and ionized calcium' },
-    { key: null, label: 'Phosphorus' },
-    { key: null, label: 'Total protein, albumin' },
+    { key: 'electrolytes', label: 'Electrolytes (K⁺, Na⁺, Cl⁻)' },
+    { key: 'kidney', label: 'Kidney function (urea, creatinine, eGFR)' },
+    { key: 'liver', label: 'Liver function (ALT, AST, bilirubin)' },
+    { key: 'magnesium', label: 'Blood magnesium' },
+    { key: 'calcium', label: 'Total and ionized calcium' },
+    { key: 'phosphate', label: 'Phosphorus' },
+    { key: 'protein', label: 'Total protein, albumin' },
   ]},
   { title: '⚗️ Acid-Base Status', items: [
-    { key: 'агк', label: 'Arterial blood gas' },
-    { key: null, label: 'Lactate' },
-    { key: null, label: 'Blood osmolality' },
+    { key: 'abg', label: 'Arterial blood gas' },
+    { key: 'lactate', label: 'Lactate' },
+    { key: 'osmolality', label: 'Blood osmolality' },
   ]},
   { title: '🧫 Urinalysis', items: [
-    { key: 'моча', label: 'Urinalysis (UA)' },
-    { key: null, label: 'Microalbuminuria' },
-    { key: null, label: 'Urine culture' },
+    { key: 'urinalysis', label: 'Urinalysis (UA)' },
+    { key: 'microalbumin', label: 'Microalbuminuria' },
+    { key: 'urine_culture', label: 'Urine culture' },
   ]},
   { title: '🧪 Lipid Profile & Inflammation', items: [
-    { key: null, label: 'Lipid panel (TC, LDL, HDL, TG)' },
-    { key: null, label: 'CRP' },
-    { key: null, label: 'Procalcitonin' },
+    { key: 'lipids', label: 'Lipid panel (TC, LDL, HDL, TG)' },
+    { key: 'crp', label: 'CRP' },
+    { key: 'procalcitonin', label: 'Procalcitonin' },
   ]},
   { title: '🦋 Endocrine Hormones', items: [
-    { key: null, label: 'TSH, T3, T4' },
-    { key: null, label: 'Cortisol' },
-    { key: null, label: 'GAD, ICA antibodies' },
+    { key: 'thyroid', label: 'TSH, T3, T4' },
+    { key: 'cortisol_morning', label: 'Morning cortisol' },
+    { key: 'acth', label: 'ACTH' },
+    { key: 'dexamethasone_test', label: '1 mg overnight dexamethasone suppression test' },
+    { key: 'urine_cortisol', label: '24-hour urinary free cortisol' },
+    { key: 'metanephrines', label: 'Plasma metanephrines' },
+    { key: 'aldosterone_renin', label: 'Aldosterone, renin, aldosterone-renin ratio' },
+    { key: 'gad_ica', label: 'GAD, ICA antibodies' },
   ]},
   { title: '❤️ Cardiac Markers', items: [
-    { key: null, label: 'Troponin' },
-    { key: null, label: 'NT-proBNP' },
-    { key: null, label: 'D-dimer' },
+    { key: 'troponin', label: 'Troponin' },
+    { key: 'ntprobnp', label: 'NT-proBNP' },
+    { key: 'ddimer', label: 'D-dimer' },
   ]},
   { title: '📈 Instrumental', items: [
-    { key: 'экг', label: 'ECG' },
-    { key: 'рентген', label: 'Chest X-ray' },
-    { key: null, label: 'Abdominal ultrasound' },
-    { key: null, label: 'Thyroid ultrasound' },
-    { key: null, label: 'Echocardiography' },
-    { key: null, label: 'Brain CT' },
+    { key: 'ecg', label: 'ECG' },
+    { key: 'cxr', label: 'Chest X-ray' },
+    { key: 'abdo_us', label: 'Abdominal ultrasound' },
+    { key: 'thyroid_us', label: 'Thyroid ultrasound' },
+    { key: 'echo', label: 'Echocardiography' },
+    { key: 'brain_ct', label: 'Brain CT' },
+    { key: 'abdo_ct', label: 'Abdominal CT' },
+    { key: 'adrenal_ct', label: 'CT adrenal protocol' },
+    { key: 'adrenal_mri', label: 'MRI adrenal' },
+    { key: 'pituitary_mri', label: 'MRI pituitary' },
   ]}
 ]
 };
@@ -798,14 +687,12 @@ ru: {
   student_default: 'Студент',
   welcome_prefix: 'Добро пожаловать,',
   chat_you: 'Вы', chat_patient: 'Пациент',
-  avatar_patient: 'ЖО',
   rv_empty: 'Пусто', rv_none_ordered: 'Ничего не назначено', rv_not_specified: 'Не указан',
   rv_diagnosis_label: 'Диагноз:', rv_treatment_label: 'Лечение:',
   modal_view_suffix: '(просмотр)',
   locked_will_open: 'Откроется после',
   chat_anamnesis_placeholder: 'Спросите о жалобах, истории...',
   next_btn: 'Далее →',
-  patient_greeting: (firstName, age) => `Здравствуйте, доктор. Меня зовут ${firstName}, мне ${age} лет. Мне очень плохо — сильная слабость, тошнит, несколько раз вырвало, голова болит...`,
   error_no_response: 'Простите, не расслышал...',
   error_connection: 'Ошибка связи. Попробуйте ещё раз.',
   label_exam: 'осмотр', label_labs: 'анализы',
@@ -818,9 +705,8 @@ ru: {
   final_diagnosis_label: 'Финальный диагноз',
   final_diagnosis_placeholder: 'Полная формулировка диагноза',
   final_treatment_label: 'План лечения',
-  final_treatment_placeholder: 'Развёрнутый план: инфузии, коррекция электролитов, инсулинотерапия и т.д.',
+  final_treatment_placeholder: 'Развёрнутый план: дообследование, лечение, наблюдение, немедикаментозные меры и т.д.',
   submit_final_btn: 'Завершить и получить оценку →', evaluating: 'Оцениваем...',
-  case_title: 'Жасур Омонов — Диабетический кетоацидоз',
   eval_failed: 'Не удалось получить оценку. Проверьте соединение.',
   block_labels: { anamnesis: 'Анамнез', exam: 'Осмотр', preliminary_diagnosis: 'Предв. диагноз', labs: 'Анализы', final: 'Итог' },
   no_positive: 'Нет отмеченных положительных пунктов', no_negative: 'Нет отмеченных ошибок',
@@ -844,6 +730,7 @@ ru: {
   rule3: 'Все 5 этапов видны на экране сразу, но работать можно только с активным (подсвечен рамкой).',
   rule4: 'В осмотре и анализах — большой общий список, не только то что относится к этому кейсу. Выбирайте осознанно.',
   instr_start_btn: 'Начать кейс →',
+  case_label: 'Пациент:', case_load_failed: 'Не удалось загрузить кейс. Обновите страницу.',
   results_title: 'Разбор прохождения кейса',
   positive_title: '✅ Что сделано правильно', negative_title: '⚠️ Что упущено или сделано неверно',
   back_to_cabinet: '← Вернуться в кабинет',
@@ -855,14 +742,12 @@ en: {
   student_default: 'Student',
   welcome_prefix: 'Welcome,',
   chat_you: 'You', chat_patient: 'Patient',
-  avatar_patient: 'JO',
   rv_empty: 'Empty', rv_none_ordered: 'Nothing ordered', rv_not_specified: 'Not specified',
   rv_diagnosis_label: 'Diagnosis:', rv_treatment_label: 'Treatment:',
   modal_view_suffix: '(view)',
   locked_will_open: 'Will unlock after',
   chat_anamnesis_placeholder: 'Ask about complaints, history...',
   next_btn: 'Next →',
-  patient_greeting: (firstName, age) => `Hello, doctor. My name is ${firstName}, I'm ${age} years old. I feel very unwell — severe weakness, nausea, I've vomited a few times, my head hurts...`,
   error_no_response: "Sorry, I didn't catch that...",
   error_connection: 'Connection error. Please try again.',
   label_exam: 'exam', label_labs: 'labs',
@@ -875,9 +760,8 @@ en: {
   final_diagnosis_label: 'Final diagnosis',
   final_diagnosis_placeholder: 'Complete diagnosis statement',
   final_treatment_label: 'Treatment plan',
-  final_treatment_placeholder: 'Detailed plan: infusions, electrolyte correction, insulin therapy, etc.',
+  final_treatment_placeholder: 'Detailed plan: further work-up, treatment, follow-up, non-clinical measures, etc.',
   submit_final_btn: 'Finish and get evaluation →', evaluating: 'Evaluating...',
-  case_title: 'Jasur Omonov — Diabetic Ketoacidosis',
   eval_failed: 'Failed to get evaluation. Please check your connection.',
   block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   no_positive: 'No positive points noted', no_negative: 'No mistakes noted',
@@ -901,6 +785,7 @@ en: {
   rule3: 'All 5 stages are visible on screen at once, but you can only work in the active one (highlighted with a border).',
   rule4: 'The examination and labs stages show a large general list, not only what applies to this case. Choose thoughtfully.',
   instr_start_btn: 'Start Case →',
+  case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.',
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
   back_to_cabinet: '← Back to dashboard',
@@ -1116,7 +1001,7 @@ function renderChatBlock(blockId, content) {
       <button class="primary-btn next-btn" style="margin-top:8px;" onclick="advanceBlock(false)">${L.next_btn}</button>
     </div>
   `;
-  const initialMsg = L.patient_greeting(CASE.patient.name.split(' ')[0], CASE.patient.age);
+  const initialMsg = CASE.greeting;
   if (conversationHistory.length === 0) {
     addChatMessage(blockId, 'patient', initialMsg);
     conversationHistory.push({ role: 'assistant', content: initialMsg });
@@ -1132,7 +1017,7 @@ function addChatMessage(blockId, role, text) {
   d.className = `msg ${role === 'student' ? 'student' : role === 'patient' ? 'patient' : 'system'}`;
   const safeText = escapeHtml(text);
   if (role === 'patient') {
-    d.innerHTML = `<div class="avatar p">${L.avatar_patient}</div><div class="bubble">${safeText}</div>`;
+    d.innerHTML = `<div class="avatar p">${escapeHtml(CASE.avatar)}</div><div class="bubble">${safeText}</div>`;
   } else if (role === 'student') {
     d.innerHTML = `<div class="avatar s">${L.chat_you}</div><div class="bubble">${safeText}</div>`;
   } else {
@@ -1147,7 +1032,7 @@ function showTypingIn(blockId) {
   const body = document.getElementById(`chatbody-${blockId}`);
   const d = document.createElement('div');
   d.className = 'msg patient'; d.id = `typing-${blockId}`;
-  d.innerHTML = `<div class="avatar p">${L.avatar_patient}</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  d.innerHTML = `<div class="avatar p">${escapeHtml(CASE.avatar)}</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
   body.appendChild(d);
   body.scrollTop = body.scrollHeight;
 }
@@ -1185,18 +1070,42 @@ async function sendChatMsg(blockId) {
   isLoading = false;
 }
 
-// ── EXAM FINDING TEXT LOOKUP ──────────────────────────
-function getExamFinding(key) {
-  if (key === 'витальные') return { rows: CASE.vitals };
-  const dataMap = { общий: 'general', кардио: 'cardio', дыхание: 'resp', живот: 'abdomen', неврология: 'neuro', конечности: 'extremities' };
-  if (dataMap[key]) return { rows: [{ k: L.finding_label, v: CASE.exam[dataMap[key]] }] };
-  return null;
+// ── CASE RESULT LOOKUP (осмотр и анализы) ─────────────
+function getCaseResult(blockId, key) {
+  if (!key) return null;
+  const src = blockId === 'exam' ? CASE.exam : CASE.labs;
+  return (src && src[key]) || null;
 }
+
+function renderResultRows(rows) {
+  return (rows || []).map(r => `<div class="result-row"><span class="result-key">${escapeHtml(r.k)}</span><div style="text-align:right"><div class="result-val ${r.s || ''}">${escapeHtml(r.v)}</div>${r.r ? `<div class="result-ref">${escapeHtml(r.r)}</div>` : ''}</div></div>`).join('');
+}
+
+// Снимки к результату (КТ, МРТ, ЭКГ и т.п.): клик — открыть на весь экран
+function renderResultImages(images) {
+  if (!images || !images.length) return '';
+  return `<div class="result-images">${images.map(img => `
+    <figure class="result-image" onclick="openImageViewer('${encodeURI(img.src)}', this.querySelector('figcaption')?.textContent || '')">
+      <img src="${encodeURI(img.src)}" alt="${escapeHtml(img.caption || '')}" loading="lazy">
+      ${img.caption || img.credit ? `<figcaption>${escapeHtml(img.caption || '')}${img.credit ? ` <span class="img-credit">© ${escapeHtml(img.credit)}</span>` : ''}</figcaption>` : ''}
+    </figure>`).join('')}</div>`;
+}
+
+function openImageViewer(src, caption) {
+  document.getElementById('img-viewer-img').src = src;
+  document.getElementById('img-viewer-caption').textContent = caption;
+  document.getElementById('img-viewer').classList.add('show');
+}
+function closeImageViewer() {
+  document.getElementById('img-viewer').classList.remove('show');
+  document.getElementById('img-viewer-img').src = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImageViewer(); });
 
 // ── GROUP BLOCK (used by both Осмотр и Анализы) ───────
 function renderGroupBlock(blockId, content, groups) {
   const btnLabel = blockId === 'exam' ? L.assign_exam_btn : L.assign_labs_btn;
-  const photoHtml = blockId === 'exam' ? `<img src="images/case1-patient.jpg" alt="${CASE.patient.name}" class="patient-photo">` : '';
+  const photoHtml = blockId === 'exam' && CASE_PHOTO ? `<img src="${encodeURI(CASE_PHOTO)}" alt="${escapeHtml(CASE.patient.name)}" class="patient-photo">` : '';
   content.innerHTML = `
     <div class="col-body" id="groupresults-${blockId}">
       ${photoHtml}
@@ -1285,24 +1194,14 @@ function confirmCatalogModal() {
     d.className = 'result-card';
     d.style.marginBottom = '8px';
 
-    if (blockId === 'labs') {
-      blockData.labs.ordered.push(label);
-      const labInfo = realKey ? CASE.labs[realKey] : null;
-      if (labInfo) {
-        const rowsHtml = labInfo.rows.map(r => `<div class="result-row"><span class="result-key">${r.k}</span><div style="text-align:right"><div class="result-val ${r.s || ''}">${r.v}</div><div class="result-ref">${r.r}</div></div></div>`).join('');
-        d.innerHTML = `<div class="result-card-title">${labInfo.name}</div>${rowsHtml}`;
-      } else {
-        d.innerHTML = `<div class="result-card-title">${label}</div><div class="result-row"><span class="result-key">${L.result_label}</span><span class="result-val ok">${L.no_pathology}</span></div>`;
-      }
+    blockData[blockId].ordered.push(label);
+    const info = getCaseResult(blockId, realKey);
+    if (info) {
+      const title = (blockId === 'labs' && info.name) ? info.name : label;
+      d.innerHTML = `<div class="result-card-title">${escapeHtml(title)}</div>${renderResultRows(info.rows)}${renderResultImages(info.images)}`;
     } else {
-      blockData.exam.ordered.push(label);
-      const finding = realKey ? getExamFinding(realKey) : null;
-      if (finding) {
-        const rowsHtml = finding.rows.map(r => `<div class="result-row"><span class="result-key">${r.k}</span><div style="text-align:right"><div class="result-val ${r.s || ''}">${r.v}</div>${r.r ? `<div class="result-ref">${r.r}</div>` : ''}</div></div>`).join('');
-        d.innerHTML = `<div class="result-card-title">${label}</div>${rowsHtml}`;
-      } else {
-        d.innerHTML = `<div class="result-card-title">${label}</div><div class="result-row"><span class="result-key">${L.result_label}</span><span class="result-val ok">${L.no_findings}</span></div>`;
-      }
+      const normal = blockId === 'labs' ? L.no_pathology : L.no_findings;
+      d.innerHTML = `<div class="result-card-title">${escapeHtml(label)}</div><div class="result-row"><span class="result-key">${L.result_label}</span><span class="result-val ok">${normal}</span></div>`;
     }
     resultsWrap.appendChild(d);
   });
@@ -1368,7 +1267,8 @@ async function finishAllBlocks() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         student_id: student.student_id,
-        case_title: L.case_title,
+        case_id: CASE_ID,
+        case_title: CASE.case_title,
         case_context: CASE_CONTEXT,
         blocks: blockData,
         duration_seconds: totalDuration,
@@ -1508,13 +1408,25 @@ function translateInstructionScreen() {
   document.title = L.instr_title;
 }
 
-(function init() {
+(async function init() {
   const student = getStudentFromUrl();
   if (!student.student_id) { window.location.href = 'index.html'; return; }
   translateInstructionScreen();
   document.getElementById('instr-student-name').textContent = `${L.welcome_prefix} ${student.name}`;
   document.getElementById('exam-student-name').textContent = student.name;
   checkFeedbackAccess(student.phone);
+
+  const startBtn = document.getElementById('instr-start-btn');
+  startBtn.disabled = true;
+  try {
+    await loadCase();
+    const p = CASE.patient;
+    document.getElementById('instr-case').textContent = `${L.case_label} ${p.gender}, ${p.age}`;
+    startBtn.disabled = false;
+  } catch (e) {
+    console.error(e);
+    document.getElementById('instr-case').textContent = L.case_load_failed;
+  }
 })();
 </script>
 

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "dka-omonov",
+    "specialty": { "ru": "Эндокринология · неотложные состояния", "en": "Endocrinology · emergency" },
+    "teaser": {
+      "ru": "Мужчина, 20 лет. Жажда, частое мочеиспускание, слабость, рвота, похудание.",
+      "en": "Male, 20. Thirst, frequent urination, weakness, vomiting, weight loss."
+    }
+  },
+  {
+    "id": "adrenal-macs-carter",
+    "specialty": { "ru": "Эндокринология · надпочечники", "en": "Endocrinology · adrenal" },
+    "teaser": {
+      "ru": "Мужчина, 54 года. Плохо контролируемая гипертензия, эпизоды сердцебиения, прибавка веса. Случайная находка на КТ.",
+      "en": "Male, 54. Poorly controlled hypertension, episodes of palpitations, weight gain. Incidental CT finding."
+    }
+  }
+]
