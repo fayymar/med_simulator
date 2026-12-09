@@ -54,6 +54,9 @@
 
   /* ── EXAM SCREEN ── */
   #screen-exam { height: 100vh; height: 100dvh; overflow: hidden; }
+  /* Экран кейса привязан к видимой области (visualViewport): при открытой
+     клавиатуре на телефоне он сжимается, а не уезжает вверх вместе с чатом. */
+  #screen-exam.active { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); max-height: none; }
   .exam-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; height: 50px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .exam-header .logo { font-size: 13px; font-weight: 700; color: var(--accent); }
   .exam-header .student-name { font-size: 12px; color: var(--text2); }
@@ -214,6 +217,10 @@
   /* FLOATING FEEDBACK BUTTON */
   .fb-float-btn { position: fixed; bottom: 20px; right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; border: none; font-size: 22px; box-shadow: 0 8px 24px rgba(26,82,118,.3); cursor: pointer; z-index: 400; display: none; align-items: center; justify-content: center; }
   .fb-float-btn.show { display: flex; }
+  body.kb-open .fb-float-btn, body.typing .fb-float-btn { display: none !important; }
+  @media (max-width: 899px) {
+    .fb-float-btn { width: 44px; height: 44px; font-size: 18px; right: 12px; bottom: calc(140px + env(safe-area-inset-bottom)); }
+  }
   .fb-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 401; }
   .fb-modal-overlay.show { display: flex; }
   @media (min-width: 600px) { .fb-modal-overlay { align-items: center; padding: 20px; } }
@@ -1439,6 +1446,35 @@ function translateInstructionScreen() {
   document.getElementById('exam-header-logo').textContent = L.instr_title;
   document.title = L.instr_title;
 }
+
+// Телефоны: подстраиваем экран кейса под видимую область, когда открыта
+// клавиатура (iOS иначе сдвигает страницу вверх и чат уезжает из вида).
+(function fitToVisualViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+  let raf = 0, prevH = vv.height;
+  const apply = () => {
+    raf = 0;
+    root.style.setProperty('--vv-h', `${vv.height}px`);
+    root.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+    const kbOpen = window.innerHeight - vv.height > 120;
+    document.body.classList.toggle('kb-open', kbOpen);
+    const shrank = vv.height < prevH - 1;
+    prevH = vv.height;
+    if (kbOpen || shrank) {
+      const chat = document.querySelector('.exam-col.active [id^="chatbody-"]');
+      if (chat) chat.scrollTop = chat.scrollHeight;
+    }
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(apply); };
+  // Пока печатают — прячем плавающую кнопку отзыва, чтобы не перекрывала «Отправить».
+  document.addEventListener('focusin', e => { if (e.target.matches('input, textarea')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+  vv.addEventListener('resize', schedule);
+  vv.addEventListener('scroll', schedule);
+  apply();
+})();
 
 (async function init() {
   const student = getStudentFromUrl();
