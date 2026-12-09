@@ -54,6 +54,9 @@
 
   /* ── EXAM SCREEN ── */
   #screen-exam { height: 100vh; height: 100dvh; overflow: hidden; }
+  /* Экран кейса привязан к видимой области (visualViewport): при открытой
+     клавиатуре на телефоне он сжимается, а не уезжает вверх вместе с чатом. */
+  #screen-exam.active { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); max-height: none; }
   .exam-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; height: 50px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .exam-header .logo { font-size: 13px; font-weight: 700; color: var(--accent); }
   .exam-header .student-name { font-size: 12px; color: var(--text2); }
@@ -214,6 +217,10 @@
   /* FLOATING FEEDBACK BUTTON */
   .fb-float-btn { position: fixed; bottom: 20px; right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; border: none; font-size: 22px; box-shadow: 0 8px 24px rgba(26,82,118,.3); cursor: pointer; z-index: 400; display: none; align-items: center; justify-content: center; }
   .fb-float-btn.show { display: flex; }
+  body.kb-open .fb-float-btn, body.typing .fb-float-btn { display: none !important; }
+  @media (max-width: 899px) {
+    .fb-float-btn { width: 44px; height: 44px; font-size: 18px; right: 12px; bottom: calc(140px + env(safe-area-inset-bottom)); }
+  }
   .fb-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 401; }
   .fb-modal-overlay.show { display: flex; }
   @media (min-width: 600px) { .fb-modal-overlay { align-items: center; padding: 20px; } }
@@ -235,14 +242,24 @@
   /* Снимки к результатам и просмотр на весь экран */
   .result-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
   .result-image { margin: 0; cursor: zoom-in; }
-  .result-image img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; background: #000; }
+  .result-image img { width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); display: block; background: #000; }
   .result-image figcaption { font-size: 10px; color: var(--text3); margin-top: 3px; line-height: 1.3; }
   .img-credit { opacity: .8; }
-  .img-viewer { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 400; padding: 20px; cursor: zoom-out; }
+  .img-viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; flex-direction: column; z-index: 400; }
   .img-viewer.show { display: flex; }
-  .img-viewer img { max-width: 100%; max-height: 85vh; border-radius: 8px; }
-  .img-viewer-caption { color: #fff; font-size: 13px; margin-top: 10px; text-align: center; }
-  .img-viewer-close { position: absolute; top: 14px; right: 18px; color: #fff; font-size: 28px; background: none; border: none; cursor: pointer; }
+  .img-viewer-stage { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 56px 12px 8px; -webkit-overflow-scrolling: touch; }
+  .img-viewer-stage img { max-width: 100%; max-height: 100%; border-radius: 8px; cursor: zoom-in; touch-action: manipulation; }
+  .img-viewer.zoomed .img-viewer-stage { align-items: flex-start; justify-content: flex-start; }
+  .img-viewer.zoomed .img-viewer-stage img { max-width: none; max-height: none; width: 220%; cursor: zoom-out; }
+  .img-viewer-caption { color: #fff; font-size: 13px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
+  .img-viewer-hint { color: rgba(255,255,255,.6); font-size: 11px; display: block; margin-top: 3px; }
+  .img-viewer-close { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; width: 44px; height: 44px; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.12); border: none; border-radius: 50%; cursor: pointer; z-index: 1; }
+  @media (min-width: 900px) { .img-viewer.zoomed .img-viewer-stage img { width: 160%; } }
+  /* Телефоны: шрифт полей ≥16px, иначе iOS увеличивает страницу при фокусе */
+  @media (max-width: 899px) {
+    .chat-input, .col-textarea, .fb-modal textarea { font-size: 16px; }
+    .result-image img { max-height: 200px; }
+  }
   .instr-case { margin-top: 6px; font-size: 13px; color: var(--text2); }
 </style>
 </head>
@@ -322,10 +339,10 @@
 </div>
 
 <!-- TIME UP for whole case (safety net) -->
-<div class="img-viewer" id="img-viewer" onclick="closeImageViewer()">
-  <button class="img-viewer-close" aria-label="Close">×</button>
-  <img id="img-viewer-img" alt="">
-  <div class="img-viewer-caption" id="img-viewer-caption"></div>
+<div class="img-viewer" id="img-viewer" onclick="if (event.target === this || event.target.classList.contains('img-viewer-stage')) closeImageViewer()">
+  <button class="img-viewer-close" aria-label="Close" onclick="closeImageViewer()">×</button>
+  <div class="img-viewer-stage"><img id="img-viewer-img" alt="" onclick="toggleImageZoom(event)"></div>
+  <div class="img-viewer-caption"><span id="img-viewer-caption"></span><span class="img-viewer-hint" id="img-viewer-hint"></span></div>
 </div>
 
 <div class="timeup-overlay" id="timeup-overlay">
@@ -730,6 +747,7 @@ ru: {
   rule3: 'Все 5 этапов видны на экране сразу, но работать можно только с активным (подсвечен рамкой).',
   rule4: 'В осмотре и анализах — большой общий список, не только то что относится к этому кейсу. Выбирайте осознанно.',
   instr_start_btn: 'Начать кейс →',
+  img_zoom_hint: 'Коснитесь снимка, чтобы увеличить',
   case_label: 'Пациент:', case_load_failed: 'Не удалось загрузить кейс. Обновите страницу.',
   results_title: 'Разбор прохождения кейса',
   positive_title: '✅ Что сделано правильно', negative_title: '⚠️ Что упущено или сделано неверно',
@@ -785,6 +803,7 @@ en: {
   rule3: 'All 5 stages are visible on screen at once, but you can only work in the active one (highlighted with a border).',
   rule4: 'The examination and labs stages show a large general list, not only what applies to this case. Choose thoughtfully.',
   instr_start_btn: 'Start Case →',
+  img_zoom_hint: 'Tap the image to zoom',
   case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.',
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
@@ -1092,13 +1111,33 @@ function renderResultImages(images) {
 }
 
 function openImageViewer(src, caption) {
+  const viewer = document.getElementById('img-viewer');
+  viewer.classList.remove('zoomed');
   document.getElementById('img-viewer-img').src = src;
   document.getElementById('img-viewer-caption').textContent = caption;
-  document.getElementById('img-viewer').classList.add('show');
+  document.getElementById('img-viewer-hint').textContent = L.img_zoom_hint;
+  viewer.classList.add('show');
 }
 function closeImageViewer() {
-  document.getElementById('img-viewer').classList.remove('show');
+  const viewer = document.getElementById('img-viewer');
+  viewer.classList.remove('show', 'zoomed');
   document.getElementById('img-viewer-img').src = '';
+}
+// Касание снимка — увеличить/уменьшить; увеличенный снимок прокручивается пальцем
+function toggleImageZoom(e) {
+  e.stopPropagation();
+  const viewer = document.getElementById('img-viewer');
+  const stage = viewer.querySelector('.img-viewer-stage');
+  const img = e.currentTarget;
+  const rect = img.getBoundingClientRect();
+  const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
+  viewer.classList.toggle('zoomed');
+  if (viewer.classList.contains('zoomed')) {
+    requestAnimationFrame(() => {
+      stage.scrollLeft = img.offsetWidth * fx - stage.clientWidth / 2;
+      stage.scrollTop = img.offsetHeight * fy - stage.clientHeight / 2;
+    });
+  }
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImageViewer(); });
 
@@ -1407,6 +1446,35 @@ function translateInstructionScreen() {
   document.getElementById('exam-header-logo').textContent = L.instr_title;
   document.title = L.instr_title;
 }
+
+// Телефоны: подстраиваем экран кейса под видимую область, когда открыта
+// клавиатура (iOS иначе сдвигает страницу вверх и чат уезжает из вида).
+(function fitToVisualViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+  let raf = 0, prevH = vv.height;
+  const apply = () => {
+    raf = 0;
+    root.style.setProperty('--vv-h', `${vv.height}px`);
+    root.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+    const kbOpen = window.innerHeight - vv.height > 120;
+    document.body.classList.toggle('kb-open', kbOpen);
+    const shrank = vv.height < prevH - 1;
+    prevH = vv.height;
+    if (kbOpen || shrank) {
+      const chat = document.querySelector('.exam-col.active [id^="chatbody-"]');
+      if (chat) chat.scrollTop = chat.scrollHeight;
+    }
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(apply); };
+  // Пока печатают — прячем плавающую кнопку отзыва, чтобы не перекрывала «Отправить».
+  document.addEventListener('focusin', e => { if (e.target.matches('input, textarea')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+  vv.addEventListener('resize', schedule);
+  vv.addEventListener('scroll', schedule);
+  apply();
+})();
 
 (async function init() {
   const student = getStudentFromUrl();
