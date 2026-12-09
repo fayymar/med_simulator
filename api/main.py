@@ -37,6 +37,9 @@ async def add_security_headers(request: Request, call_next):
 GROQ_KEY = os.environ.get("GROQ_API_KEY")
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY")
+# Схема Postgres с таблицами тренажёра (по умолчанию public).
+# В общем проекте Supabase таблицы лежат в отдельной схеме, например medsim.
+SUPABASE_SCHEMA = os.environ.get("SUPABASE_SCHEMA", "public")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -49,7 +52,9 @@ def supabase_headers():
         "Authorization": f"Bearer {SUPABASE_KEY}",
         "apikey": SUPABASE_KEY,
         "Content-Type": "application/json",
-        "Prefer": "return=representation"
+        "Prefer": "return=representation",
+        "Accept-Profile": SUPABASE_SCHEMA,
+        "Content-Profile": SUPABASE_SCHEMA,
     }
 
 # ── HEALTH ──────────────────────────────────────────

@@ -19,7 +19,9 @@
 - **Root Directory: `api`**
 - Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT` (также записан в `api/Procfile`)
 
-Переменные окружения (`GROQ_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `TELEGRAM_BOT_TOKEN`) задаются только в Render и не хранятся в репозитории.
+Переменные окружения (`GROQ_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `TELEGRAM_BOT_TOKEN`, `ADMIN_KEY`) задаются только в Render и не хранятся в репозитории.
+
+`SUPABASE_SCHEMA` — схема Postgres с таблицами тренажёра (по умолчанию `public`). Если таблицы лежат в отдельной схеме общего проекта Supabase, укажите её, например `medsim`, и добавьте эту схему в Supabase → Project Settings → Data API → Exposed schemas.
 
 ## Локальный запуск бэкенда
 
