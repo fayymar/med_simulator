@@ -48,14 +48,18 @@ TELEGRAM_API = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 UZ_PHONE_REGEX = re.compile(r"^\+998(90|91|93|94|95|97|98|99)\d{7}$")
 
 def supabase_headers():
-    return {
-        "Authorization": f"Bearer {SUPABASE_KEY}",
+    headers = {
         "apikey": SUPABASE_KEY,
         "Content-Type": "application/json",
         "Prefer": "return=representation",
         "Accept-Profile": SUPABASE_SCHEMA,
         "Content-Profile": SUPABASE_SCHEMA,
     }
+    # Новые секретные ключи Supabase (sb_secret_...) передаются только в apikey.
+    # Старый service_role (JWT) по-прежнему требует ещё и Authorization.
+    if SUPABASE_KEY and not SUPABASE_KEY.startswith("sb_"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
+    return headers
 
 # ── HEALTH ──────────────────────────────────────────
 @app.get("/")
