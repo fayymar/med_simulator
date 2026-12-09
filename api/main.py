@@ -19,7 +19,11 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://myf611.github.io"],
+    # Сайты, с которых фронтенд может обращаться к API.
+    # Можно переопределить переменной ALLOWED_ORIGINS (через запятую).
+    allow_origins=[o.strip() for o in os.environ.get(
+        "ALLOWED_ORIGINS", "https://fayymar.github.io"
+    ).split(",") if o.strip()],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
     allow_headers=["*"],
 )
