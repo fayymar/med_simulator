@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://medical-simulator-api.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Симулятор пациента — платформа клинического обучения</title>
+  <style>
+    :root{
+      --blue:#1a5276; --blue-dark:#0d3d60; --blue-900:#083554;
+      --green:#0f6e56; --green-2:#119474;
+      --mint:#e8f6f1; --mint-2:#dff4ef; --cyan:#25c6cf;
+      --bg:#f7f6f2; --white:#fff; --text:#13354d; --muted:#657789;
+      --line:#d8e4ec; --line-soft:#edf3f6;
+      --shadow:0 22px 70px rgba(26,82,118,.11);
+      --shadow-soft:0 12px 34px rgba(26,82,118,.08);
+      --danger:#a04444;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; color:var(--text);
+      background:
+        radial-gradient(circle at 63% 7%, rgba(37,198,207,.16), transparent 26%),
+        radial-gradient(circle at 6% 42%, rgba(15,110,86,.08), transparent 31%),
+        var(--bg);
+      min-height:100vh;
+    }
+    button,input,select{font:inherit; border:0;}
+    button{cursor:pointer;}
+    input,select{cursor:text;}
+    select{cursor:pointer;}
+    a{color:inherit; text-decoration:none;}
+
+    .page-shell{
+      width:min(2240px, calc(100% - 40px)); margin:24px auto;
+      min-height:calc(100vh - 48px);
+      background:rgba(255,255,255,.86);
+      border:1px solid rgba(216,228,236,.85); border-radius:36px;
+      box-shadow:0 24px 80px rgba(18,54,78,.10);
+      overflow:hidden; position:relative; backdrop-filter:blur(18px);
+    }
+    .page-shell::before{
+      content:""; position:absolute; inset:0; pointer-events:none;
+      background:
+        radial-gradient(circle at 47% -10%, rgba(37,198,207,.14), transparent 28%),
+        linear-gradient(115deg, rgba(255,255,255,.72), rgba(255,255,255,.36) 40%, rgba(232,246,241,.18));
+    }
+    .content{position:relative; padding:42px 58px 48px;}
+    .layout{display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:44px; align-items:start;} .layout>section{min-width:0;}
+
+    /* BRAND */
+    .brand{display:flex; align-items:center; gap:18px; margin-bottom:36px;}
+    .brand-mark{
+      width:74px; height:74px; border-radius:22px; background:var(--blue); color:#fff;
+      display:grid; place-items:center; flex-shrink:0;
+      box-shadow:0 14px 30px rgba(26,82,118,.28);
+    }
+    .brand-title{margin:0; font-size:28px; line-height:1.05; letter-spacing:-.04em; font-weight:850; color:var(--blue-dark);}
+    .brand-subtitle{margin:6px 0 0; color:var(--muted); font-size:15px;}
+
+    /* HERO */
+    .hero-grid{display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:36px; align-items:center; margin-bottom:28px;}
+    .hero h1{margin:0; max-width:760px; color:var(--blue-900); font-size:clamp(48px,5vw,82px); line-height:1.05; letter-spacing:-.045em; font-weight:900;}
+    .hero p{max-width:740px; margin:22px 0 0; font-size:20px; line-height:1.5; color:#536b7b; letter-spacing:-.015em;}
+
+    /* HERO VISUAL */
+    .hero-visual{height:260px; position:relative; display:flex; align-items:center; justify-content:center;}
+    .hero-blob{position:absolute; width:390px; height:230px; border-radius:64px; background:linear-gradient(135deg, rgba(216,249,245,.9), rgba(183,238,237,.55)); box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 34px 80px rgba(37,198,207,.18);}
+    .hero-card-stack{width:250px; height:196px; position:relative; filter:drop-shadow(0 28px 36px rgba(26,82,118,.16));}
+    .glass-card{position:absolute; border:1px solid rgba(255,255,255,.72); border-radius:34px; box-shadow:inset 0 1px 0 rgba(255,255,255,.9);}
+    .glass-card.back{inset:24px 0 0 68px; background:linear-gradient(145deg, rgba(37,198,207,.36), rgba(26,82,118,.18));}
+    .glass-card.mid{inset:46px 42px -24px 34px; background:rgba(255,255,255,.36);}
+    .glass-card.front{inset:0 86px 28px 0; background:rgba(255,255,255,.82); display:flex; flex-direction:column; justify-content:center; padding:26px 24px;}
+    .wave{height:42px; margin-bottom:18px;}
+    .mock-line{height:10px; border-radius:10px; background:#20bfc9; margin:9px 0; width:84px; display:inline-block;}
+    .mock-line.short{width:60px; background:#a8d6df;}
+    .mock-dot{width:18px; height:18px; border-radius:50%; background:#20bfc9; margin-right:14px; display:inline-block; vertical-align:middle;}
+    .mock-dot.light{background:#9ed8df;}
+
+    /* EDUCATION PANEL */
+    .education-panel{background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:28px; box-shadow:var(--shadow-soft); padding:24px 28px 28px; position:relative; overflow:hidden; min-width:0; margin-top:32px;}
+    .education-panel::before{content:""; position:absolute; inset:-80px auto auto 48%; width:360px; height:360px; background:radial-gradient(circle, rgba(37,198,207,.10), transparent 67%); pointer-events:none;}
+    .section-title{position:relative; margin:0 0 16px; text-align:center; color:var(--blue-900); font-size:24px; letter-spacing:-.03em; font-weight:850;}
+    .feature-row{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; margin-top:16px;}
+    .module-card{border:1px solid var(--line); border-radius:18px; background:#fff; padding:18px 20px; box-shadow:0 8px 20px rgba(26,82,118,.06); flex:1; min-width:0;}
+    .module-icon{width:52px; height:52px; display:grid; place-items:center; border-radius:16px; background:linear-gradient(135deg, var(--mint), rgba(238,247,250,.95)); color:var(--green); margin-bottom:14px;}
+    .module-card h3{margin:0 0 8px; color:var(--blue-900); font-size:18px; letter-spacing:-.025em;}
+    .module-card p{margin:0; color:#60758a; font-size:13px; line-height:1.45; white-space:pre-line;}
+    .connector{position:absolute; top:50%; width:44px; border-top:2px dotted #b9cbd6;}
+    .module-card.left .connector{right:-45px;}
+    .module-card.right .connector{left:-45px;}
+
+    /* DASHBOARD */
+    .dashboard{background:#fff; border:1px solid var(--line); border-radius:24px; box-shadow:0 20px 42px rgba(26,82,118,.10); display:grid; grid-template-columns:112px 1fr; overflow:hidden; flex:1; min-width:0;}
+    .dash-sidebar{background:linear-gradient(180deg, var(--blue), #0b4268); padding:16px 10px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; align-items:stretch;}
+    .dash-nav-list{display:flex; flex-direction:column; gap:6px;}
+    .dash-student-mini{display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:8px;}
+    .dsm-avatar{width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+    .dash-student-mini b{display:block; font-size:11px; color:#fff; line-height:1.2;}
+    .dash-student-mini span{display:block; font-size:9.5px; color:rgba(255,255,255,.7);}
+    .dash-mark{width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#15d0c8,#0e87a8); display:grid; place-items:center; color:#fff; margin-bottom:4px; box-shadow:0 9px 18px rgba(0,0,0,.16);}
+    .dash-nav{width:100%; height:32px; border-radius:10px; display:flex; align-items:center; gap:8px; padding:0 8px; color:rgba(255,255,255,.7); font-size:11px; font-weight:650; white-space:nowrap;}
+    .dash-nav svg{flex-shrink:0;}
+    .dash-nav.active{background:rgba(255,255,255,.15); color:#fff;}
+    .dash-body{padding:20px; background:linear-gradient(180deg,#fff,#fbfdfe);}
+    .dash-body h3{margin:0 0 14px; color:var(--blue-900); font-size:18px; letter-spacing:-.025em;}
+    .metric-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px;}
+    .metric{border:1px solid var(--line-soft); border-radius:10px; padding:10px 8px; background:#fff;}
+    .metric span{display:block; color:#5d7084; font-size:10px; margin-bottom:4px;}
+    .metric b{display:block; color:var(--blue); font-size:18px; line-height:1;}
+    .metric small{color:#62798b; font-size:10px;}
+    .dash-row{display:grid; grid-template-columns:1.35fr .9fr; gap:12px;}
+    .chart-card,.activity-card{border:1px solid var(--line-soft); border-radius:14px; background:#fff; padding:14px;}
+    .chart-card h4,.activity-card h4{margin:0 0 8px; color:var(--blue-900); font-size:13px;}
+    .chart{width:100%; height:120px; display:block;}
+    .activity-list{display:grid; gap:8px;}
+    .activity-item{display:grid; grid-template-columns:14px 1fr; gap:8px; align-items:start; font-size:11px; line-height:1.35; color:#52677c;}
+    .activity-dot{width:12px; height:12px; border:3px solid #d9eef0; border-radius:50%; margin-top:1px; background:#fff;}
+
+    /* VALUE ROW */
+    .value-row{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; margin-top:18px;}
+
+    .value-card h3{margin:0 0 4px; color:var(--blue-900); font-size:16px; letter-spacing:-.02em;}
+    .value-card p{margin:0; color:#60758a; font-size:12px; line-height:1.4; white-space:pre-line;}
+
+
+    /* BOTTOM BANNER */
+    .bottom-banner{margin-top:24px; background:linear-gradient(135deg,var(--blue),#073c63); border-radius:20px; min-height:80px; display:flex; align-items:center; gap:20px; padding:20px 28px; color:#fff; position:relative; overflow:hidden; box-shadow:0 22px 44px rgba(26,82,118,.23);}
+    .bottom-banner::after{content:""; position:absolute; right:-70px; bottom:-90px; width:420px; height:220px; background-image:radial-gradient(rgba(255,255,255,.28) 1px, transparent 1px); background-size:13px 13px; opacity:.42; transform:rotate(-8deg);}
+    .banner-icon{width:50px; height:50px; border-radius:14px; background:rgba(255,255,255,.16); display:grid; place-items:center; position:relative; z-index:1; flex-shrink:0;}
+    .bottom-banner strong{font-size:22px; line-height:1.25; letter-spacing:-.03em; position:relative; z-index:1;}
+
+    /* AUTH COLUMN */
+    .auth-column{padding-top:36px; display:grid; gap:20px; position:sticky; top:24px;}
+    .auth-card,.trust-card{background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:28px; box-shadow:var(--shadow);}
+    .auth-card{padding:34px 32px 28px;}
+    .auth-card h2{margin:0 0 8px; text-align:center; color:var(--blue-900); font-size:28px; letter-spacing:-.04em;}
+    .auth-welcome{text-align:center; margin:0 0 20px; color:var(--muted); font-size:14px; line-height:1.45;}
+    .tabs{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:18px; background:#fff; overflow:hidden; margin-bottom:16px;}
+    .tab-btn{background:transparent; color:var(--blue); font-weight:800; padding:14px; border-radius:16px; transition:.2s;}
+    .tab-btn.active{background:var(--blue); color:#fff; box-shadow:0 10px 26px rgba(26,82,118,.24);}
+    .form{display:none; flex-direction:column; gap:12px;}
+    .form.active{display:flex;}
+    .field-wrap{position:relative;}
+    .field-wrap > svg{position:absolute; left:16px; top:50%; transform:translateY(-50%); color:#7891a4; pointer-events:none;}
+    .field-inp{width:100%; height:54px; border:1px solid var(--line); border-radius:13px; background:#fff; padding:0 14px 0 46px; color:var(--text); outline:none; transition:.2s; -webkit-appearance:none;}
+    .field-inp:focus{border-color:#86c9cf; box-shadow:0 0 0 4px rgba(37,198,207,.12);}
+    .field-inp.error{border-color:var(--danger);}
+    .field-inp.phone-inp{padding-left:82px;}
+    .phone-pre{position:absolute; left:46px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:14px; pointer-events:none; border-right:1px solid var(--line); padding-right:8px; line-height:1;}
+    
+    select.field-inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236c7c86' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; padding-right:36px;}
+    .err-msg{display:none; font-size:11px; color:var(--danger); margin-top:-6px;}
+    .err-msg.show{display:block;}
+    .form-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+    .primary-btn{width:100%; height:54px; border-radius:13px; color:#fff; font-weight:850; font-size:16px; transition:.2s;}
+    .primary-btn.blue{background:linear-gradient(135deg,var(--blue),#0d4166); box-shadow:0 16px 30px rgba(26,82,118,.2);}
+    .primary-btn.green{background:linear-gradient(135deg,#0f8b6a,var(--green)); box-shadow:0 16px 30px rgba(15,110,86,.2);}
+    .primary-btn:hover{transform:translateY(-1px);}
+    .primary-btn:disabled{opacity:.5; cursor:not-allowed; transform:none;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .spin{display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle;}
+    .divider{display:grid; grid-template-columns:1fr auto 1fr; gap:14px; align-items:center; color:#8798a8; margin:4px 0; font-size:13px;}
+    .divider::before,.divider::after{content:""; height:1px; background:var(--line);}
+    .sso-btn{height:54px; border:1px solid var(--line); background:#fff; color:var(--blue-900); border-radius:13px; display:flex; align-items:center; justify-content:center; gap:10px; font-weight:750; width:100%;}
+    .policy{margin:14px 0 0; color:#7b8c9a; text-align:center; font-size:12px; line-height:1.5;}
+    .admin-link-row{margin:6px 0 0; text-align:center; font-size:11.5px;}
+    .admin-link-row a{color:#9fb3c2; text-decoration:none;}
+    .admin-link-row a:hover{color:var(--blue); text-decoration:underline;}
+    .policy a{color:var(--blue); font-weight:700;}
+
+    /* RESUME BANNER */
+    .resume-banner{display:none; margin-bottom:14px; padding:14px; border:1px solid #f5c84a; border-radius:16px; background:#fffaed;}
+    .resume-banner.show{display:block;}
+    .resume-title{font-size:12px; font-weight:800; color:#7a5a00; margin-bottom:4px;}
+    .resume-name-txt{font-size:14px; font-weight:800; color:var(--blue-900); margin-bottom:10px;}
+    .resume-btns{display:flex; gap:8px;}
+    .resume-btn{flex:1; min-height:34px; border-radius:10px; font-weight:800; font-size:13px;}
+    .resume-btn.yes{background:var(--blue); color:#fff;}
+    .resume-btn.no{background:#fff; border:1px solid var(--line); color:var(--muted);}
+
+    /* STUDENT CARD */
+    .student-mini{display:grid; grid-template-columns:46px 1fr; gap:12px; align-items:center; margin-bottom:14px;}
+    .student-avatar{width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,var(--mint),#d0eef6); color:var(--blue); display:grid; place-items:center;}
+    .student-name{margin:0 0 3px; color:var(--blue-900); font-weight:850; font-size:16px;}
+    .student-status{display:inline-flex; align-items:center; gap:6px; margin:0; color:var(--muted); font-size:12px;}
+    .dot{width:7px; height:7px; border-radius:99px; background:var(--green);}
+
+    /* TRUST CARDS */
+    .trust-card{padding:22px 24px; display:flex; align-items:center; gap:18px; box-shadow:var(--shadow-soft);}
+    .trust-icon{width:60px; height:60px; border-radius:20px; background:linear-gradient(135deg,var(--mint),rgba(238,247,250,.95)); color:var(--green); display:grid; place-items:center; flex-shrink:0;}
+    .trust-card h3{margin:0 0 5px; color:var(--blue-900); font-size:18px;}
+    .trust-card p{margin:0; color:#60758a; font-size:13px; line-height:1.4;}
+
+    /* LANG */
+    .lang-switch{display:flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; background:#fff;}
+    .lang-btn{background:transparent; padding:7px 12px; font-weight:800; color:#7891a4; font-size:12px;}
+    .lang-btn.active{background:var(--mint); color:var(--green);}
+    .lang-wrap{display:flex; justify-content:flex-end; margin-bottom:10px;}
+    .lang-switch-global{position:fixed; top:16px; right:16px; z-index:100;}
+    .lang-switch-global .lang-switch{box-shadow:0 8px 20px rgba(26,82,118,.12);}
+    @media(max-width:760px){.lang-switch-global{display:none;}}
+
+    /* TOP MINI BADGES */
+    .badges-row{display:flex; gap:14px; justify-content:center; margin:0 0 20px; flex-wrap:wrap;}
+    .mini-badge{display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.88); border:1px solid var(--line); border-radius:18px; padding:12px 16px; box-shadow:0 16px 34px rgba(26,82,118,.08);}
+    .mini-icon{width:40px; height:40px; border-radius:13px; background:linear-gradient(135deg,var(--mint),rgba(238,247,250,.95)); color:var(--green); display:grid; place-items:center; flex-shrink:0;}
+    .mini-badge b{display:block; color:var(--blue-900); font-size:13px; margin-bottom:2px;}
+    .mini-badge span{display:block; color:#5f7484; font-size:11px; line-height:1.2;}
+
+    /* RESPONSIVE */
+    @media(max-width:1420px){
+      .content{padding:32px 40px 40px;}
+      .layout{grid-template-columns:minmax(0,1fr) 390px; gap:30px;}
+      .hero h1{font-size:clamp(46px,5vw,70px);}
+    }
+    @media(max-width:1180px){
+      .layout{grid-template-columns:minmax(0,1fr) 330px; gap:24px;}
+      .auth-column{position:sticky; top:18px; padding-top:42px;}
+      .auth-card{padding:28px 22px 24px;}
+      .auth-card h2{font-size:26px;}
+      .hero-grid{grid-template-columns:1fr;}
+      .hero-visual{height:220px;}
+      .badges-row{justify-content:flex-start;}
+      .feature-row{grid-template-columns:repeat(2, minmax(0,1fr));}
+      .value-row{gap:14px;}
+      .bottom-banner strong{font-size:20px;}
+    }
+    @media(max-width:980px){
+      .page-shell{width:calc(100% - 22px); margin:11px auto; border-radius:26px;}
+      .content{padding:24px 18px 28px;}
+      .layout{grid-template-columns:minmax(0,1fr) 300px; gap:16px;}
+      .brand-title{font-size:25px;}
+      .hero h1{font-size:48px;} .hero p{font-size:18px;}
+      .auth-column{padding-top:22px;}
+      .auth-card{padding:24px 16px;}
+      .auth-card h2{font-size:24px;}
+      .dashboard{grid-template-columns:100px 1fr;}
+      .metric-grid{grid-template-columns:repeat(2,1fr);}
+      .dash-row{grid-template-columns:1fr;}
+      .value-row{grid-template-columns:1fr;}
+    }
+    @media(max-width:760px){
+      .layout{grid-template-columns:1fr;}
+      .auth-column{position:relative; top:auto; padding-top:0;}
+      .hero-visual{display:none;}
+    }
+    @media(max-width:640px){.hero h1{font-size:40px;} .hero p{font-size:16px;} .feature-row{grid-template-columns:1fr;} .dashboard{grid-template-columns:1fr;} .dash-sidebar{display:none;} .form-row{grid-template-columns:1fr;} .auth-card{padding:24px 18px;} .bottom-banner strong{font-size:18px;}}
+  .panel-footnote{margin:20px 0 0; padding-top:16px; border-top:1px solid var(--line); display:flex; align-items:center; justify-content:center; gap:10px; color:var(--muted); font-size:13px; text-align:center;}
+  
+    /* CABINET SCREEN */
+    .cabinet-overlay{position:fixed; inset:0; background:var(--bg); z-index:200; overflow-y:auto; display:flex; align-items:flex-start; justify-content:center; padding:40px 20px;}
+    .cabinet-shell{width:100%; max-width:680px; background:#fff; border:1px solid var(--line); border-radius:28px; box-shadow:var(--shadow); padding:32px 36px 36px;}
+    .cabinet-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:12px;}
+    .cabinet-logout{background:none; color:var(--muted); font-size:13px; font-weight:700; padding:8px 14px; border:1px solid var(--line); border-radius:10px;}
+    .cabinet-logout:hover{color:var(--danger); border-color:var(--danger);}
+    .cabinet-greeting{margin-bottom:24px;}
+    .cabinet-greeting span{color:var(--muted); font-size:14px;}
+    .cabinet-greeting h1{margin:4px 0 0; color:var(--blue-900); font-size:30px; letter-spacing:-.03em;}
+    .cabinet-start-btn{margin:20px 0 28px;}
+    .cabinet-history h3{margin:0 0 14px; color:var(--blue-900); font-size:16px;}
+    .cab-loading{color:var(--muted); font-size:13px; text-align:center; padding:20px 0;}
+    .cab-empty{color:var(--muted); font-size:13px; text-align:center; padding:24px 16px; border:1px dashed var(--line); border-radius:14px;}
+    .cab-attempt{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; margin-bottom:10px;}
+    .cab-attempt-info{display:flex; flex-direction:column; gap:3px;}
+    .cab-attempt-title{color:var(--blue-900); font-weight:700; font-size:14px;}
+    .cab-attempt-date{color:var(--muted); font-size:12px;}
+    @media(max-width:640px){.cabinet-overlay{padding:16px 10px;} .cabinet-shell{padding:20px 16px 24px; border-radius:20px;} .cabinet-greeting h1{font-size:22px;} .metric-grid{grid-template-columns:1fr 1fr;} .cabinet-top{gap:8px;} .cabinet-top .brand-mark{width:38px; height:38px; border-radius:11px;} .cabinet-top .brand-title{font-size:15px !important;} .cabinet-logout{font-size:12px; padding:7px 10px; white-space:nowrap;} .profile-page-title{font-size:20px; margin:14px 0 18px;}}
+
+  
+    /* CABINET PROFILE */
+    .cabinet-profile{margin-top:28px; padding-top:24px; border-top:1px solid var(--line);}
+    .cabinet-profile-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+    .cabinet-profile-head h3{margin:0; color:var(--blue-900); font-size:16px;}
+    .profile-edit-btn{background:none; color:var(--blue); font-size:13px; font-weight:700; padding:6px 12px; border:1px solid var(--line); border-radius:10px;}
+    .profile-edit-btn:hover{background:var(--soft-blue,#eaf3f7);}
+    .profile-view{display:flex; flex-direction:column; gap:10px;}
+    .profile-row{display:flex; flex-direction:column; gap:4px; padding:12px 14px; background:var(--bg); border-radius:12px; font-size:13px;}
+    .profile-row span{color:var(--muted);}
+    .profile-row b{color:var(--blue-900); font-weight:700;}
+    .profile-form{display:flex; flex-direction:column; gap:12px;}
+    .field-wrap-plain{display:flex; flex-direction:column; gap:5px;}
+    .field-wrap-plain label{font-size:12px; font-weight:700; color:var(--blue-900);}
+    .profile-form-btns{display:flex; gap:10px; margin-top:4px;}
+    .profile-form-btns .primary-btn{flex:1;}
+    .profile-cancel-btn{background:none; color:var(--muted); font-size:14px; font-weight:700; padding:0 16px; border:1px solid var(--line); border-radius:13px;}
+
+  
+    .cabinet-back{background:none; color:var(--blue); font-size:14px; font-weight:700; padding:8px 4px; border:none;}
+    .cabinet-back:hover{text-decoration:underline;}
+    .profile-page-title{margin:20px 0 24px; color:var(--blue-900); font-size:26px; letter-spacing:-.03em;}
+
+  
+    /* MOBILE PAGE-LEVEL TABS */
+    .page-tabs{display:none;}
+    @media(max-width:760px){
+      .page-tabs{
+        display:flex; align-items:center; gap:8px; padding:5px;
+        margin-bottom:16px; border:1px solid var(--line); border-radius:16px; background:var(--surface-soft,#fff);
+        box-shadow:0 8px 20px rgba(26,82,118,.08);
+      }
+      .page-tabs-btns{display:grid; grid-template-columns:1fr 1fr; gap:6px; flex:1; min-width:0;}
+      .page-tab-btn{min-height:42px; border-radius:12px; background:transparent; color:var(--blue); font-weight:800; font-size:13px; border:none; padding:0 4px;}
+      .page-tab-btn.active{color:#fff; background:var(--blue); box-shadow:0 8px 18px rgba(26,82,118,.2);}
+      #lang-switch-tabs{flex-shrink:0;}
+      .main-column{display:none;}
+      .main-column.active{display:block;}
+      .auth-column{display:none;}
+      .auth-column.active{display:block;}
+    }
+
+  
+    .ac-dropdown{display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 28px rgba(26,82,118,.14); max-height:220px; overflow-y:auto; z-index:50;}
+    .ac-dropdown.show{display:block;}
+    .ac-item{padding:10px 14px; font-size:13px; color:var(--text); cursor:pointer; border-bottom:1px solid var(--line-soft,#f0f0f0);}
+    .ac-item:last-child{border-bottom:none;}
+    .ac-item:hover, .ac-item.highlighted{background:var(--mint,#e8f6f1);}
+    .ac-item-region{display:block; font-size:11px; color:var(--muted); margin-top:2px;}
+
+  
+    .input-wrap{position:relative;}
+    .clear-btn{position:absolute; right:10px; top:50%; transform:translateY(-50%); width:22px; height:22px; border-radius:50%; background:var(--line); color:var(--muted); font-size:15px; line-height:1; display:none; align-items:center; justify-content:center; border:none; cursor:pointer; padding:0; flex-shrink:0;}
+    .clear-btn.show{display:flex;}
+    .clear-btn:hover{background:var(--danger); color:#fff;}
+    .field-inp.has-clear{padding-right:38px;}
+
+  
+    /* REVIEW SCREEN */
+    .results-grade{text-align:center;}
+    .results-grade .num{font-size:36px; font-weight:800; color:var(--blue); line-height:1;}
+    .results-grade .lbl{font-size:12px; color:var(--muted); margin-top:4px;}
+    .points-section{margin-bottom:18px;}
+    .points-title{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:10px;}
+    .points-title.good{color:var(--green);}
+    .points-title.bad{color:var(--danger);}
+    .points-list{display:flex; flex-direction:column; gap:7px;}
+    .point-item{font-size:12.5px; line-height:1.5; padding:9px 12px; border-radius:10px;}
+    .point-item.good{background:var(--mint-2); color:#0a4a3a;}
+    .point-item.bad{background:#fdeaea; color:#7a2424;}
+    .rv-detail-block{border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
+    .rv-detail-block h4{font-size:12px; font-weight:700; color:var(--blue-900); margin-bottom:8px;}
+    .rv-detail-block .rv-empty{font-size:12px; color:var(--muted); font-style:italic;}
+    .rv-chat-line{font-size:12px; line-height:1.6; margin-bottom:4px;}
+    .rv-chat-line b{color:var(--blue);}
+
+  
+    /* FLOATING FEEDBACK BUTTON */
+    .fb-float-btn{position:fixed; bottom:20px; right:20px; width:52px; height:52px; border-radius:50%; background:var(--blue); color:#fff; border:none; font-size:22px; box-shadow:0 8px 24px rgba(26,82,118,.3); cursor:pointer; z-index:400; display:none; align-items:center; justify-content:center;}
+    .fb-float-btn.show{display:flex;}
+    .fb-modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-end; justify-content:center; z-index:401;}
+    .fb-modal-overlay.show{display:flex;}
+    @media(min-width:600px){.fb-modal-overlay{align-items:center; padding:20px;}}
+    .fb-modal{background:#fff; border-radius:20px 20px 0 0; width:100%; max-width:420px; padding:22px 20px;}
+    @media(min-width:600px){.fb-modal{border-radius:18px;}}
+    .fb-modal h3{font-size:16px; color:var(--blue-900); margin-bottom:4px;}
+    .fb-modal p{font-size:12.5px; color:var(--muted); margin-bottom:14px;}
+    .fb-modal textarea{width:100%; min-height:100px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:13.5px; outline:none; resize:vertical; font-family:inherit; margin-bottom:12px;}
+    .fb-modal textarea:focus{border-color:#86c9cf;}
+    .fb-modal-btns{display:flex; gap:10px;}
+    .fb-modal-btns button{flex:1;}
+    .fb-cancel-btn{background:none; border:1px solid var(--line); border-radius:13px; height:52px; color:var(--muted); font-weight:700; font-size:14px;}
+    .fb-sent-msg{text-align:center; color:var(--green); font-size:13px; font-weight:700; padding:8px 0; display:none;}
+
+  </style>
+</head>
+<body>
+
+<div class="lang-switch-global">
+  <div class="lang-switch">
+    <button class="lang-btn active" id="lang-ru" onclick="setLang('ru')">RU</button>
+    <button class="lang-btn" id="lang-uz" onclick="setLang('uz')">UZ</button>
+    <button class="lang-btn" id="lang-en" onclick="setLang('en')">EN</button>
+  </div>
+</div>
+<main class="page-shell">
+  <div class="content">
+
+    <div class="layout">
+
+      <!-- MOBILE PAGE TABS -->
+      <div class="page-tabs">
+        <div class="page-tabs-btns">
+          <button class="page-tab-btn" id="ptab-info" onclick="switchPageTab('info')" data-key="ptab_info">О платформе</button>
+          <button class="page-tab-btn active" id="ptab-auth" onclick="switchPageTab('auth')" data-key="ptab_auth">Вход</button>
+        </div>
+        <div class="lang-switch" id="lang-switch-tabs">
+          <button class="lang-btn active" id="lang-ru-tabs" onclick="setLang('ru')">RU</button>
+          <button class="lang-btn" id="lang-uz-tabs" onclick="setLang('uz')">UZ</button>
+          <button class="lang-btn" id="lang-en-tabs" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+
+      <!-- MAIN COLUMN -->
+      <section class="main-column">
+        <header class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" width="44" height="44">
+              <rect x="7" y="5" width="24" height="34" rx="8" fill="rgba(255,255,255,.92)"/>
+              <rect x="20" y="13" width="22" height="28" rx="8" fill="rgba(37,198,207,.38)"/>
+              <path d="M11 18h7l3-7 6 16 4-9h7" stroke="#20c2cc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="14" cy="29" r="3" fill="#20c2cc"/>
+              <path d="M22 29h12M14 36h4M22 36h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="brand-title" data-key="brand">Симулятор пациента</h2>
+            <p class="brand-subtitle" data-key="brand_sub">Платформа клинического обучения</p>
+          </div>
+        </header>
+
+        <div class="hero">
+          <h1 data-key="hero_title">Тренируйте<br>клиническое мышление</h1>
+          <p data-key="hero_lead">Цифровая образовательная платформа для врачей и студентов-медиков. Тренируйтесь, получайте оценку и отслеживайте прогресс.</p>
+        </div>
+
+
+      </section>
+
+      <!-- AUTH COLUMN -->
+      <aside class="auth-column active">
+        <div class="auth-card">
+
+          <h2 data-key="auth_title">Вход в систему</h2>
+          <p class="auth-welcome" data-key="auth_sub">Войдите, чтобы продолжить обучение</p>
+
+          <!-- RESUME -->
+          <div class="resume-banner" id="resume-banner">
+            <div class="resume-title" data-key="resume_title">⚠️ Найден незавершённый сеанс</div>
+            <div class="resume-name-txt" id="resume-name"></div>
+            <div class="resume-btns">
+              <button class="resume-btn yes" onclick="resumeSession()" data-key="resume_yes">Продолжить</button>
+              <button class="resume-btn no" onclick="clearAndReset()" data-key="resume_no">Это не я</button>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" id="tab-login" onclick="switchTab('login')" data-key="tab_login">Вход</button>
+            <button class="tab-btn" id="tab-register" onclick="switchTab('register')" data-key="tab_reg">Регистрация</button>
+          </div>
+
+          <!-- LOGIN -->
+          <div id="form-login" class="form active">
+            <div class="field-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.35 1.9.67 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.28-1.28a2 2 0 0 1 2.11-.45c.9.32 1.84.54 2.8.67A2 2 0 0 1 22 16.92z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="phone-pre">+998</span>
+              <input class="field-inp phone-inp" id="login-phone" type="tel" placeholder="90 123 45 67" maxlength="12" inputmode="numeric">
+            </div>
+            <div class="err-msg" id="err-login-phone">Неверный формат номера</div>
+            <div class="field-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1M4 7h16v13H4z" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="field-inp" id="login-password" type="password" placeholder="Пароль" autocomplete="current-password" data-key-placeholder="ph_password">
+            </div>
+            <div class="err-msg" id="err-login-password" data-key="err_password_empty">Введите пароль</div>
+            <button class="primary-btn green" id="login-btn" onclick="login()" data-key="login_btn">Войти →</button>
+
+          </div>
+
+          <!-- REGISTER -->
+          <div id="form-register" class="form">
+            <div class="form-row">
+              <div>
+                <div class="field-wrap">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" stroke="currentColor" stroke-width="1.8"/></svg>
+                  <input class="field-inp" id="last-name" type="text" placeholder="Фамилия" autocomplete="family-name">
+                </div>
+                <div class="err-msg" id="err-last">Введите фамилию</div>
+              </div>
+              <div>
+                <div class="field-wrap">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" stroke="currentColor" stroke-width="1.8"/></svg>
+                  <input class="field-inp" id="first-name" type="text" placeholder="Имя" autocomplete="given-name">
+                </div>
+                <div class="err-msg" id="err-first">Введите имя</div>
+              </div>
+            </div>
+            <div class="field-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="phone-pre">+998</span>
+              <input class="field-inp phone-inp" id="reg-phone" type="tel" placeholder="90 123 45 67" maxlength="12" inputmode="numeric">
+            </div>
+            <div class="err-msg" id="err-reg-phone">Неверный формат номера</div>
+            <div class="field-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1M4 7h16v13H4z" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="field-inp" id="reg-password" type="password" placeholder="Пароль (минимум 6 символов)" autocomplete="new-password" data-key-placeholder="ph_password_min">
+            </div>
+            <div class="err-msg" id="err-reg-password" data-key="err_password_min">Пароль минимум 6 символов</div>
+            <div class="form-row">
+              <div>
+                <div class="field-wrap">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-4.6 7-11a7 7 0 0 0-14 0c0 6.4 7 11 7 11z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+                  <select class="field-inp" id="region">
+                    <option value="">Область</option>
+                    <option>Ташкент (город)</option><option>Андижанская область</option>
+                    <option>Бухарская область</option><option>Джизакская область</option>
+                    <option>Кашкадарьинская область</option><option>Навоийская область</option>
+                    <option>Наманганская область</option><option>Самаркандская область</option>
+                    <option>Сурхандарьинская область</option><option>Сырдарьинская область</option>
+                    <option>Ташкентская область</option><option>Ферганская область</option>
+                    <option>Хорезмская область</option><option>Республика Каракалпакстан</option>
+                  </select>
+                </div>
+                <div class="err-msg" id="err-region">Выберите область</div>
+              </div>
+              <div>
+                <div class="field-wrap">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <input class="field-inp" id="city" type="text" placeholder="Город">
+                </div>
+                <div class="err-msg" id="err-city">Введите город</div>
+              </div>
+            </div>
+            <div class="field-wrap" style="position:relative;">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1M4 7h16v13H4z" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="field-inp" id="workplace" type="text" placeholder="Место работы" autocomplete="off">
+              <div class="ac-dropdown" id="workplace-dropdown"></div>
+            </div>
+            <div class="err-msg" id="err-work">Введите место работы</div>
+            <button class="primary-btn green" id="reg-btn" onclick="register()" data-key="reg_btn">Зарегистрироваться</button>
+          </div>
+
+          <p class="policy" data-key="policy">Продолжая, вы соглашаетесь с <a href="#">Условиями использования</a></p>
+          <p class="admin-link-row"><a href="admin.html" data-key="admin_link">Я преподаватель →</a></p>
+        </div>
+
+      </aside>
+    </div>
+
+      <!-- FULL WIDTH: PLATFORM SHOWCASE -->
+      <section class="education-panel main-column">
+        <h2 class="section-title" data-key="platform_title">Единая платформа для клинического обучения</h2>
+        <article class="dashboard">
+            <aside class="dash-sidebar">
+              <div class="dash-nav-list">
+                <div class="dash-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 12h5l2-5 4 10 2-5h5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="dash-nav active"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9H4v-9z" stroke="currentColor" stroke-width="2"/></svg><span data-key="dnav_overview">Обзор</span></div>
+                <div class="dash-nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-key="dnav_cases">Кейсы</span></div>
+                <div class="dash-nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 19V9m7 10V5m7 14v-8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-key="dnav_progress">Прогресс</span></div>
+                <div class="dash-nav"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2"/></svg><span data-key="dnav_profile">Профиль</span></div>
+              </div>
+              <div class="dash-student-mini">
+                <div class="dsm-avatar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" stroke="#fff" stroke-width="1.8"/></svg></div>
+                <div><b data-key="dsm_name">Студент</b><span data-key="dsm_role">Аккаунт</span></div>
+              </div>
+            </aside>
+            <div class="dash-body">
+              <h3 data-key="dash_title">Личный кабинет</h3>
+              <div class="metric-grid">
+                <div class="metric"><span data-key="m_cases">Кейсов пройдено</span><b>3</b><small>за месяц</small></div>
+                <div class="metric"><span data-key="m_time">Время практики</span><b>1.5ч</b><small>суммарно</small></div>
+                <div class="metric"><span data-key="m_rank">Специальности</span><b>Эндо</b><small>текущая</small></div>
+              </div>
+              <div class="dash-row">
+                <div class="chart-card">
+                <h4 data-key="chart_title">Динамика обучения</h4>
+                <svg class="chart" viewBox="0 0 420 140" fill="none">
+                  <path d="M30 15v100h360" stroke="#e1ebf1" stroke-width="2"/>
+                  <path d="M30 40h360M30 65h360M30 90h360M30 115h360" stroke="#eef4f7"/>
+                  <path d="M35 108C68 95 74 79 111 87C146 94 149 57 188 66C232 76 234 36 276 43C322 50 337 26 388 20" stroke="#1a5276" stroke-width="3.5" stroke-linecap="round"/>
+                  <path d="M35 115C76 105 92 100 126 105C160 110 172 91 206 93C244 96 259 82 299 85C337 88 354 76 388 71" stroke="#0f6e56" stroke-width="3.5" stroke-linecap="round"/>
+                  <g fill="#9aacb9" font-size="10"><text x="27" y="132">Янв</text><text x="93" y="132">Фев</text><text x="159" y="132">Мар</text><text x="225" y="132">Апр</text><text x="291" y="132">Май</text><text x="357" y="132">Июн</text></g>
+                </svg>
+                </div>
+                <div class="activity-card">
+                <h4 data-key="activity_title">Последние прохождения</h4>
+                <div class="activity-list">
+                  <div class="activity-item"><span class="activity-dot"></span><span>История прохождений<br><b>появится здесь</b></span></div>
+                  <div class="activity-item"><span class="activity-dot"></span><span>После первого<br><b>завершённого кейса</b></span></div>
+                </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <div class="feature-row">
+            <article class="module-card">
+              <div class="module-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H7a3 3 0 0 0-3 3V5.5z" stroke="#0f6e56" stroke-width="2"/><path d="M7 7h9M7 11h7" stroke="#0f6e56" stroke-width="2" stroke-linecap="round"/></svg></div>
+              <h3 data-key="m1t">Обучение</h3>
+              <p data-key="m1d">Интерактивные кейсы<br>Клинические сценарии</p>
+            </article>
+            <article class="module-card">
+              <div class="module-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" stroke="#0f6e56" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" stroke="#0f6e56" stroke-width="2" stroke-linecap="round"/></svg></div>
+              <h3 data-key="m2t">Практика</h3>
+              <p data-key="m2d">Симуляторы пациентов<br>Решение клинических ситуаций</p>
+            </article>
+            <article class="module-card">
+              <div class="module-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-5" stroke="#0f6e56" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="#0f6e56" stroke-width="2"/></svg></div>
+              <h3 data-key="m3t">Оценка</h3>
+              <p data-key="m3d">Объективные результаты<br>Автоматический разбор</p>
+            </article>
+            <article class="module-card">
+              <div class="module-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 19V9m7 10V5m7 14v-8" stroke="#0f6e56" stroke-width="2" stroke-linecap="round"/><path d="M3 19h18" stroke="#0f6e56" stroke-width="2" stroke-linecap="round"/></svg></div>
+              <h3 data-key="m4t">Аналитика</h3>
+              <p data-key="m4d">Индивидуальный прогресс<br>Аналитика для преподавателей</p>
+            </article>
+          </div>
+
+        </section>
+
+      <section class="bottom-banner main-column">
+        <div class="banner-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M22 10L12 4 2 10l10 6 10-6z" stroke="#fff" stroke-width="2"/><path d="M6 12.5V17c2 2 10 2 12 0v-4.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <strong data-key="banner">Все ключевые этапы обучения — в одной системе: от тренировки до оценки результатов</strong>
+        </section>
+
+  </div>
+
+</main>
+
+<!-- CABINET SCREEN (shown after login) -->
+<div class="cabinet-overlay" id="cabinet-screen" style="display:none;">
+  <div class="cabinet-shell">
+    <div class="cabinet-top">
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" width="26" height="26"><path d="M12 3.8 5.2 6.7v5.1c0 4.3 2.7 7.2 6.8 8.4 4.1-1.2 6.8-4.1 6.8-8.4V6.7L12 3.8Z" stroke="#fff" stroke-width="1.8"/><path d="M12 8v7M8.5 11.5h7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div>
+          <div class="brand-title" style="font-size:20px;" data-key="brand">Симулятор пациента</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="cabinet-logout" onclick="openProfileScreen()" data-key="cab_profile_title">Мой профиль</button>
+        <button class="cabinet-logout" onclick="cabinetLogout()" data-key="cab_logout">Выйти</button>
+      </div>
+    </div>
+
+    <div class="cabinet-greeting">
+      <span data-key="cab_hello">Добро пожаловать,</span>
+      <h1 id="cab-name">—</h1>
+    </div>
+
+    <div class="metric-grid" id="cab-metrics">
+      <div class="metric"><span data-key="m_cases">Кейсов пройдено</span><b id="cab-cases">—</b></div>
+      <div class="metric"><span data-key="m_time">Время практики</span><b id="cab-time">—</b></div>
+    </div>
+
+    <button class="primary-btn green cabinet-start-btn" onclick="startCase()" data-key="cab_start">Начать новый кейс →</button>
+
+    <div class="cabinet-history">
+      <h3 data-key="cab_history_title">История прохождений</h3>
+      <div id="cab-history-list">
+        <div class="cab-loading" data-key="cab_loading">Загрузка...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- PROFILE SCREEN (separate page) -->
+<div class="cabinet-overlay" id="profile-screen" style="display:none;">
+  <div class="cabinet-shell">
+    <div class="cabinet-top">
+      <button class="cabinet-back" onclick="closeProfileScreen()">← <span data-key="cab_back">Назад в кабинет</span></button>
+    </div>
+
+    <h1 class="profile-page-title" data-key="cab_profile_title">Мой профиль</h1>
+
+    <div id="profile-view" class="profile-view">
+      <div class="profile-row"><span data-key="lbl_last">Фамилия</span><b id="pv-last">—</b></div>
+      <div class="profile-row"><span data-key="lbl_first">Имя</span><b id="pv-first">—</b></div>
+      <div class="profile-row"><span data-key="lbl_phone">Телефон</span><b id="pv-phone">—</b></div>
+      <div class="profile-row"><span data-key="lbl_region">Область</span><b id="pv-region">—</b></div>
+      <div class="profile-row"><span data-key="lbl_city">Город</span><b id="pv-city">—</b></div>
+      <div class="profile-row"><span data-key="lbl_work">Место работы</span><b id="pv-work">—</b></div>
+      <button class="primary-btn green" style="margin-top:16px;" onclick="toggleProfileEdit()" data-key="cab_profile_edit">Изменить</button>
+    </div>
+
+    <div id="profile-form" class="profile-form" style="display:none;">
+      <div class="form-row">
+        <div class="field-wrap-plain"><label data-key="lbl_last">Фамилия</label><div class="input-wrap"><input class="field-inp" id="pf-last" type="text"></div></div>
+        <div class="field-wrap-plain"><label data-key="lbl_first">Имя</label><div class="input-wrap"><input class="field-inp" id="pf-first" type="text"></div></div>
+      </div>
+      <div class="field-wrap-plain"><label data-key="lbl_region">Область</label>
+        <select class="field-inp" id="pf-region"></select>
+      </div>
+      <div class="field-wrap-plain"><label data-key="lbl_city">Город</label><div class="input-wrap"><input class="field-inp" id="pf-city" type="text"></div></div>
+      <div class="field-wrap-plain" style="position:relative;"><label data-key="lbl_work">Место работы</label><input class="field-inp" id="pf-work" type="text" autocomplete="off"><div class="ac-dropdown" id="pf-work-dropdown"></div></div>
+      <div class="profile-form-btns">
+        <button class="primary-btn green" id="profile-save-btn" onclick="saveProfile()" data-key="cab_profile_save">Сохранить</button>
+        <button class="profile-cancel-btn" onclick="toggleProfileEdit()" data-key="cab_profile_cancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW SCREEN: past attempt breakdown -->
+<div class="cabinet-overlay" id="review-screen" style="display:none;">
+  <div class="cabinet-shell" style="max-width:760px;">
+    <div class="cabinet-top">
+      <button class="cabinet-back" onclick="closeReviewScreen()">← <span>Назад в кабинет</span></button>
+    </div>
+
+    <div id="review-loading" style="text-align:center; padding:40px 0; color:var(--muted); font-size:13px;">Загрузка...</div>
+
+    <div id="review-content" style="display:none;">
+      <h1 class="profile-page-title" id="rv-title" style="margin-bottom:2px;">—</h1>
+      <div style="color:var(--muted); font-size:13px; margin-bottom:20px;" id="rv-date">—</div>
+
+      <div class="points-section">
+        <div class="points-title good">✅ Что сделано правильно</div>
+        <div class="points-list" id="rv-positive"></div>
+      </div>
+
+      <div class="points-section">
+        <div class="points-title bad">⚠️ Что упущено или сделано неверно</div>
+        <div class="points-list" id="rv-negative"></div>
+      </div>
+
+      <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--line);">
+        <h3 style="font-size:14px; margin-bottom:14px; color:var(--blue-900);">Детали прохождения</h3>
+        <div id="rv-details" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+const BACKEND_URL = 'https://medical-simulator-api.onrender.com';
+const ORG_SLUG = 'tashkent-endo';
+const SESSION_KEY = 'med_sim_session';
+const SESSION_TIMEOUT = 45 * 60 * 1000;
+
+const T = {
+  ru: {
+    brand:'Симулятор пациента', brand_sub:'Платформа клинического обучения',
+    hero_title:'Тренируйте клиническое мышление',
+    hero_lead:'Цифровая образовательная платформа для врачей и студентов-медиков. Тренируйтесь, получайте оценку и отслеживайте прогресс.',
+    platform_title:'Единая платформа для клинического обучения',
+    badge1_t:'Безопасная среда', badge1_d:'Можно ошибаться и учиться',
+    badge2_t:'Доказательный подход', badge2_d:'Клинические рекомендации',
+    m1t:'Обучение', m1d:'Интерактивные кейсы\nКлинические сценарии', dnav_overview:'Обзор', dnav_cases:'Кейсы', dnav_progress:'Прогресс', dnav_profile:'Профиль', dsm_name:'Студент', dsm_role:'Аккаунт',
+    m2t:'Практика', m2d:'Симуляторы пациентов\nРешение клинических ситуаций',
+    m3t:'Оценка', m3d:'Объективные результаты\nАвтоматический разбор',
+    m4t:'Аналитика', m4d:'Индивидуальный прогресс\nАналитика для преподавателей',
+    m5t:'Прогресс', m5d:'Рост компетенций\nОтслеживание результатов',
+    dash_title:'Личный кабинет',
+    m_cases:'Кейсов пройдено', m_score:'Средний балл', m_time:'Время практики', m_rank:'Специальности',
+    cab_hello:'Добро пожаловать,', cab_logout:'Выйти', cab_start:'Начать новый кейс →',
+    cab_history_title:'История прохождений', cab_loading:'Загрузка...',
+    cab_empty:'Пока нет пройденных кейсов — начните первый!',
+    cab_error:'Не удалось загрузить историю',
+    cab_profile_title:'Мой профиль', cab_profile_edit:'Изменить',
+    cab_profile_save:'Сохранить', cab_profile_cancel:'Отмена', cab_back:'Назад в кабинет',
+    m_soon:'Скоро', chart_title:'Динамика обучения', activity_title:'Последние прохождения',
+    act1:'История прохождений', act2:'После первого завершённого кейса',
+    v1t:'Навыки', v1d:'Развивайте клиническое мышление и навыки принятия решений',
+    v2t:'Обратная связь', v2d:'Получайте детальный разбор после каждого кейса',
+    v3t:'Прогресс', v3d:'Отслеживайте рост компетенций и результаты',
+    banner:'Все ключевые этапы обучения — в одной системе: от тренировки до оценки результатов',
+    ptab_info:'О платформе', ptab_auth:'Вход',
+    auth_title:'Вход в систему', auth_sub:'Войдите, чтобы продолжить обучение',
+    resume_title:'⚠️ Найден незавершённый сеанс', resume_yes:'Продолжить', resume_no:'Это не я',
+    tab_login:'Вход', tab_reg:'Регистрация',
+    login_btn:'Войти →', or:'или', sso:'Войти через SSO',
+    reg_btn:'Зарегистрироваться',
+    online:'Онлайн', start_btn:'Начать кейс →',
+    t1t:'Надёжно', t1d:'Данные защищены современными стандартами безопасности',
+    t2t:'Профессионально', t2d:'Создано для медицинских образовательных организаций',
+    policy:'Продолжая, вы соглашаетесь с Условиями использования',
+    admin_link:'Я преподаватель →',
+    err_phone:'Неверный формат номера', err_conn:'Ошибка соединения.', err_not_found:'Номер не найден. Пройдите регистрацию.',
+    lbl_last:'Фамилия', lbl_first:'Имя', lbl_phone:'Телефон', lbl_region:'Область', lbl_city:'Город', lbl_work:'Место работы', ph_password:'Пароль', ph_password_min:'Пароль (минимум 6 символов)', err_password_empty:'Введите пароль', err_password_min:'Пароль минимум 6 символов',
+    regions:['Ташкент (город)','Андижанская область','Бухарская область','Джизакская область','Кашкадарьинская область','Навоийская область','Наманганская область','Самаркандская область','Сурхандарьинская область','Сырдарьинская область','Ташкентская область','Ферганская область','Хорезмская область','Республика Каракалпакстан']
+  },
+  uz: {
+    brand:"Bemor simulyatori", brand_sub:"Klinik ta'lim platformasi",
+    hero_title:"Klinik tafakkurni mashq qiling",
+    hero_lead:"Shifokorlar va tibbiyot talabalari uchun raqamli ta'lim platformasi. Mashq qiling, baho oling va taraqqiyotingizni kuzating.",
+    platform_title:"Klinik ta'lim uchun yagona platforma",
+    badge1_t:"Xavfsiz muhit", badge1_d:"Xato qilish va o'rganish mumkin",
+    badge2_t:"Dalillarga asoslangan", badge2_d:"Klinik tavsiyalar",
+    m1t:"Ta'lim", m1d:"Interaktiv keyslar\nKlinik stsenariylar", dnav_overview:"Obzor", dnav_cases:"Keyslar", dnav_progress:"Taraqqiyot", dnav_profile:"Profil", dsm_name:"Talaba", dsm_role:"Akkaunt",
+    m2t:"Amaliyot", m2d:"Bemor simulyatorlari\nKlinik vaziyatlarni hal qilish",
+    m3t:"Baholash", m3d:"Ob'ektiv natijalar\nAvtomatik tahlil",
+    m4t:"Analitika", m4d:"Individual taraqqiyot\nO'qituvchilar uchun analitika",
+    m5t:"Taraqqiyot", m5d:"Kompetentsiyalar o'sishi\nNatijalarni kuzatish",
+    dash_title:"Shaxsiy kabinet",
+    m_cases:"O'tilgan keyslar", m_score:"O'rtacha ball", m_time:"Amaliyot vaqti", m_rank:"Ixtisosliklar",
+    cab_hello:"Xush kelibsiz,", cab_logout:"Chiqish", cab_start:"Yangi keys boshlash →",
+    cab_history_title:"O'tishlar tarixi", cab_loading:"Yuklanmoqda...",
+    cab_empty:"Hali o'tilgan keys yo'q — birinchisini boshlang!",
+    cab_error:"Tarixni yuklab bo'lmadi",
+    cab_profile_title:"Mening profilim", cab_profile_edit:"O'zgartirish",
+    cab_profile_save:"Saqlash", cab_profile_cancel:"Bekor qilish", cab_back:"Kabinetga qaytish",
+    m_soon:"Tez orada", chart_title:"O'quv dinamikasi", activity_title:"So'nggi o'tishlar",
+    act1:"O'tishlar tarixi", act2:"Birinchi yakunlangan keysdan so'ng",
+    v1t:"Ko'nikmalar", v1d:"Klinik tafakkur va qaror qabul qilish ko'nikmalarini rivojlantiring",
+    v2t:"Fikr-mulohaza", v2d:"Har bir keysdan so'ng batafsil tahlil oling",
+    v3t:"Taraqqiyot", v3d:"Kompetentsiyalar o'sishini kuzating",
+    banner:"Ta'limning barcha asosiy bosqichlari — bir tizimda: mashqdan tortib natijalarni baholashgacha",
+    ptab_info:"Platforma haqida", ptab_auth:"Kirish",
+    auth_title:"Tizimga kirish", auth_sub:"O'qishni davom ettirish uchun kiring",
+    resume_title:"⚠️ Tugallanmagan seans topildi", resume_yes:"Davom etish", resume_no:"Bu men emasman",
+    tab_login:"Kirish", tab_reg:"Ro'yxatdan o'tish",
+    login_btn:"Kirish →", or:"yoki", sso:"SSO orqali kirish",
+    reg_btn:"Ro'yxatdan o'tish",
+    online:"Onlayn", start_btn:"Keysni boshlash →",
+    t1t:"Ishonchli", t1d:"Ma'lumotlar zamonaviy xavfsizlik standartlari bilan himoyalangan",
+    t2t:"Professional", t2d:"Tibbiy ta'lim muassasalari uchun yaratilgan",
+    policy:"Davom etib, Foydalanish shartlariga rozilik bildirasiz",
+    admin_link:"Men o'qituvchiman →",
+    err_phone:"Noto'g'ri format", err_conn:"Ulanishda xatolik.", err_not_found:"Raqam topilmadi. Ro'yxatdan o'ting.",
+    lbl_last:"Familiya", lbl_first:"Ism", lbl_phone:"Telefon", lbl_region:"Viloyat", lbl_city:"Shahar", lbl_work:"Ish joyi", ph_password:"Parol", ph_password_min:"Parol (kamida 6 belgi)", err_password_empty:"Parolni kiriting", err_password_min:"Parol kamida 6 belgi",
+    regions:["Toshkent (shahar)","Andijon viloyati","Buxoro viloyati","Jizzax viloyati","Qashqadaryo viloyati","Navoiy viloyati","Namangan viloyati","Samarqand viloyati","Surxondaryo viloyati","Sirdaryo viloyati","Toshkent viloyati","Farg'ona viloyati","Xorazm viloyati","Qoraqalpog'iston Respublikasi"]
+  },
+  en: {
+    brand:'Patient Simulator', brand_sub:'Clinical Training Platform',
+    hero_title:'Train Your Clinical Thinking',
+    hero_lead:'A digital training platform for doctors and medical students. Practice, get evaluated, and track your progress.',
+    platform_title:'One Platform for Clinical Training',
+    badge1_t:'Safe Environment', badge1_d:'It\'s okay to make mistakes and learn',
+    badge2_t:'Evidence-Based', badge2_d:'Clinical guidelines',
+    m1t:'Learning', m1d:'Interactive cases\nClinical scenarios', dnav_overview:'Overview', dnav_cases:'Cases', dnav_progress:'Progress', dnav_profile:'Profile', dsm_name:'Student', dsm_role:'Account',
+    m2t:'Practice', m2d:'Patient simulators\nSolving clinical situations',
+    m3t:'Evaluation', m3d:'Objective results\nAutomatic review',
+    m4t:'Analytics', m4d:'Individual progress\nAnalytics for instructors',
+    m5t:'Progress', m5d:'Skill growth\nResults tracking',
+    dash_title:'Dashboard',
+    m_cases:'Cases completed', m_score:'Average grade', m_time:'Practice time', m_rank:'Specialties',
+    cab_hello:'Welcome,', cab_logout:'Log out', cab_start:'Start new case →',
+    cab_history_title:'Attempt history', cab_loading:'Loading...',
+    cab_empty:'No completed cases yet — start your first one!',
+    cab_error:'Failed to load history',
+    cab_profile_title:'My profile', cab_profile_edit:'Edit',
+    cab_profile_save:'Save', cab_profile_cancel:'Cancel', cab_back:'Back to dashboard',
+    m_soon:'Soon', chart_title:'Learning dynamics', activity_title:'Recent attempts',
+    act1:'Attempt history', act2:'After your first completed case',
+    v1t:'Skills', v1d:'Develop clinical thinking and decision-making skills',
+    v2t:'Feedback', v2d:'Get a detailed breakdown after every case',
+    v3t:'Progress', v3d:'Track your growth and results',
+    banner:'All key stages of learning — in one system: from practice to result evaluation',
+    ptab_info:'About', ptab_auth:'Log in',
+    auth_title:'Sign in', auth_sub:'Sign in to continue learning',
+    resume_title:'⚠️ Unfinished session found', resume_yes:'Continue', resume_no:'Not me',
+    tab_login:'Log in', tab_reg:'Sign up',
+    login_btn:'Log in →', or:'or', sso:'Sign in with SSO',
+    reg_btn:'Sign up',
+    online:'Online', start_btn:'Start case →',
+    t1t:'Secure', t1d:'Data protected by modern security standards',
+    t2t:'Professional', t2d:'Built for medical training organizations',
+    policy:'By continuing, you agree to the Terms of Use',
+    admin_link:'I’m an instructor →',
+    err_phone:'Invalid phone format', err_conn:'Connection error.', err_not_found:'Number not found. Please register.',
+    lbl_last:'Last name', lbl_first:'First name', lbl_phone:'Phone', lbl_region:'Region', lbl_city:'City', lbl_work:'Workplace', ph_password:'Password', ph_password_min:'Password (min 6 characters)', err_password_empty:'Enter your password', err_password_min:'Password must be at least 6 characters',
+    regions:['Tashkent (city)','Andijan region','Bukhara region','Jizzakh region','Kashkadarya region','Navoiy region','Namangan region','Samarkand region','Surkhandarya region','Syrdarya region','Tashkent region','Fergana region','Khorezm region','Republic of Karakalpakstan']
+  }
+};
+
+let currentLang = 'ru';
+
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('preferred_lang', lang);
+  document.getElementById('lang-ru')?.classList.toggle('active', lang==='ru');
+  document.getElementById('lang-uz')?.classList.toggle('active', lang==='uz');
+  document.getElementById('lang-en')?.classList.toggle('active', lang==='en');
+  document.getElementById('lang-ru-tabs')?.classList.toggle('active', lang==='ru');
+  document.getElementById('lang-uz-tabs')?.classList.toggle('active', lang==='uz');
+  document.getElementById('lang-en-tabs')?.classList.toggle('active', lang==='en');
+  const l = T[lang];
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const k = el.getAttribute('data-key');
+    if (l[k] === undefined) return;
+    if (k === 'hero_title') {
+      el.innerHTML = l[k].replace(' ', '<br>');
+    } else if (k === 'policy') {
+      const policyMap = {
+        ru: 'Продолжая, вы соглашаетесь с <a href="#">Условиями использования</a>',
+        uz: 'Davom etib, <a href="#">Foydalanish shartlariga</a> rozilik bildirasiz',
+        en: 'By continuing, you agree to the <a href="#">Terms of Use</a>'
+      };
+      el.innerHTML = policyMap[lang] || policyMap.ru;
+    } else {
+      el.textContent = l[k];
+    }
+  });
+  document.querySelectorAll('[data-key-placeholder]').forEach(el => {
+    const k = el.getAttribute('data-key-placeholder');
+    if (l[k] !== undefined) el.placeholder = l[k];
+  });
+  const sel = document.getElementById('region');
+  if (sel && l.regions) {
+    const cur = sel.value;
+    const regionPlaceholder = {ru:'Область', uz:'Viloyat', en:'Region'}[lang] || 'Область';
+    sel.innerHTML = `<option value="">${regionPlaceholder}</option>` +
+      l.regions.map(r=>`<option value="${r}">${r}</option>`).join('');
+    sel.value = cur;
+  }
+}
+
+function getSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
+    if (!s || Date.now()-s.timestamp>SESSION_TIMEOUT) { clearSession(); return null; }
+    return s;
+  } catch { return null; }
+}
+function saveSession(d) { localStorage.setItem(SESSION_KEY, JSON.stringify({...d, timestamp:Date.now()})); }
+function clearSession() { localStorage.removeItem(SESSION_KEY); }
+function resumeSession() { const s=getSession(); if(s) showCabinet(s); }
+function clearAndReset() { clearSession(); document.getElementById('resume-banner').classList.remove('show'); }
+
+function switchPageTab(tab) {
+  document.getElementById('ptab-info').classList.toggle('active', tab === 'info');
+  document.getElementById('ptab-auth').classList.toggle('active', tab === 'auth');
+  document.querySelectorAll('.main-column').forEach(el => el.classList.toggle('active', tab === 'info'));
+  document.querySelector('.auth-column').classList.toggle('active', tab === 'auth');
+  window.scrollTo(0, 0);
+}
+
+function switchTab(tab) {
+  ['login','register'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('active', t===tab);
+    document.getElementById(`form-${t}`).classList.toggle('active', t===tab);
+  });
+}
+
+function startCase() { const s=getSession(); if(s) goToExam(s); }
+function goToExam(s) {
+  saveSession(s);
+  window.location.href = `exam.html?student_id=${s.student_id}&name=${encodeURIComponent(s.name)}&phone=${encodeURIComponent(s.phone||'')}`;
+}
+
+function formatPhone(e) {
+  let v=e.target.value.replace(/\D/g,'');
+  if(v.length>9) v=v.slice(0,9);
+  let f=v;
+  if(v.length>2) f=v.slice(0,2)+' '+v.slice(2);
+  if(v.length>5) f=v.slice(0,2)+' '+v.slice(2,5)+' '+v.slice(5);
+  if(v.length>7) f=v.slice(0,2)+' '+v.slice(2,5)+' '+v.slice(5,7)+' '+v.slice(7);
+  e.target.value=f; e.target.classList.remove('error');
+}
+function getPhone(id) { return '+998'+(document.getElementById(id)?.value||'').replace(/\D/g,''); }
+function validPhone(p) { return /^\+998\d{9}$/.test(p); }
+function setErr(iid,eid,show) {
+  document.getElementById(iid)?.classList.toggle('error',show);
+  document.getElementById(eid)?.classList.toggle('show',show);
+}
+
+async function apiCall(url, body) {
+  for(let i=0;i<3;i++) {
+    try {
+      if(i>0) await new Promise(r=>setTimeout(r,2000));
+      const res=await fetch(BACKEND_URL+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      let data = {};
+      try { data = await res.json(); } catch { data = {detail: res.statusText || 'Server error'}; }
+      return {ok:res.ok, data};
+    } catch(e) { if(i===2) throw e; }
+  }
+}
+
+async function login() {
+  const phone=getPhone('login-phone');
+  const password=document.getElementById('login-password')?.value||'';
+  let err=false;
+  setErr('login-phone','err-login-phone',!validPhone(phone)); if(!validPhone(phone)) err=true;
+  setErr('login-password','err-login-password',!password); if(!password) err=true;
+  if(err) return;
+  const btn=document.getElementById('login-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  try {
+    const {ok,data}=await apiCall('/api/login',{phone,password,org_slug:ORG_SLUG});
+    if(!ok) alert(data.detail||T[currentLang].err_not_found);
+    else { saveSession({student_id:data.student_id,name:data.name,phone:data.phone}); showCabinet({student_id:data.student_id,name:data.name,phone:data.phone}); }
+  } catch { alert(T[currentLang].err_conn); }
+  btn.disabled=false; btn.textContent=T[currentLang].login_btn;
+}
+
+async function register() {
+  const last=document.getElementById('last-name')?.value.trim();
+  const first=document.getElementById('first-name')?.value.trim();
+  const phone=getPhone('reg-phone');
+  const password=document.getElementById('reg-password')?.value||'';
+  const region=document.getElementById('region')?.value.trim();
+  const city=document.getElementById('city')?.value.trim();
+  const workplace=document.getElementById('workplace')?.value.trim();
+  let err=false;
+  setErr('last-name','err-last',!last); if(!last) err=true;
+  setErr('first-name','err-first',!first); if(!first) err=true;
+  setErr('reg-phone','err-reg-phone',!validPhone(phone)); if(!validPhone(phone)) err=true;
+  setErr('reg-password','err-reg-password',password.length<6); if(password.length<6) err=true;
+  setErr('region','err-region',!region); if(!region) err=true;
+  setErr('city','err-city',!city); if(!city) err=true;
+  setErr('workplace','err-work',!workplace); if(!workplace) err=true;
+  if(err) return;
+  const btn=document.getElementById('reg-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  try {
+    const {ok,data}=await apiCall('/api/register',{last_name:last,first_name:first,phone,password,region,city,workplace,org_slug:ORG_SLUG});
+    if(!ok) alert(data.detail||'Ошибка регистрации');
+    else { saveSession({student_id:data.student_id,name:data.name,phone:data.phone}); showCabinet({student_id:data.student_id,name:data.name,phone:data.phone}); }
+  } catch { alert(T[currentLang].err_conn); }
+  btn.disabled=false; btn.textContent=T[currentLang].reg_btn;
+}
+
+
+// ── CABINET ───────────────────────────────────────────
+function formatCabDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+async function showCabinet(session) {
+  window.scrollTo(0, 0);
+  document.getElementById('cabinet-screen').style.display = 'flex';
+  document.getElementById('cab-name').textContent = session.name;
+  checkFeedbackAccess(session.phone);
+  document.getElementById('cab-history-list').innerHTML = '<div class="cab-loading" data-key="cab_loading">' + (T[currentLang].cab_loading) + '</div>';
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/student-history?student_id=${session.student_id}`);
+    const data = await res.json();
+    const stats = data.stats || {};
+    const attempts = data.attempts || [];
+
+    document.getElementById('cab-cases').textContent = stats.cases_completed || 0;
+    document.getElementById('cab-time').textContent = stats.total_practice_hours ? stats.total_practice_hours + 'ч' : '0ч';
+
+    const listEl = document.getElementById('cab-history-list');
+    if (attempts.length === 0) {
+      listEl.innerHTML = `<div class="cab-empty">${T[currentLang].cab_empty}</div>`;
+    } else {
+      listEl.innerHTML = attempts.map(a => `
+        <div class="cab-attempt" onclick="openReviewScreen('${a.id}')" style="cursor:pointer;">
+          <div class="cab-attempt-info">
+            <div class="cab-attempt-title">${a.case_title || 'Кейс'}</div>
+            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (e) {
+    document.getElementById('cab-history-list').innerHTML = `<div class="cab-empty">${T[currentLang].cab_error}</div>`;
+  }
+
+  loadProfile(session.student_id);
+}
+
+// ── PROFILE ───────────────────────────────────────────
+let currentProfile = null;
+
+async function loadProfile(studentId) {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/student-profile?student_id=${studentId}`);
+    if (!res.ok) return;
+    const p = await res.json();
+    currentProfile = p;
+    document.getElementById('pv-last').textContent = p.last_name || '—';
+    document.getElementById('pv-first').textContent = p.first_name || '—';
+    document.getElementById('pv-phone').textContent = p.phone || '—';
+    document.getElementById('pv-region').textContent = p.region || '—';
+    document.getElementById('pv-city').textContent = p.city || '—';
+    document.getElementById('pv-work').textContent = p.workplace || '—';
+  } catch (e) {
+    console.error('Failed to load profile:', e);
+  }
+}
+
+function openProfileScreen() {
+  window.scrollTo(0, 0);
+  document.getElementById('cabinet-screen').style.display = 'none';
+  document.getElementById('profile-screen').style.display = 'flex';
+  document.getElementById('profile-view').style.display = 'flex';
+  document.getElementById('profile-form').style.display = 'none';
+}
+
+function closeProfileScreen() {
+  document.getElementById('profile-screen').style.display = 'none';
+  document.getElementById('cabinet-screen').style.display = 'flex';
+}
+
+// ── REVIEW PAST ATTEMPT ───────────────────────────────
+async function openReviewScreen(attemptId) {
+  window.scrollTo(0, 0);
+  document.getElementById('cabinet-screen').style.display = 'none';
+  document.getElementById('review-screen').style.display = 'flex';
+  document.getElementById('review-loading').style.display = 'block';
+  document.getElementById('review-content').style.display = 'none';
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/attempt-detail?attempt_id=${attemptId}`);
+    const a = await res.json();
+    renderReview(a);
+  } catch (e) {
+    document.getElementById('review-loading').textContent = 'Не удалось загрузить попытку';
+  }
+}
+
+function closeReviewScreen() {
+  document.getElementById('review-screen').style.display = 'none';
+  document.getElementById('cabinet-screen').style.display = 'flex';
+}
+
+function renderReview(a) {
+  document.getElementById('review-loading').style.display = 'none';
+  document.getElementById('review-content').style.display = 'block';
+
+  document.getElementById('rv-title').textContent = a.case_title || 'Кейс';
+  document.getElementById('rv-date').textContent = formatCabDate(a.finished_at);
+
+  const ev = a.evaluation || {};
+
+  document.getElementById('rv-positive').innerHTML = (ev.positive_points || []).length
+    ? ev.positive_points.map(p => `<div class="point-item good">✅ ${p}</div>`).join('')
+    : `<div class="point-item good">Нет отмеченных пунктов</div>`;
+
+  document.getElementById('rv-negative').innerHTML = (ev.negative_points || []).length
+    ? ev.negative_points.map(p => `<div class="point-item bad">⚠️ ${p}</div>`).join('')
+    : `<div class="point-item bad">Нет отмеченных ошибок</div>`;
+
+  const blocks = a.blocks || {};
+  const anamnesis = blocks.anamnesis || {};
+  const exam = blocks.exam || {};
+  const prelim = blocks.preliminary_diagnosis || {};
+  const labs = blocks.labs || {};
+  const final = blocks.final || {};
+
+  const chatHtml = (transcript) => {
+    if (!transcript || !transcript.length) return '<div class="rv-empty">Пусто — этап не пройден</div>';
+    return transcript.map(m => `<div class="rv-chat-line"><b>${m.role === 'student' ? 'Вы' : 'Пациент'}:</b> ${m.text}</div>`).join('');
+  };
+  const listHtml = (items) => {
+    if (!items || !items.length) return '<div class="rv-empty">Ничего не назначено</div>';
+    return items.map(i => `<div class="rv-chat-line">• ${i}</div>`).join('');
+  };
+
+  document.getElementById('rv-details').innerHTML = `
+    <div class="rv-detail-block"><h4>💬 Анамнез (${anamnesis.duration_seconds || 0} сек)</h4>${chatHtml(anamnesis.transcript)}</div>
+    <div class="rv-detail-block"><h4>🩺 Осмотр (${exam.duration_seconds || 0} сек)</h4>${listHtml(exam.ordered)}</div>
+    <div class="rv-detail-block"><h4>📋 Предварительный диагноз (${prelim.duration_seconds || 0} сек)</h4>${prelim.text ? `<div class="rv-chat-line">${prelim.text}</div>` : '<div class="rv-empty">Не указан</div>'}</div>
+    <div class="rv-detail-block"><h4>🧪 Анализы (${labs.duration_seconds || 0} сек)</h4>${listHtml(labs.ordered)}</div>
+    <div class="rv-detail-block"><h4>✅ Диагноз и лечение (${final.duration_seconds || 0} сек)</h4>
+      <div class="rv-chat-line"><b>Диагноз:</b> ${final.diagnosis || '(не указан)'}</div>
+      <div class="rv-chat-line"><b>Лечение:</b> ${final.treatment_plan || '(не указан)'}</div>
+    </div>
+  `;
+}
+
+
+function toggleProfileEdit() {
+  const view = document.getElementById('profile-view');
+  const form = document.getElementById('profile-form');
+  const isEditing = form.style.display !== 'none';
+  if (isEditing) {
+    form.style.display = 'none';
+    view.style.display = 'flex';
+  } else {
+    if (currentProfile) {
+      document.getElementById('pf-last').value = currentProfile.last_name || '';
+      document.getElementById('pf-first').value = currentProfile.first_name || '';
+      document.getElementById('pf-city').value = currentProfile.city || '';
+      document.getElementById('pf-work').value = currentProfile.workplace || '';
+      const sel = document.getElementById('pf-region');
+      const l = T[currentLang];
+      sel.innerHTML = l.regions.map(r => `<option value="${r}">${r}</option>`).join('');
+      sel.value = currentProfile.region || '';
+    }
+    view.style.display = 'none';
+    form.style.display = 'flex';
+  }
+}
+
+async function saveProfile() {
+  const session = getSession();
+  if (!session) return;
+  const btn = document.getElementById('profile-save-btn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+
+  const payload = {
+    student_id: session.student_id,
+    last_name: document.getElementById('pf-last').value.trim(),
+    first_name: document.getElementById('pf-first').value.trim(),
+    region: document.getElementById('pf-region').value.trim(),
+    city: document.getElementById('pf-city').value.trim(),
+    workplace: document.getElementById('pf-work').value.trim(),
+  };
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/student-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('Save failed');
+    await loadProfile(session.student_id);
+    // Update name display if changed
+    const newName = `${payload.last_name} ${payload.first_name}`.trim();
+    document.getElementById('cab-name').textContent = newName;
+    saveSession({ student_id: session.student_id, name: newName });
+    toggleProfileEdit();
+  } catch (e) {
+    alert(T[currentLang].err_conn);
+  }
+  btn.disabled = false; btn.textContent = T[currentLang].cab_profile_save;
+}
+
+function cabinetLogout() {
+  clearSession();
+  document.getElementById('cabinet-screen').style.display = 'none';
+  location.reload();
+}
+
+
+
+// ── CLEAR BUTTON (×) FOR TEXT INPUTS ─────────────────
+function setupClearButton(inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const wrap = input.parentElement;
+  if (!wrap) return;
+  input.classList.add('has-clear');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'clear-btn';
+  btn.setAttribute('tabindex', '-1');
+  btn.innerHTML = '&times;';
+  btn.setAttribute('aria-label', 'Очистить');
+  btn.addEventListener('click', () => {
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  });
+  input.insertAdjacentElement('afterend', btn);
+  const showIfFilled = () => btn.classList.toggle('show', input.value.length > 0);
+  input.addEventListener('input', showIfFilled);
+  input.addEventListener('focus', showIfFilled);
+  input.addEventListener('blur', () => {
+    setTimeout(() => btn.classList.remove('show'), 150);
+  });
+}
+
+// ── WORKPLACE AUTOCOMPLETE ───────────────────────────
+function setupWorkplaceAutocomplete(inputId, dropdownId) {
+  const input = document.getElementById(inputId);
+  const dropdown = document.getElementById(dropdownId);
+  if (!input || !dropdown) return;
+  let debounceTimer = null;
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    clearTimeout(debounceTimer);
+    if (q.length < 2) { dropdown.classList.remove('show'); dropdown.innerHTML = ''; return; }
+    debounceTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/workplace-search?q=${encodeURIComponent(q)}&limit=8`);
+        const items = await res.json();
+        if (!items.length) { dropdown.classList.remove('show'); dropdown.innerHTML = ''; return; }
+        dropdown.innerHTML = items.map(it => `
+          <div class="ac-item" data-name="${it.name.replace(/"/g,'&quot;')}">
+            ${it.name}${it.region ? `<span class="ac-item-region">${it.region}</span>` : ''}
+          </div>
+        `).join('');
+        dropdown.classList.add('show');
+        dropdown.querySelectorAll('.ac-item').forEach(el => {
+          el.addEventListener('click', () => {
+            input.value = el.getAttribute('data-name');
+            dropdown.classList.remove('show');
+            dropdown.innerHTML = '';
+          });
+        });
+      } catch (e) { /* silent fail, user can keep typing free text */ }
+    }, 250);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target !== input && !dropdown.contains(e.target)) {
+      dropdown.classList.remove('show');
+    }
+  });
+}
+
+
+// ── FEEDBACK (restricted to whitelisted phones) ──────
+const FEEDBACK_PHONES = ['+998900060611', '+998909111752', '+998933814560'];
+
+function checkFeedbackAccess(phone) {
+  const btn = document.getElementById('fb-float-btn');
+  if (phone && FEEDBACK_PHONES.includes(phone)) {
+    btn.classList.add('show');
+  } else {
+    btn.classList.remove('show');
+  }
+}
+
+function openFeedbackModal() {
+  document.getElementById('fb-text').value = '';
+  document.getElementById('fb-sent-msg').style.display = 'none';
+  document.getElementById('fb-text').style.display = 'block';
+  document.querySelector('.fb-modal-btns').style.display = 'flex';
+  document.getElementById('fb-modal-overlay').classList.add('show');
+}
+function closeFeedbackModal() {
+  document.getElementById('fb-modal-overlay').classList.remove('show');
+}
+async function submitFeedback() {
+  const message = document.getElementById('fb-text').value.trim();
+  if (!message) return;
+  const session = getSession();
+  const btn = document.getElementById('fb-submit-btn');
+  btn.disabled = true; btn.textContent = 'Отправка...';
+  try {
+    await fetch(`${BACKEND_URL}/api/feedback`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        student_id: session?.student_id,
+        phone: session?.phone,
+        message,
+        page: 'index.html (' + (document.getElementById('cabinet-screen')?.style.display === 'flex' ? 'кабинет' : document.getElementById('profile-screen')?.style.display === 'flex' ? 'профиль' : 'главная') + ')'
+      })
+    });
+    document.getElementById('fb-text').style.display = 'none';
+    document.querySelector('.fb-modal-btns').style.display = 'none';
+    document.getElementById('fb-sent-msg').style.display = 'block';
+    setTimeout(closeFeedbackModal, 1200);
+  } catch (e) {
+    alert('Не удалось отправить. Попробуйте ещё раз.');
+  }
+  btn.disabled = false; btn.textContent = 'Отправить';
+}
+
+(function init() {
+  const lang=localStorage.getItem('preferred_lang')||'ru';
+  currentLang=lang; setLang(lang);
+
+  // Auto-return to cabinet right after finishing a case (no login screen flash)
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('autologin') === '1' && urlParams.get('student_id')) {
+    const existingSession = getSession();
+    const sessionFromUrl = {
+      student_id: urlParams.get('student_id'),
+      name: urlParams.get('name') || 'Студент',
+      phone: urlParams.get('phone') || existingSession?.phone || ''
+    };
+    saveSession(sessionFromUrl);
+    showCabinet(sessionFromUrl);
+    history.replaceState(null, '', window.location.pathname);
+    return;
+  }
+
+  const s=getSession();
+  if(s) { document.getElementById('resume-name').textContent=s.name; document.getElementById('resume-banner').classList.add('show'); }
+  else { setTimeout(() => document.getElementById('login-phone')?.focus(), 300); }
+  ['login-phone','last-name','first-name','reg-phone','city','workplace','pf-last','pf-first','pf-city','pf-work'].forEach(setupClearButton);
+
+  // Auto-fill city when "Ташкент (город)" region selected
+  const setupRegionCitySync = (regionId, cityId) => {
+    const regionEl = document.getElementById(regionId);
+    const cityEl = document.getElementById(cityId);
+    if (!regionEl || !cityEl) return;
+    regionEl.addEventListener('change', () => {
+      const tashkentVariants = ['Ташкент (город)', 'Toshkent (shahar)', 'Tashkent (city)'];
+      if (tashkentVariants.includes(regionEl.value)) {
+        const cityMap = {ru:'Ташкент', uz:'Toshkent', en:'Tashkent'};
+        cityEl.value = cityMap[currentLang] || 'Ташкент';
+        cityEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  };
+  setupRegionCitySync('region', 'city');
+  setupRegionCitySync('pf-region', 'pf-city');
+  setupWorkplaceAutocomplete('workplace', 'workplace-dropdown');
+  setupWorkplaceAutocomplete('pf-work', 'pf-work-dropdown');
+  document.getElementById('login-phone')?.addEventListener('input',formatPhone);
+  document.getElementById('reg-phone')?.addEventListener('input',formatPhone);
+  document.addEventListener('keydown', e => {
+    if(e.key!=='Enter') return;
+    document.getElementById('form-login').classList.contains('active') ? login() : register();
+  });
+})();
+</script>
+
+<button class="fb-float-btn" id="fb-float-btn" onclick="openFeedbackModal()">💬</button>
+<div class="fb-modal-overlay" id="fb-modal-overlay">
+  <div class="fb-modal">
+    <h3>Обратная связь</h3>
+    <p>Заметили баг или есть идея? Напишите здесь.</p>
+    <textarea id="fb-text" placeholder="Опишите что заметили..."></textarea>
+    <div class="fb-sent-msg" id="fb-sent-msg">Спасибо! Отправлено.</div>
+    <div class="fb-modal-btns">
+      <button class="ghost-btn fb-cancel-btn" onclick="closeFeedbackModal()">Отмена</button>
+      <button class="primary-btn green" id="fb-submit-btn" onclick="submitFeedback()">Отправить</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
