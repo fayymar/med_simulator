@@ -143,6 +143,11 @@
     .tab-btn.active{background:var(--blue); color:#fff; box-shadow:0 10px 26px rgba(26,82,118,.24);}
     .form{display:none; flex-direction:column; gap:12px;}
     .form.active{display:flex;}
+    .forgot-link{align-self:center; background:none; border:0; color:var(--blue); font-size:13px; font-weight:700; cursor:pointer; padding:4px;}
+    .forgot-hint{display:none; font-size:12.5px; line-height:1.5; color:#5b6b7a; background:#f1f6fb; border-radius:10px; padding:10px 12px;}
+    .forgot-hint.show{display:block;}
+    .change-pass-title{font-size:17px; font-weight:800;}
+    .change-pass-sub{font-size:13px; color:#5b6b7a; line-height:1.45;}
     .field-wrap{position:relative;}
     .field-wrap > svg{position:absolute; left:16px; top:50%; transform:translateY(-50%); color:#7891a4; pointer-events:none;}
     .field-inp{width:100%; height:54px; border:1px solid var(--line); border-radius:13px; background:#fff; padding:0 14px 0 46px; color:var(--text); outline:none; transition:.2s; -webkit-appearance:none;}
@@ -462,6 +467,24 @@
             </div>
             <div class="err-msg" id="err-login-password" data-key="err_password_empty">Введите пароль</div>
             <button class="primary-btn green" id="login-btn" onclick="login()" data-key="login_btn">Войти →</button>
+            <button type="button" class="forgot-link" onclick="toggleForgot()" data-key="forgot_link">Забыли пароль?</button>
+            <div class="forgot-hint" id="forgot-hint" data-key="forgot_hint">Обратитесь к администратору или куратору: он сбросит пароль и выдаст временный. После входа с ним вы сразу зададите новый пароль.</div>
+          </div>
+
+          <!-- CHANGE PASSWORD (после сброса администратором) -->
+          <div id="form-change-pass" class="form">
+            <div class="change-pass-title" data-key="change_pass_title">Придумайте новый пароль</div>
+            <div class="change-pass-sub" data-key="change_pass_sub">Вы вошли с временным паролем. Задайте свой пароль — не короче 6 символов.</div>
+            <div class="field-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1M4 7h16v13H4z" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="field-inp" id="new-password" type="password" placeholder="Новый пароль" autocomplete="new-password" data-key-placeholder="ph_new_password">
+            </div>
+            <div class="field-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1M4 7h16v13H4z" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="field-inp" id="new-password2" type="password" placeholder="Повторите пароль" autocomplete="new-password" data-key-placeholder="ph_new_password2">
+            </div>
+            <div class="err-msg" id="err-new-password"></div>
+            <button class="primary-btn green" id="change-pass-btn" onclick="changePassword()" data-key="change_pass_btn">Сохранить пароль</button>
 
           </div>
 
@@ -765,6 +788,10 @@ const T = {
     resume_title:'⚠️ Найден незавершённый сеанс', resume_yes:'Продолжить', resume_no:'Это не я',
     tab_login:'Вход', tab_reg:'Регистрация',
     login_btn:'Войти →', or:'или', sso:'Войти через SSO',
+    forgot_link:'Забыли пароль?', forgot_hint:'Обратитесь к администратору или куратору: он сбросит пароль и выдаст временный. После входа с ним вы сразу зададите новый пароль.',
+    change_pass_title:'Придумайте новый пароль', change_pass_sub:'Вы вошли с временным паролем. Задайте свой пароль — не короче 6 символов.',
+    ph_new_password:'Новый пароль', ph_new_password2:'Повторите пароль', change_pass_btn:'Сохранить пароль',
+    err_new_short:'Пароль должен быть не короче 6 символов', err_new_mismatch:'Пароли не совпадают',
     reg_btn:'Зарегистрироваться',
     online:'Онлайн', start_btn:'Начать кейс →',
     t1t:'Надёжно', t1d:'Данные защищены современными стандартами безопасности',
@@ -806,6 +833,10 @@ const T = {
     resume_title:"⚠️ Tugallanmagan seans topildi", resume_yes:"Davom etish", resume_no:"Bu men emasman",
     tab_login:"Kirish", tab_reg:"Ro'yxatdan o'tish",
     login_btn:"Kirish →", or:"yoki", sso:"SSO orqali kirish",
+    forgot_link:"Parolni unutdingizmi?", forgot_hint:"Administrator yoki kuratorga murojaat qiling: u parolni tiklab, vaqtinchalik parol beradi. U bilan kirgach, darhol yangi parol o'rnatasiz.",
+    change_pass_title:"Yangi parol o'ylab toping", change_pass_sub:"Siz vaqtinchalik parol bilan kirdingiz. Kamida 6 belgidan iborat o'z parolingizni o'rnating.",
+    ph_new_password:"Yangi parol", ph_new_password2:"Parolni takrorlang", change_pass_btn:"Parolni saqlash",
+    err_new_short:"Parol kamida 6 belgidan iborat bo'lishi kerak", err_new_mismatch:"Parollar mos emas",
     reg_btn:"Ro'yxatdan o'tish",
     online:"Onlayn", start_btn:"Keysni boshlash →",
     t1t:"Ishonchli", t1d:"Ma'lumotlar zamonaviy xavfsizlik standartlari bilan himoyalangan",
@@ -847,6 +878,10 @@ const T = {
     resume_title:'⚠️ Unfinished session found', resume_yes:'Continue', resume_no:'Not me',
     tab_login:'Log in', tab_reg:'Sign up',
     login_btn:'Log in →', or:'or', sso:'Sign in with SSO',
+    forgot_link:'Forgot password?', forgot_hint:'Contact your administrator or supervisor: they will reset your password and give you a temporary one. After logging in with it you will set a new password right away.',
+    change_pass_title:'Create a new password', change_pass_sub:'You logged in with a temporary password. Set your own password, at least 6 characters.',
+    ph_new_password:'New password', ph_new_password2:'Repeat password', change_pass_btn:'Save password',
+    err_new_short:'Password must be at least 6 characters', err_new_mismatch:'Passwords do not match',
     reg_btn:'Sign up',
     online:'Online', start_btn:'Start case →',
     t1t:'Secure', t1d:'Data protected by modern security standards',
@@ -1009,9 +1044,45 @@ async function login() {
   try {
     const {ok,data}=await apiCall('/api/login',{phone,password,org_slug:ORG_SLUG});
     if(!ok) alert(data.detail||T[currentLang].err_not_found);
+    else if(data.must_change_password) { pendingPasswordChange={phone,old_password:password,data}; showChangePassword(); }
     else { saveSession({student_id:data.student_id,name:data.name,phone:data.phone}); showCabinet({student_id:data.student_id,name:data.name,phone:data.phone}); }
   } catch { alert(T[currentLang].err_conn); }
   btn.disabled=false; btn.textContent=T[currentLang].login_btn;
+}
+
+// Сброс пароля: администратор выдаёт временный пароль, при входе с ним
+// студент сразу задаёт новый.
+let pendingPasswordChange=null;
+function toggleForgot() { document.getElementById('forgot-hint').classList.toggle('show'); }
+function showChangePassword() {
+  document.querySelectorAll('.form').forEach(f=>f.classList.remove('active'));
+  document.querySelector('.tabs').style.display='none';
+  document.getElementById('form-change-pass').classList.add('active');
+  document.getElementById('new-password').focus();
+}
+async function changePassword() {
+  if(!pendingPasswordChange) return;
+  const p1=document.getElementById('new-password').value, p2=document.getElementById('new-password2').value;
+  const errEl=document.getElementById('err-new-password');
+  const msg = p1.length<6 ? T[currentLang].err_new_short : (p1!==p2 ? T[currentLang].err_new_mismatch : '');
+  errEl.textContent=msg; errEl.style.display=msg?'block':'none';
+  if(msg) return;
+  const btn=document.getElementById('change-pass-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  try {
+    const {phone,old_password,data:u}=pendingPasswordChange;
+    const {ok,data}=await apiCall('/api/change-password',{phone,old_password,new_password:p1});
+    if(!ok) alert(data.detail||T[currentLang].err_conn);
+    else {
+      pendingPasswordChange=null;
+      document.querySelector('.tabs').style.display='';
+      document.getElementById('form-change-pass').classList.remove('active');
+      switchTab('login');
+      const s={student_id:u.student_id,name:u.name,phone:u.phone};
+      saveSession(s); showCabinet(s);
+    }
+  } catch { alert(T[currentLang].err_conn); }
+  btn.disabled=false; btn.textContent=T[currentLang].change_pass_btn;
 }
 
 async function register() {

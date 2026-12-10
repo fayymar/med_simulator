@@ -62,6 +62,12 @@
 
   /* STUDENT DETAIL / ATTEMPTS */
   #screen-student{display:none; min-height:100vh;}
+  .reset-pass-box{margin-bottom:14px;}
+  .reset-pass-btn{background:#fff; border:1px solid var(--line); color:var(--blue); font-weight:700; font-size:13px; border-radius:10px; padding:8px 12px; cursor:pointer;}
+  .reset-pass-btn:disabled{opacity:.6; cursor:default;}
+  .reset-pass-result{display:none; margin-top:10px; background:#f1f6fb; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.5;}
+  .reset-pass-result.show{display:block;}
+  .reset-pass-result code{display:inline-block; font-size:20px; font-weight:800; letter-spacing:1px; background:#fff; border:1px dashed #b5d4f4; border-radius:8px; padding:4px 10px; margin:6px 0; user-select:all;}
   .back-btn{background:none; border:0; color:var(--blue); font-weight:700; font-size:13.5px; cursor:pointer; padding:6px 0; margin-bottom:14px;}
   .attempt-row{display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px; cursor:pointer;}
   .attempt-row:hover{border-color:#b5d4f4;}
@@ -176,6 +182,10 @@
   </div>
   <div class="dash-body">
     <button class="back-btn" onclick="backToDash()" id="at-back-students"></button>
+    <div class="reset-pass-box">
+      <button class="reset-pass-btn" id="reset-pass-btn" onclick="resetStudentPassword()"></button>
+      <div class="reset-pass-result" id="reset-pass-result"></div>
+    </div>
     <div id="student-attempts-list"><div class="loading js-loading-text"></div></div>
   </div>
 </div>
@@ -235,6 +245,9 @@ ru: {
   stat_students: 'Студентов', stat_cases: 'Кейсов пройдено всего',
   no_students: 'В организации пока нет студентов', load_students_failed: 'Не удалось загрузить студентов',
   no_name: 'Без имени', history_label: 'История прохождений',
+  reset_pass_btn: '🔑 Сбросить пароль', reset_pass_confirm: 'Сбросить пароль студенту {name}? Старый пароль перестанет работать.',
+  reset_pass_done: 'Временный пароль для {name}:', reset_pass_note: 'Передайте его студенту. При входе с ним студент сразу задаст новый пароль.',
+  reset_pass_failed: 'Не удалось сбросить пароль',
   no_attempts: 'У этого студента пока нет попыток', load_attempts_failed: 'Не удалось загрузить попытки',
   case_default: 'Кейс', load_attempt_failed: 'Не удалось загрузить попытку',
   no_positive: 'Нет отмеченных пунктов', no_negative: 'Нет отмеченных ошибок',
@@ -268,6 +281,9 @@ en: {
   stat_students: 'Students', stat_cases: 'Total cases completed',
   no_students: 'No students in this organization yet', load_students_failed: 'Failed to load students',
   no_name: 'No name', history_label: 'Attempt history',
+  reset_pass_btn: '🔑 Reset password', reset_pass_confirm: 'Reset the password for {name}? The old password will stop working.',
+  reset_pass_done: 'Temporary password for {name}:', reset_pass_note: 'Give it to the student. When they log in with it, they will set a new password right away.',
+  reset_pass_failed: 'Could not reset the password',
   no_attempts: 'This student has no attempts yet', load_attempts_failed: 'Failed to load attempts',
   case_default: 'Case', load_attempt_failed: 'Failed to load attempt',
   no_positive: 'No points noted', no_negative: 'No mistakes noted',
@@ -508,6 +524,10 @@ async function openStudent(studentId, name){
   document.getElementById('screen-student').style.display = 'block';
   document.getElementById('stud-name').textContent = name;
   document.getElementById('stud-meta').textContent = UI_T.history_label;
+  const rpBtn = document.getElementById('reset-pass-btn');
+  rpBtn.textContent = UI_T.reset_pass_btn; rpBtn.disabled = false;
+  const rpRes = document.getElementById('reset-pass-result');
+  rpRes.classList.remove('show'); rpRes.innerHTML = '';
 
   const listEl = document.getElementById('student-attempts-list');
   listEl.innerHTML = `<div class="loading">${UI_T.loading}</div>`;
@@ -530,6 +550,27 @@ async function openStudent(studentId, name){
   }catch(e){
     listEl.innerHTML = `<div class="empty-msg">${UI_T.load_attempts_failed}</div>`;
   }
+}
+
+async function resetStudentPassword(){
+  const name = currentStudentName || '';
+  if(!confirm(UI_T.reset_pass_confirm.replace('{name}', name))) return;
+  const btn = document.getElementById('reset-pass-btn');
+  const out = document.getElementById('reset-pass-result');
+  btn.disabled = true;
+  try{
+    const res = await fetch(`${BACKEND_URL}/api/admin/reset-student-password`, {
+      method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${currentAdmin.token}`},
+      body: JSON.stringify({student_id: currentStudentId})
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.detail || UI_T.reset_pass_failed);
+    out.innerHTML = `${escapeHtml(UI_T.reset_pass_done.replace('{name}', name))}<br><code>${escapeHtml(data.temp_password)}</code><br>${escapeHtml(UI_T.reset_pass_note)}`;
+    out.classList.add('show');
+  }catch(e){
+    alert(e.message || UI_T.reset_pass_failed);
+  }
+  btn.disabled = false;
 }
 
 function backToDash(){
