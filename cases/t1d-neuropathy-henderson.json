@@ -1,0 +1,848 @@
+{
+  "id": "t1d-neuropathy-henderson",
+  "source": "SIMBA (Simulation via Instant Messaging for Bedside Application), YDEF 2026 — Case 1",
+  "ru": {
+    "case_title": "Пол Хендерсон — СД 1 типа, болевая нейропатия, дисбаланс инсулинотерапии",
+    "patient": {
+      "name": "Пол Хендерсон",
+      "age": 46,
+      "gender": "мужчина",
+      "occupation": "начальник смены на складе"
+    },
+    "avatar": "ПХ",
+    "persona": "Пол Хендерсон, 46 лет, мужчина. Начальник смены на складе, работаешь допоздна. Женат, двое детей-подростков. Сахарный диабет 1 типа с 14 лет. Пришёл на плановый приём в диабетологическую клинику. Главное, что тебя беспокоит, — жжение в стопах.\n\nХАРАКТЕР И СОСТОЯНИЕ:\n- Ты устал от диабета: чувствуешь, что он тебя «перегружает» и что ты постоянно «не справляешься» с режимом. Говоришь об этом немного виновато, без агрессии.\n- О себе заботишься по остаточному принципу: работа и семья на первом месте, на диабет «нет времени».\n- Не используй медицинские термины — ты не врач. Названия своих лекарств и инсулинов знаешь.\n- Если врач проявляет участие и спрашивает, чего ты хочешь, ты готов обсуждать изменения: хочешь меньше думать о сахаре и чтобы ноги не болели.",
+    "greeting": "Здравствуйте, доктор. Я Пол, мне 46, диабет первого типа у меня с подросткового возраста. Пришёл в основном из-за ног — последние месяцы стопы жжёт, особенно ночью, спать мешает.",
+    "history": {
+      "presenting": "Около 3 месяцев — жжение и «покалывание иголками» в обеих стопах, хуже ночью, мешает спать; стопы как будто онемевшие, «как в носках». Последние полгода при ходьбе примерно через 200–300 метров появляется тянущая боль в икрах, проходит, если постоять пару минут. Ран и язв на стопах не замечал. Сахара в целом высокие, особенно вечером.",
+      "past_medical": "Сахарный диабет 1 типа с 14 лет (32 года). Ишемическая болезнь сердца: 4 года назад инфаркт, поставили стент. Ретинопатия — говорили, что «есть изменения на сетчатке, но стабильно» (R2, стабильная). Депрессия — 2 года принимает сертралин. Лишний вес. Тяжёлых гипогликемий за последний год не было, в больницу из-за диабета за год не попадал. Курс обучения DAFNE проходил 10 лет назад, повторно не проходил.",
+      "medications": "Тужео (гларгин 300) 15 единиц один раз в день утром. Хумалог (лизпро) 12–15 единиц на еду — дозу обычно прикидывает «на глаз», углеводы толком не считает; часто колет уже после еды или когда вспомнит, иногда пропускает. В обучении ему давали углеводный коэффициент 1 ед на 10 г и фактор чувствительности 1 ед снижает на 3 ммоль/л, но он ими почти не пользуется и калькулятором болюса не пользуется. Рамиприл 10 мг утром. Сертралин 150 мг утром. После инфаркта принимал ещё таблетки (аспирин, аторвастатин), но около года назад перестал — «закончились, а к врачу не дошёл». Сенсор FreeStyle Libre носит постоянно.",
+      "allergies": "Лекарственной аллергии нет.",
+      "family": "Отец — сахарный диабет 2 типа, инфаркт в 60 лет. Мать здорова. Диабета 1 типа в семье больше ни у кого нет.",
+      "social": "Начальник смены на складе, смены заканчиваются поздно, ужинает обычно после 21:00 — плотно. До клиники ехать около часа, из-за работы часто пропускает приёмы. Женат, двое детей-подростков. Бросил курить 4 года назад после инфаркта (до этого около 20 лет по пачке в день). Алкоголь — пара бутылок пива в выходные. Водит машину; сахар перед поездкой проверяет не всегда. Физической активности, кроме работы, почти нет.",
+      "additional": "Гипогликемии: редко, чувствует их хорошо (начинает чувствовать при сахаре выше 3,3 ммоль/л), за год ни одной тяжёлой, когда нужна была чужая помощь. Когда «чувствует гипо», ест и пьёт много — сок, печенье — «пока не станет лучше», потом сахар высоко. Уверенность в подсчёте углеводов — 4 из 7. Сенсор сканирует около 13 раз в день, но в приложение ни еду, ни инсулин не записывает. В последние 4 недели чувствует, что диабет его «перегружает» (4 из 6) и что он постоянно «не справляется» с режимом (5 из 6)."
+    },
+    "exam": {
+      "vitals": {
+        "rows": [
+          {
+            "k": "АД",
+            "v": "132/70 мм рт.ст.",
+            "s": "ok"
+          },
+          {
+            "k": "ЧСС",
+            "v": "76 уд/мин, ритмичный",
+            "s": "ok"
+          },
+          {
+            "k": "ЧД",
+            "v": "15 в мин",
+            "s": "ok"
+          },
+          {
+            "k": "Температура",
+            "v": "36,6 °C",
+            "s": "ok"
+          },
+          {
+            "k": "SpO2",
+            "v": "97% на воздухе",
+            "s": "ok"
+          },
+          {
+            "k": "ИМТ",
+            "v": "31 кг/м²",
+            "s": "wa"
+          }
+        ]
+      },
+      "anthropometry": {
+        "rows": [
+          {
+            "k": "ИМТ",
+            "v": "31 кг/м² (ожирение I степени)",
+            "s": "wa"
+          },
+          {
+            "k": "Распределение жира",
+            "v": "Преимущественно абдоминальное",
+            "s": "wa"
+          }
+        ]
+      },
+      "general": {
+        "rows": [
+          {
+            "k": "Данные",
+            "v": "Состояние удовлетворительное. Избыточная масса тела. Выглядит уставшим."
+          }
+        ]
+      },
+      "feet": {
+        "rows": [
+          {
+            "k": "Осмотр",
+            "v": "Кожа стоп сухая, истончена, рост волос на голенях снижен; язв, мозолей, деформаций нет",
+            "s": "wa"
+          },
+          {
+            "k": "Монофиламент 10 г",
+            "v": "Не ощущает с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Вибрационная чувствительность",
+            "v": "Отсутствует на больших пальцах с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Температура стоп",
+            "v": "Стопы прохладные с обеих сторон",
+            "s": "wa"
+          },
+          {
+            "k": "Пульс на стопах",
+            "v": "Ослаблен с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Риск по стопе",
+            "v": "Высокий (нейропатия + снижение кровотока)",
+            "s": "ab"
+          }
+        ]
+      },
+      "peripheral_pulse": {
+        "rows": [
+          {
+            "k": "Тыльная артерия стопы",
+            "v": "Ослаблена с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Задняя большеберцовая",
+            "v": "Ослаблена с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Подколенная, бедренная",
+            "v": "Пальпируется",
+            "s": "ok"
+          }
+        ]
+      },
+      "extremities": {
+        "rows": [
+          {
+            "k": "Отёки",
+            "v": "Нет",
+            "s": "ok"
+          },
+          {
+            "k": "Пульсация на стопах",
+            "v": "Ослаблена с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Кожа голеней",
+            "v": "Сухая, снижен рост волос",
+            "s": "wa"
+          }
+        ]
+      },
+      "neuro": {
+        "rows": [
+          {
+            "k": "Сознание",
+            "v": "Ясное, ориентирован",
+            "s": "ok"
+          },
+          {
+            "k": "Ахилловы рефлексы",
+            "v": "Снижены с обеих сторон",
+            "s": "ab"
+          },
+          {
+            "k": "Чувствительность",
+            "v": "Снижена по типу «носков» до уровня голеностопных суставов",
+            "s": "ab"
+          }
+        ]
+      },
+      "cardio": {
+        "rows": [
+          {
+            "k": "Тоны сердца",
+            "v": "Ясные, ритмичные, шумов нет",
+            "s": "ok"
+          }
+        ]
+      }
+    },
+    "labs": {
+      "hba1c": {
+        "name": "HbA1c",
+        "rows": [
+          {
+            "k": "HbA1c (прошлый визит)",
+            "v": "8,9% (73 ммоль/моль)",
+            "r": "< 6,5% (< 48 ммоль/моль)",
+            "s": "ab"
+          },
+          {
+            "k": "HbA1c (сейчас)",
+            "v": "9,2% (77 ммоль/моль)",
+            "r": "< 6,5% (< 48 ммоль/моль)",
+            "s": "ab"
+          }
+        ]
+      },
+      "lipids": {
+        "name": "Липидограмма",
+        "rows": [
+          {
+            "k": "Общий холестерин",
+            "v": "5,4 ммоль/л",
+            "r": "< 5",
+            "s": "ab"
+          },
+          {
+            "k": "ЛПНП",
+            "v": "3,2 ммоль/л",
+            "r": "< 3,0",
+            "s": "ab"
+          },
+          {
+            "k": "ЛПВП",
+            "v": "1,8 ммоль/л",
+            "r": "> 1,0",
+            "s": "ok"
+          }
+        ]
+      },
+      "kidney": {
+        "name": "Функция почек",
+        "rows": [
+          {
+            "k": "рСКФ",
+            "v": "87 мл/мин/1,73 м²",
+            "r": "> 60",
+            "s": "ok"
+          }
+        ]
+      },
+      "microalbumin": {
+        "name": "Альбумин/креатинин мочи",
+        "rows": [
+          {
+            "k": "Отношение альбумин/креатинин (ACR)",
+            "v": "Отрицательно (< 3 мг/ммоль)",
+            "r": "< 3 мг/ммоль",
+            "s": "ok"
+          }
+        ]
+      },
+      "thyroid": {
+        "name": "Функция щитовидной железы",
+        "rows": [
+          {
+            "k": "ТТГ, свободный Т4",
+            "v": "В норме",
+            "r": "В пределах нормы",
+            "s": "ok"
+          }
+        ]
+      },
+      "cortisol_morning": {
+        "name": "Кортизол утренний",
+        "rows": [
+          {
+            "k": "Кортизол в 8:00",
+            "v": "450 нмоль/л",
+            "r": "170–540",
+            "s": "ok"
+          }
+        ]
+      },
+      "cgm": {
+        "name": "Отчёт флеш-мониторинга глюкозы (FreeStyle Libre), 13–26 ноября",
+        "rows": [
+          {
+            "k": "Время в целевом диапазоне 3,9–10,0",
+            "v": "25%",
+            "r": "> 70%",
+            "s": "ab"
+          },
+          {
+            "k": "Выше 10,0 / выше 13,9",
+            "v": "40% / 35%",
+            "r": "< 25% / < 5%",
+            "s": "ab"
+          },
+          {
+            "k": "Ниже 3,9 / ниже 3,0",
+            "v": "0% / 0%",
+            "r": "< 4% / < 1%",
+            "s": "ok"
+          },
+          {
+            "k": "Средняя глюкоза",
+            "v": "12,9 ммоль/л",
+            "s": "ab"
+          },
+          {
+            "k": "GMI",
+            "v": "8,9% (73 ммоль/моль)",
+            "s": "ab"
+          },
+          {
+            "k": "Вариабельность (CV)",
+            "v": "34,5%",
+            "r": "≤ 36%",
+            "s": "ok"
+          },
+          {
+            "k": "Активность сенсора / сканирования",
+            "v": "100%, 13 сканирований в день",
+            "s": "ok"
+          },
+          {
+            "k": "Дневник",
+            "v": "Нет записей ни об инсулине, ни о еде за все 14 дней",
+            "s": "wa"
+          }
+        ],
+        "images": [
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/cgm-agp.png",
+            "caption": "Амбулаторный профиль глюкозы (AGP): время в диапазонах и суточный профиль",
+            "credit": "SIMBA"
+          },
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/libreview-snapshot.png",
+            "caption": "LibreView, сводка за 14 дней",
+            "credit": "SIMBA"
+          },
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/libreview-daily.png",
+            "caption": "LibreView, суточные кривые по дням",
+            "credit": "SIMBA"
+          }
+        ]
+      },
+      "diabetes_questionnaire": {
+        "name": "Опросник пациента с СД 1 типа (Type 1 Diabetes Consultation Tool)",
+        "rows": [
+          {
+            "k": "С чем пришёл",
+            "v": "Беспокоит жжение в стопах"
+          },
+          {
+            "k": "Тяжёлые гипогликемии за 12 мес",
+            "v": "0",
+            "s": "ok"
+          },
+          {
+            "k": "Распознавание гипогликемий (шкала Голд)",
+            "v": "2 — сохранено",
+            "s": "ok"
+          },
+          {
+            "k": "Уверенность в подсчёте углеводов",
+            "v": "4 из 7",
+            "s": "wa"
+          },
+          {
+            "k": "Дистресс, связанный с диабетом (DDS2)",
+            "v": "4,5 — высокий",
+            "s": "ab"
+          },
+          {
+            "k": "Обучение DAFNE",
+            "v": "10 лет назад, повторно не проходил",
+            "s": "wa"
+          },
+          {
+            "k": "Осложнения",
+            "v": "ИБС, ретинопатия R2 (стабильная), периферическая нейропатия",
+            "s": "ab"
+          },
+          {
+            "k": "Терапия",
+            "v": "Многократные инъекции (MDI); помпы и CGM в реальном времени нет"
+          }
+        ],
+        "images": [
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/consultation-part1.png",
+            "caption": "Опросник, часть 1 — заполнена пациентом",
+            "credit": "SIMBA"
+          },
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/consultation-part2.png",
+            "caption": "Опросник, часть 2 — заполняется с врачом (на бланке HbA1c с прошлого визита)",
+            "credit": "SIMBA"
+          }
+        ]
+      },
+      "abpi": {
+        "name": "Лодыжечно-плечевой индекс",
+        "rows": [
+          {
+            "k": "Результат",
+            "v": "Ранее не проводился — требуется направление на сосудистое обследование",
+            "s": "wa"
+          }
+        ]
+      },
+      "retinal_screening": {
+        "name": "Скрининг ретинопатии",
+        "rows": [
+          {
+            "k": "Последний скрининг",
+            "v": "Препролиферативная ретинопатия (R2), стабильная",
+            "s": "wa"
+          }
+        ]
+      }
+    },
+    "correct_diagnosis": "Длительный сахарный диабет 1 типа с неудовлетворительным контролем (HbA1c 9,2%, время в диапазоне 25%) на фоне несбалансированной инсулинотерапии и поведенческих факторов (поздние/пропущенные болюсы, дозы «на глаз», избыточное купирование гипо); болевая диабетическая периферическая нейропатия; заболевание периферических артерий нижних конечностей; ИБС, ожирение; выраженный дистресс, связанный с диабетом. Распознавание гипогликемий сохранено.",
+    "key_points": [
+      "Сводка: длительный СД 1 типа, впервые возникшая нейропатическая боль в стопах на фоне ИБС, поражения периферических артерий и ожирения; HbA1c длительно высокий (8,9 → 9,2%); инсулинотерапия не сбалансирована, принципы DAFNE не соблюдаются",
+      "Высокий дистресс, связанный с диабетом (DDS 4,5), при сохранённом распознавании гипогликемий и отсутствии тяжёлых гипо и госпитализаций за год",
+      "Анализ CGM: время в диапазоне 25%, выше 13,9 — 35%, гипо 0%; средняя 12,9 ммоль/л, GMI 8,9%; подъёмы глюкозы после еды и особенно вечером, ночью снижение; в приложении нет записей об инсулине и еде — болюсы не документируются",
+      "Настройки несбалансированы: базальный инсулин (Тужео 15 ед) — лишь около 30% суточной дозы; болюсы 12–15 ед не соответствуют заявленному УК 1:10 и ФЧ 1:3",
+      "Перерасчёт: суточная доза ≈ 50 ед → базальный ≈ 25 ед; углеводный коэффициент 350/50 ≈ 1 ед на 7 г углеводов; фактор чувствительности 120/50 ≈ 2,5 ммоль/л на 1 ед",
+      "Поведение: поздние и пропущенные болюсы (эффект «американских горок»), дозы «на глаз» вместо расчёта — рекомендовать калькулятор болюса; низкий приоритет заботы о себе — мотивационная беседа («Стоите ли вы 5 минут в день?», что изменится, что мотивирует); избыточное купирование гипогликемий",
+      "Рассмотреть гибридную замкнутую систему (HCL — инсулиновая помпа + CGM с автоматической подачей) для смягчения последствий несвоевременных болюсов",
+      "Поражение периферических артерий: начать аспирин 75 мг/сут, направить на сосудистое обследование (лодыжечно-плечевой индекс)",
+      "Сердечно-сосудистый риск (ИБС, ЛПНП 3,2): возобновить статин — аторвастатин",
+      "Стопа высокого риска (нейропатия + ишемия): направить в службу диабетической стопы, обучение уходу за стопами [дополнение адаптации]",
+      "Болевая нейропатия: симптоматическое лечение — прегабалин или габапентин; дулоксетин не сочетать с сертралином (риск серотонинового синдрома) [дополнение адаптации]",
+      "Неклиническое ведение: направить к диабетической медсестре и диетологу — индивидуальный расчёт болюса на поздние и обильные приёмы пищи; предложить повторный курс DAFNE",
+      "Неравенство в доступе к помощи: предложить дистанционный приём (видеосвязь) и гибкое время (вечерний слот), чтобы уменьшить затраты на дорогу и пропуски работы"
+    ]
+  },
+  "en": {
+    "case_title": "Paul Henderson — Type 1 diabetes, painful neuropathy, unbalanced insulin",
+    "patient": {
+      "name": "Paul Henderson",
+      "age": 46,
+      "gender": "male",
+      "occupation": "warehouse shift manager"
+    },
+    "avatar": "PH",
+    "persona": "Paul Henderson, 46, male. Warehouse shift manager, you work late. Married with two teenage children. Type 1 diabetes since age 14. You came to a routine diabetes clinic appointment. Your main worry is burning in your feet.\n\nCHARACTER AND STATE:\n- You are tired of diabetes: you feel overwhelmed by it and that you keep failing with your routine. You talk about it a bit guiltily, not aggressively.\n- Looking after yourself comes last: work and family come first, there is 'no time' for diabetes.\n- Do not use medical terms — you are not a doctor. You know the names of your medicines and insulins.\n- If the doctor is empathetic and asks what you want, you are open to change: you want to think less about sugars and for your feet to stop hurting.",
+    "greeting": "Hello, doctor. I'm Paul, I'm 46, I've had type 1 diabetes since I was a teenager. I'm mainly here about my feet — for the last few months they've been burning, especially at night, it keeps me awake.",
+    "history": {
+      "presenting": "About 3 months of burning and 'pins and needles' in both feet, worse at night, disturbing sleep; feet feel numb, 'like wearing socks'. For the last six months, after walking about 200–300 metres he gets a cramping pain in the calves that goes away after standing for a couple of minutes. Has not noticed any wounds or ulcers on the feet. Sugars are generally high, especially in the evening.",
+      "past_medical": "Type 1 diabetes since age 14 (32 years). Ischaemic heart disease: heart attack 4 years ago, had a stent. Retinopathy — told there are 'changes in the retina but stable' (R2, stable). Depression — on sertraline for 2 years. Overweight. No severe hypos in the last year, no diabetes-related hospital admissions in the last year. Did the DAFNE course 10 years ago, no refresher since.",
+      "medications": "Toujeo (glargine 300) 15 units once daily in the morning. Humalog (lispro) 12–15 units with meals — usually guesses the dose, does not really count carbs; often injects after eating or when he remembers, sometimes misses. On the course he was given a carb ratio of 1 unit per 10 g and a correction factor of 1 unit lowers by 3 mmol/L, but he hardly uses them and does not use a bolus calculator. Ramipril 10 mg in the morning. Sertraline 150 mg in the morning. After the heart attack he also took tablets (aspirin, atorvastatin) but stopped about a year ago — 'ran out and never got round to the doctor'. Wears a FreeStyle Libre sensor all the time.",
+      "allergies": "No known drug allergies.",
+      "family": "Father — type 2 diabetes, heart attack at 60. Mother well. Nobody else in the family has type 1 diabetes.",
+      "social": "Warehouse shift manager, shifts finish late, usually has a big dinner after 9 pm. The clinic is about an hour away; often misses appointments because of work. Married, two teenage children. Stopped smoking 4 years ago after the heart attack (before that about 20 years of a pack a day). Alcohol — a couple of bottles of beer at weekends. Drives; does not always check sugar before driving. Almost no physical activity apart from work.",
+      "additional": "Hypos: rare, he feels them well (starts feeling them with sugar above 3.3 mmol/L), no severe hypo needing someone else's help in the past year. When he 'feels a hypo' he eats and drinks a lot — juice, biscuits — 'until I feel better', then sugars go high. Confidence in carb counting — 4 out of 7. Scans the sensor about 13 times a day but does not log food or insulin in the app. Over the last 4 weeks he feels overwhelmed by diabetes (4 of 6) and that he keeps failing with his routine (5 of 6)."
+    },
+    "exam": {
+      "vitals": {
+        "rows": [
+          {
+            "k": "BP",
+            "v": "132/70 mmHg",
+            "s": "ok"
+          },
+          {
+            "k": "HR",
+            "v": "76 bpm, regular",
+            "s": "ok"
+          },
+          {
+            "k": "RR",
+            "v": "15 /min",
+            "s": "ok"
+          },
+          {
+            "k": "Temperature",
+            "v": "36.6 °C",
+            "s": "ok"
+          },
+          {
+            "k": "SpO2",
+            "v": "97% on air",
+            "s": "ok"
+          },
+          {
+            "k": "BMI",
+            "v": "31 kg/m²",
+            "s": "wa"
+          }
+        ]
+      },
+      "anthropometry": {
+        "rows": [
+          {
+            "k": "BMI",
+            "v": "31 kg/m² (class I obesity)",
+            "s": "wa"
+          },
+          {
+            "k": "Fat distribution",
+            "v": "Mainly abdominal",
+            "s": "wa"
+          }
+        ]
+      },
+      "general": {
+        "rows": [
+          {
+            "k": "Findings",
+            "v": "Well. Overweight. Looks tired."
+          }
+        ]
+      },
+      "feet": {
+        "rows": [
+          {
+            "k": "Inspection",
+            "v": "Dry, thin skin, reduced hair on shins; no ulcers, calluses or deformity",
+            "s": "wa"
+          },
+          {
+            "k": "10 g monofilament",
+            "v": "Not felt bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Vibration sense",
+            "v": "Absent at the great toes bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Foot temperature",
+            "v": "Cool bilaterally",
+            "s": "wa"
+          },
+          {
+            "k": "Foot pulses",
+            "v": "Weak bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Foot risk",
+            "v": "High (neuropathy + reduced blood flow)",
+            "s": "ab"
+          }
+        ]
+      },
+      "peripheral_pulse": {
+        "rows": [
+          {
+            "k": "Dorsalis pedis",
+            "v": "Weak bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Posterior tibial",
+            "v": "Weak bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Popliteal, femoral",
+            "v": "Palpable",
+            "s": "ok"
+          }
+        ]
+      },
+      "extremities": {
+        "rows": [
+          {
+            "k": "Oedema",
+            "v": "None",
+            "s": "ok"
+          },
+          {
+            "k": "Foot pulses",
+            "v": "Weak bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Shin skin",
+            "v": "Dry, reduced hair growth",
+            "s": "wa"
+          }
+        ]
+      },
+      "neuro": {
+        "rows": [
+          {
+            "k": "Consciousness",
+            "v": "Alert, oriented",
+            "s": "ok"
+          },
+          {
+            "k": "Ankle reflexes",
+            "v": "Reduced bilaterally",
+            "s": "ab"
+          },
+          {
+            "k": "Sensation",
+            "v": "Reduced in a 'sock' distribution up to the ankles",
+            "s": "ab"
+          }
+        ]
+      },
+      "cardio": {
+        "rows": [
+          {
+            "k": "Heart sounds",
+            "v": "Normal, regular, no murmurs",
+            "s": "ok"
+          }
+        ]
+      }
+    },
+    "labs": {
+      "hba1c": {
+        "name": "HbA1c",
+        "rows": [
+          {
+            "k": "HbA1c (last clinic)",
+            "v": "8.9% (73 mmol/mol)",
+            "r": "< 6.5% (< 48 mmol/mol)",
+            "s": "ab"
+          },
+          {
+            "k": "HbA1c (current)",
+            "v": "9.2% (77 mmol/mol)",
+            "r": "< 6.5% (< 48 mmol/mol)",
+            "s": "ab"
+          }
+        ]
+      },
+      "lipids": {
+        "name": "Lipid profile",
+        "rows": [
+          {
+            "k": "Total cholesterol",
+            "v": "5.4 mmol/L",
+            "r": "< 5",
+            "s": "ab"
+          },
+          {
+            "k": "LDL",
+            "v": "3.2 mmol/L",
+            "r": "< 3.0",
+            "s": "ab"
+          },
+          {
+            "k": "HDL",
+            "v": "1.8 mmol/L",
+            "r": "> 1.0",
+            "s": "ok"
+          }
+        ]
+      },
+      "kidney": {
+        "name": "Kidney function",
+        "rows": [
+          {
+            "k": "eGFR",
+            "v": "87 mL/min/1.73 m²",
+            "r": "> 60",
+            "s": "ok"
+          }
+        ]
+      },
+      "microalbumin": {
+        "name": "Urine albumin/creatinine",
+        "rows": [
+          {
+            "k": "Urinary ACR",
+            "v": "Negative (< 3 mg/mmol)",
+            "r": "< 3 mg/mmol",
+            "s": "ok"
+          }
+        ]
+      },
+      "thyroid": {
+        "name": "Thyroid function",
+        "rows": [
+          {
+            "k": "TSH, free T4",
+            "v": "Normal",
+            "r": "Within range",
+            "s": "ok"
+          }
+        ]
+      },
+      "cortisol_morning": {
+        "name": "Morning cortisol",
+        "rows": [
+          {
+            "k": "Cortisol at 8 AM",
+            "v": "450 nmol/L",
+            "r": "170–540",
+            "s": "ok"
+          }
+        ]
+      },
+      "cgm": {
+        "name": "Flash glucose monitoring report (FreeStyle Libre), 13–26 November",
+        "rows": [
+          {
+            "k": "Time in range 3.9–10.0",
+            "v": "25%",
+            "r": "> 70%",
+            "s": "ab"
+          },
+          {
+            "k": "Above 10.0 / above 13.9",
+            "v": "40% / 35%",
+            "r": "< 25% / < 5%",
+            "s": "ab"
+          },
+          {
+            "k": "Below 3.9 / below 3.0",
+            "v": "0% / 0%",
+            "r": "< 4% / < 1%",
+            "s": "ok"
+          },
+          {
+            "k": "Average glucose",
+            "v": "12.9 mmol/L",
+            "s": "ab"
+          },
+          {
+            "k": "GMI",
+            "v": "8.9% (73 mmol/mol)",
+            "s": "ab"
+          },
+          {
+            "k": "Variability (CV)",
+            "v": "34.5%",
+            "r": "≤ 36%",
+            "s": "ok"
+          },
+          {
+            "k": "Sensor active / scans",
+            "v": "100%, 13 scans per day",
+            "s": "ok"
+          },
+          {
+            "k": "Logbook",
+            "v": "No insulin or food entries on any of the 14 days",
+            "s": "wa"
+          }
+        ],
+        "images": [
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/cgm-agp.png",
+            "caption": "Ambulatory glucose profile (AGP): time in ranges and daily profile",
+            "credit": "SIMBA"
+          },
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/libreview-snapshot.png",
+            "caption": "LibreView 14-day snapshot",
+            "credit": "SIMBA"
+          },
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/libreview-daily.png",
+            "caption": "LibreView daily glucose curves",
+            "credit": "SIMBA"
+          }
+        ]
+      },
+      "diabetes_questionnaire": {
+        "name": "Type 1 Diabetes Consultation Tool (patient questionnaire)",
+        "rows": [
+          {
+            "k": "Reason for visit",
+            "v": "Worried about burning sensation in the feet"
+          },
+          {
+            "k": "Severe hypos in 12 months",
+            "v": "0",
+            "s": "ok"
+          },
+          {
+            "k": "Hypo awareness (Gold score)",
+            "v": "2 — preserved",
+            "s": "ok"
+          },
+          {
+            "k": "Confidence in carb counting",
+            "v": "4 of 7",
+            "s": "wa"
+          },
+          {
+            "k": "Diabetes distress (DDS2)",
+            "v": "4.5 — high",
+            "s": "ab"
+          },
+          {
+            "k": "DAFNE education",
+            "v": "10 years ago, no refresher",
+            "s": "wa"
+          },
+          {
+            "k": "Complications",
+            "v": "IHD, retinopathy R2 (stable), peripheral neuropathy",
+            "s": "ab"
+          },
+          {
+            "k": "Therapy",
+            "v": "Multiple daily injections (MDI); no pump, no real-time CGM"
+          }
+        ],
+        "images": [
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/consultation-part1.png",
+            "caption": "Questionnaire, part 1 — completed by the patient",
+            "credit": "SIMBA"
+          },
+          {
+            "src": "images/cases/t1d-neuropathy-henderson/consultation-part2.png",
+            "caption": "Questionnaire, part 2 — completed with the clinician (HbA1c on the form is from the last clinic)",
+            "credit": "SIMBA"
+          }
+        ]
+      },
+      "abpi": {
+        "name": "Ankle-brachial pressure index",
+        "rows": [
+          {
+            "k": "Result",
+            "v": "Not done before — needs referral for vascular assessment",
+            "s": "wa"
+          }
+        ]
+      },
+      "retinal_screening": {
+        "name": "Retinal screening",
+        "rows": [
+          {
+            "k": "Last screening",
+            "v": "Pre-proliferative retinopathy (R2), stable",
+            "s": "wa"
+          }
+        ]
+      }
+    },
+    "correct_diagnosis": "Longstanding type 1 diabetes with poor control (HbA1c 9.2%, time in range 25%) due to unbalanced insulin settings and behaviours (late/missed boluses, guessed doses, overtreating hypos); painful diabetic peripheral neuropathy; peripheral arterial disease; ischaemic heart disease, obesity; high diabetes distress. Hypo awareness preserved.",
+    "key_points": [
+      "Summary: longstanding T1D with new-onset neuropathic foot pain on a background of IHD, peripheral vascular disease and obesity; persistently high HbA1c (8.9 → 9.2%); unbalanced insulin, not following DAFNE principles",
+      "High diabetes distress (DDS 4.5) with preserved hypo awareness and no severe hypos or admissions in the past year",
+      "CGM review: time in range 25%, above 13.9 — 35%, hypos 0%; mean 12.9 mmol/L, GMI 8.9%; post-meal and especially evening rises, overnight fall; no insulin or food entries in the app — boluses are not documented",
+      "Unbalanced settings: basal (Toujeo 15 units) is only about 30% of the total daily dose; 12–15 unit boluses do not match the stated carb ratio 1:10 and correction factor 1:3",
+      "Recalculation: TDD ≈ 50 units → basal ≈ 25 units; carb ratio 350/50 ≈ 1 unit per 7 g; correction factor 120/50 ≈ 2.5 mmol/L per unit",
+      "Behaviours: late and missed boluses (rollercoaster effect), guessing doses instead of calculating — recommend a bolus advisor; low priority for self — motivational conversation ('Are you worth 5 minutes?', what would change, what are your motivators); overtreating hypos",
+      "Consider a hybrid closed-loop system (HCL — insulin pump + CGM with automated delivery) to reduce the impact of mistimed boluses",
+      "Peripheral arterial disease: start aspirin 75 mg daily, refer for vascular assessment (ankle-brachial pressure index)",
+      "Cardiovascular risk (IHD, LDL 3.2): restart a statin — atorvastatin",
+      "High-risk foot (neuropathy + ischaemia): refer to the foot protection service, foot-care education [adaptation addition]",
+      "Painful neuropathy: symptomatic treatment — pregabalin or gabapentin; avoid combining duloxetine with sertraline (serotonin syndrome risk) [adaptation addition]",
+      "Non-clinical management: refer to the diabetes specialist nurse and dietitian for personalised bolusing for late and large meals; offer a DAFNE refresher",
+      "Health inequality: offer remote review (video call) and flexible scheduling (late-evening slot) to reduce travel burden and missed work"
+    ]
+  }
+}

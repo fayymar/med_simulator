@@ -445,7 +445,8 @@ Medical history: ${h.past_medical}
 Medications: ${h.medications}
 Allergies: ${h.allergies}
 Family history: ${h.family}
-Social history: ${h.social}`;
+Social history: ${h.social}${h.additional ? `
+Additional details: ${h.additional}` : ''}`;
   return `Ты — ${CASE.persona}
 
 АБСОЛЮТНЫЕ ПРАВИЛА (нарушение недопустимо):
@@ -465,7 +466,8 @@ Social history: ${h.social}`;
 Препараты: ${h.medications}
 Аллергии: ${h.allergies}
 Семейный анамнез: ${h.family}
-Социальный анамнез: ${h.social}`;
+Социальный анамнез: ${h.social}${h.additional ? `
+Дополнительно: ${h.additional}` : ''}`;
 }
 
 // Общий каталог осмотра (не зависит от кейса). key связывает пункт с
@@ -500,6 +502,7 @@ ru: [
   { title: '🦵 Конечности', items: [
     { key: 'extremities', label: 'Осмотр конечностей, отёки, пульсация' },
     { key: 'feet', label: 'Осмотр стоп и чувствительность' },
+    { key: 'injection_sites', label: 'Осмотр мест инъекций (липогипертрофия)' },
   ]},
   { title: '🦋 Эндокринный статус, голова и шея', items: [
     { key: 'endocrine_status', label: 'Эндокринный статус (распределение жира, стрии, мышечная сила, тремор)' },
@@ -536,6 +539,7 @@ en: [
   { title: '🦵 Extremities', items: [
     { key: 'extremities', label: 'Limb exam, edema, pulsation' },
     { key: 'feet', label: 'Foot exam and sensation' },
+    { key: 'injection_sites', label: 'Injection sites (lipohypertrophy)' },
   ]},
   { title: '🦋 Endocrine Status, Head and Neck', items: [
     { key: 'endocrine_status', label: 'Endocrine status (fat distribution, striae, muscle strength, tremor)' },
@@ -562,6 +566,8 @@ ru: [
     { key: 'insulin', label: 'Инсулин' },
     { key: 'c_peptide', label: 'С-пептид' },
     { key: 'ogtt', label: 'Глюкозотолерантный тест' },
+    { key: 'cgm', label: 'Отчёт CGM / флеш-мониторинга глюкозы' },
+    { key: 'diabetes_questionnaire', label: 'Опросник пациента с СД 1 типа' },
   ]},
   { title: '🧬 Биохимия крови', items: [
     { key: 'electrolytes', label: 'Электролиты (K⁺, Na⁺, Cl⁻)' },
@@ -613,6 +619,8 @@ ru: [
     { key: 'adrenal_ct', label: 'КТ надпочечников (адреналовый протокол)' },
     { key: 'adrenal_mri', label: 'МРТ надпочечников' },
     { key: 'pituitary_mri', label: 'МРТ гипофиза' },
+    { key: 'abpi', label: 'Лодыжечно-плечевой индекс (ЛПИ)' },
+    { key: 'retinal_screening', label: 'Скрининг ретинопатии (глазное дно)' },
   ]}
 ],
 en: [
@@ -628,6 +636,8 @@ en: [
     { key: 'insulin', label: 'Insulin' },
     { key: 'c_peptide', label: 'C-peptide' },
     { key: 'ogtt', label: 'Glucose tolerance test' },
+    { key: 'cgm', label: 'CGM / flash glucose monitoring report' },
+    { key: 'diabetes_questionnaire', label: 'Type 1 diabetes patient questionnaire' },
   ]},
   { title: '🧬 Blood Chemistry', items: [
     { key: 'electrolytes', label: 'Electrolytes (K⁺, Na⁺, Cl⁻)' },
@@ -679,6 +689,8 @@ en: [
     { key: 'adrenal_ct', label: 'CT adrenal protocol' },
     { key: 'adrenal_mri', label: 'MRI adrenal' },
     { key: 'pituitary_mri', label: 'MRI pituitary' },
+    { key: 'abpi', label: 'Ankle-brachial pressure index (ABPI)' },
+    { key: 'retinal_screening', label: 'Retinal screening (fundus)' },
   ]}
 ]
 };
