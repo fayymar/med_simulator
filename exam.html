@@ -112,6 +112,10 @@
 
   .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; }
   .result-card-title { font-size: 11px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+  .stage-materials { border-color: #b5d4f4; background: #f5f9fd; margin-bottom: 10px; text-align: left; }
+  .stage-materials-text { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .msg.stage-msg { width: 100%; }
+  .stage-task { margin-bottom: 12px; }
   .result-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 12px; gap: 8px; }
   .result-row:last-child { border-bottom: none; }
   .result-key { color: var(--text2); }
@@ -415,12 +419,44 @@ async function loadCase() {
   CASE_PHOTO = data.photo || null;
   CASE_CONTEXT = buildCaseContext();
   SYSTEM_PROMPT = buildSystemPrompt();
+  BLOCKS.forEach(b => {
+    const d = CASE.stages?.[b.id]?.duration;
+    if (d) { b.duration = d; blockTimers[b.id] = d; }
+  });
+}
+
+// Материалы и задания этапа из кейса (cases/<id>.json → stages[blockId]):
+// materials выдаются студенту сразу, question — письменное задание этапа.
+function renderStageMaterials(blockId) {
+  const m = CASE.stages?.[blockId]?.materials;
+  if (!m) return '';
+  return `<div class="result-card stage-materials">
+    <div class="result-card-title">📎 ${escapeHtml(m.title)}</div>
+    ${m.text ? `<div class="stage-materials-text">${escapeHtml(m.text)}</div>` : ''}
+    ${m.rows ? renderResultRows(m.rows) : ''}${renderResultImages(m.images)}
+  </div>`;
+}
+function renderStageTask(blockId) {
+  const q = CASE.stages?.[blockId]?.question;
+  if (!q) return '';
+  blockData[blockId].task_question = q;
+  return `<div class="col-textarea-wrap stage-task">
+    <label for="task-${blockId}">✍️ ${escapeHtml(q)}</label>
+    <textarea class="col-textarea" id="task-${blockId}" style="min-height:90px;" placeholder="${L.task_placeholder}"
+      oninput="blockData['${blockId}'].task_answer = this.value.trim()"></textarea>
+  </div>`;
 }
 
 function buildCaseContext() {
   const p = CASE.patient;
+  const h = CASE.history;
+  const shown = Object.entries(CASE.stages || {}).filter(([, st]) => st.materials)
+    .map(([id, st]) => `${id}: ${st.materials.title}`).join('; ');
   return `Patient: ${[p.name, p.age, p.gender, p.occupation].filter(Boolean).join(', ')}.
-History: ${CASE.history.presenting}
+Available history (the patient knows ONLY this; anything else he answers "I don't know"):
+${caseDataLines(h, ['Complaint','Medical history','Medications','Allergies','Family history','Social history','Additional details'])}
+Exam data available for: ${Object.keys(CASE.exam || {}).join(', ') || '-'}
+Investigation data available for: ${Object.keys(CASE.labs || {}).join(', ') || '-'}${shown ? `\nMaterials shown to the student automatically (not ordered by them): ${shown}` : ''}
 Correct diagnosis: ${CASE.correct_diagnosis}
 Key points: ${CASE.key_points.join(' | ')}`;
 }
@@ -721,6 +757,7 @@ ru: {
   modal_view_suffix: '(просмотр)',
   locked_will_open: 'Откроется после',
   chat_anamnesis_placeholder: 'Спросите о жалобах, истории...',
+  task_placeholder: 'Ваш ответ...',
   next_btn: 'Далее →',
   error_no_response: 'Простите, не расслышал...',
   error_connection: 'Ошибка связи. Попробуйте ещё раз.',
@@ -777,6 +814,7 @@ en: {
   modal_view_suffix: '(view)',
   locked_will_open: 'Will unlock after',
   chat_anamnesis_placeholder: 'Ask about complaints, history...',
+  task_placeholder: 'Your answer...',
   next_btn: 'Next →',
   error_no_response: "Sorry, I didn't catch that...",
   error_connection: 'Connection error. Please try again.',
@@ -1036,6 +1074,13 @@ function renderChatBlock(blockId, content) {
   if (conversationHistory.length === 0) {
     addChatMessage(blockId, 'patient', initialMsg);
     conversationHistory.push({ role: 'assistant', content: initialMsg });
+    const mat = renderStageMaterials(blockId);
+    if (mat) {
+      const d = document.createElement('div');
+      d.className = 'msg system stage-msg';
+      d.innerHTML = mat;
+      document.getElementById(`chatbody-${blockId}`).appendChild(d);
+    }
   }
   const input = document.getElementById(`chatinput-${blockId}`);
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMsg(blockId); } });
@@ -1160,6 +1205,8 @@ function renderGroupBlock(blockId, content, groups) {
   content.innerHTML = `
     <div class="col-body" id="groupresults-${blockId}">
       ${photoHtml}
+      ${renderStageMaterials(blockId)}
+      ${renderStageTask(blockId)}
       <div style="font-size:12px;color:var(--text3);text-align:center;padding:16px 8px;" id="groupempty-${blockId}">${L.nothing_assigned}</div>
     </div>
     <div class="col-footer">
@@ -1283,6 +1330,8 @@ function submitPrelim() {
 function renderFinalBlock(content) {
   content.innerHTML = `
     <div class="col-body">
+      ${renderStageMaterials('final')}
+      ${renderStageTask('final')}
       <div class="col-textarea-wrap">
         <label>${L.final_diagnosis_label}</label>
         <textarea class="col-textarea" id="final-diagnosis" style="min-height:70px;" placeholder="${L.final_diagnosis_placeholder}"></textarea>
