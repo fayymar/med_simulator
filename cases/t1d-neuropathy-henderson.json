@@ -335,7 +335,102 @@
       "Сердечно-сосудистый риск: начать аторвастатин для снижения сердечно-сосудистого риска",
       "Неклиническое ведение: направить к диабетической медсестре / диетологу для индивидуального расчёта болюса на поздние и обильные приёмы пищи; предложить повторный курс DAFNE",
       "Неравенство в доступе к помощи: предложить дистанционный приём (телемедицина / видеосвязь) и гибкое время (поздний вечерний слот), чтобы уменьшить нагрузку на дорогу и пропуски работы"
-    ]
+    ],
+    "stages": {
+      "anamnesis": {
+        "duration": 420,
+        "materials": {
+          "title": "Опросник, заполненный пациентом перед приёмом (Type 1 Diabetes Consultation Tool)",
+          "text": "Пациент заполнил опросник до приёма. Ознакомьтесь с ним и соберите анамнез.",
+          "images": [
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/consultation-part1.png",
+              "caption": "Опросник, часть 1 — заполнена пациентом",
+              "credit": "SIMBA"
+            },
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/consultation-part2.png",
+              "caption": "Опросник, часть 2 — заполняется вместе с врачом",
+              "credit": "SIMBA"
+            }
+          ]
+        }
+      },
+      "labs": {
+        "duration": 600,
+        "materials": {
+          "title": "Данные сенсора глюкозы (LibreView) за 14 дней",
+          "text": "Пациент принёс выгрузку данных сенсора.",
+          "rows": [
+            {
+              "k": "Время в целевом диапазоне 3,9–10,0",
+              "v": "25%",
+              "r": "> 70%",
+              "s": "ab"
+            },
+            {
+              "k": "Выше 10,0 / выше 13,9",
+              "v": "40% / 35%",
+              "r": "< 25% / < 5%",
+              "s": "ab"
+            },
+            {
+              "k": "Ниже 3,9 / ниже 3,0",
+              "v": "0% / 0%",
+              "r": "< 4% / < 1%",
+              "s": "ok"
+            },
+            {
+              "k": "Средняя глюкоза",
+              "v": "12,9 ммоль/л",
+              "s": "ab"
+            },
+            {
+              "k": "GMI",
+              "v": "8,9% (73 ммоль/моль)",
+              "s": "ab"
+            },
+            {
+              "k": "Вариабельность (CV)",
+              "v": "34,5%",
+              "r": "≤ 36%",
+              "s": "ok"
+            },
+            {
+              "k": "Активность сенсора / сканирования",
+              "v": "100%, 13 в день",
+              "s": "ok"
+            },
+            {
+              "k": "Комментарии отчёта",
+              "v": "Пробелы в данных: за все 14 дней нет записей об инсулине и о еде",
+              "s": "wa"
+            }
+          ],
+          "images": [
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/cgm-agp.png",
+              "caption": "Амбулаторный профиль глюкозы (AGP): время в диапазонах и суточный профиль",
+              "credit": "SIMBA"
+            },
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/libreview-snapshot.png",
+              "caption": "LibreView, сводка за 14 дней",
+              "credit": "SIMBA"
+            },
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/libreview-daily.png",
+              "caption": "LibreView, суточные кривые по дням",
+              "credit": "SIMBA"
+            }
+          ]
+        },
+        "question": "Кратко опишите ключевые особенности случая: прокомментируйте данные сенсора, настройки инсулина и поведение пациента. Что бы вы изменили?"
+      },
+      "final": {
+        "question": "Опишите неклиническое (немедикаментозное) ведение этого пациента."
+      }
+    }
   },
   "en": {
     "case_title": "Type 1 diabetes: burning feet, unbalanced insulin",
@@ -671,6 +766,101 @@
       "Cardiovascular risk: start atorvastatin for CV risk reduction",
       "Non-clinical: referral for DSN/dietitian input focused on personalised bolusing for late/large meals; offer DAFNE refresher",
       "Health inequality: offer remote review (telemedicine/video call) and flexible scheduling (late-evening slot) to reduce the burden of travel/missed work"
-    ]
+    ],
+    "stages": {
+      "anamnesis": {
+        "duration": 420,
+        "materials": {
+          "title": "Questionnaire completed by the patient before the visit (Type 1 Diabetes Consultation Tool)",
+          "text": "The patient filled in this questionnaire before the appointment. Review it and take the history.",
+          "images": [
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/consultation-part1.png",
+              "caption": "Questionnaire, part 1 — completed by the patient",
+              "credit": "SIMBA"
+            },
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/consultation-part2.png",
+              "caption": "Questionnaire, part 2 — completed with the clinician",
+              "credit": "SIMBA"
+            }
+          ]
+        }
+      },
+      "labs": {
+        "duration": 600,
+        "materials": {
+          "title": "Glucose sensor data (LibreView), 14 days",
+          "text": "The patient brought a download of the sensor data.",
+          "rows": [
+            {
+              "k": "Time in range 3.9–10.0",
+              "v": "25%",
+              "r": "> 70%",
+              "s": "ab"
+            },
+            {
+              "k": "Above 10.0 / above 13.9",
+              "v": "40% / 35%",
+              "r": "< 25% / < 5%",
+              "s": "ab"
+            },
+            {
+              "k": "Below 3.9 / below 3.0",
+              "v": "0% / 0%",
+              "r": "< 4% / < 1%",
+              "s": "ok"
+            },
+            {
+              "k": "Average glucose",
+              "v": "12.9 mmol/L",
+              "s": "ab"
+            },
+            {
+              "k": "GMI",
+              "v": "8.9% (73 mmol/mol)",
+              "s": "ab"
+            },
+            {
+              "k": "Variability (CV)",
+              "v": "34.5%",
+              "r": "≤ 36%",
+              "s": "ok"
+            },
+            {
+              "k": "Sensor active / scans",
+              "v": "100%, 13 per day",
+              "s": "ok"
+            },
+            {
+              "k": "Report comments",
+              "v": "Data gaps: no insulin or food events recorded on any of the 14 days",
+              "s": "wa"
+            }
+          ],
+          "images": [
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/cgm-agp.png",
+              "caption": "Ambulatory glucose profile (AGP): time in ranges and daily profile",
+              "credit": "SIMBA"
+            },
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/libreview-snapshot.png",
+              "caption": "LibreView 14-day snapshot",
+              "credit": "SIMBA"
+            },
+            {
+              "src": "images/cases/t1d-neuropathy-henderson/libreview-daily.png",
+              "caption": "LibreView daily glucose curves",
+              "credit": "SIMBA"
+            }
+          ]
+        },
+        "question": "Summarise the key features of the case, commenting on the download, settings and behaviours. What would you change?"
+      },
+      "final": {
+        "question": "Summarise the non-clinical management for this case."
+      }
+    }
   }
 }

@@ -458,6 +458,9 @@ EVALUATOR_SYSTEMS = {
 - Опирайся ТОЛЬКО на данные этого кейса. Не добавляй общие рекомендации, не относящиеся к нему.
 - НЕ оценивай орфографию и грамматику — только клиническое содержание.
 - Если этап не пройден студентом (пустой) — упомяни это в negative_points.
+- В данных кейса перечислено всё, что знает пациент. Если сведений в кейсе нет и пациент ответил «не знаю», НЕ ставь студенту в минус, что он это не выяснил, и не требуй этих сведений.
+- Материалы, выданные студенту автоматически, НЕ считаются назначенными или пропущенными им анализами.
+- Если на этапе было письменное задание, оцени ответ по ключевым пунктам кейса.
 - Отвечай на русском языке.""",
 "en": """You are an experienced clinical instructor at a medical school. You are reviewing a student's work on a clinical case that went through 5 stages: history taking, physical examination, preliminary diagnosis, ordering labs/investigations, final diagnosis and treatment plan.
 
@@ -477,6 +480,9 @@ Rules:
 - Base your review ONLY on this case's data. Do not add general recommendations unrelated to it.
 - Do NOT evaluate spelling or grammar — only clinical content.
 - If a stage was not completed by the student (empty) — mention this in negative_points.
+- The case data lists everything the patient knows. If information is not in the case and the patient answered "I don't know", do NOT penalise the student for not finding it out and do not demand it.
+- Materials shown to the student automatically do NOT count as investigations ordered or missed by them.
+- If a stage had a written task, assess the answer against the case key points.
 - Respond entirely in English."""
 }
 
@@ -509,6 +515,15 @@ async def finish_attempt(request: Request):
         msgs = block.get("transcript", [])
         return "\n".join(f"{m.get('role','?')}: {m.get('text','')}" for m in msgs) or empty_stage_text
 
+    def fmt_task(block):
+        q = (block.get("task_question") or "").strip()
+        if not q:
+            return ""
+        a = (block.get("task_answer") or "").strip() or not_specified_text
+        label = {"ru": "Задание этапа", "en": "Stage task"}[lang]
+        answer = {"ru": "Ответ студента", "en": "Student's answer"}[lang]
+        return f"\n{label}: {q}\n{answer}: {a}"
+
     def fmt_ordered(block):
         items = block.get("ordered", [])
         return ", ".join(items) if items else nothing_selected_text
@@ -524,20 +539,20 @@ async def finish_attempt(request: Request):
 {case_context}
 
 ═══ STAGE 1: HISTORY TAKING ═══
-{fmt_transcript(anamnesis)}
+{fmt_transcript(anamnesis)}{fmt_task(anamnesis)}
 
 ═══ STAGE 2: PHYSICAL EXAMINATION (selected items) ═══
-{fmt_ordered(exam)}
+{fmt_ordered(exam)}{fmt_task(exam)}
 
 ═══ STAGE 3: PRELIMINARY DIAGNOSIS ═══
 {prelim.get('text') or not_specified_text}
 
 ═══ STAGE 4: ORDERED LABS/INVESTIGATIONS ═══
-{', '.join(labs.get('ordered', [])) or nothing_ordered_text}
+{', '.join(labs.get('ordered', [])) or nothing_ordered_text}{fmt_task(labs)}
 
 ═══ STAGE 5: FINAL DIAGNOSIS AND TREATMENT PLAN ═══
 Diagnosis: {final.get('diagnosis') or not_specified_text}
-Treatment plan: {final.get('treatment_plan') or not_specified_text}
+Treatment plan: {final.get('treatment_plan') or not_specified_text}{fmt_task(final)}
 
 Evaluate the student's work across all 5 stages according to the instructions."""
     else:
@@ -545,20 +560,20 @@ Evaluate the student's work across all 5 stages according to the instructions.""
 {case_context}
 
 ═══ ЭТАП 1: СБОР АНАМНЕЗА ═══
-{fmt_transcript(anamnesis)}
+{fmt_transcript(anamnesis)}{fmt_task(anamnesis)}
 
 ═══ ЭТАП 2: ФИЗИКАЛЬНЫЙ ОСМОТР (выбранные пункты осмотра) ═══
-{fmt_ordered(exam)}
+{fmt_ordered(exam)}{fmt_task(exam)}
 
 ═══ ЭТАП 3: ПРЕДВАРИТЕЛЬНЫЙ ДИАГНОЗ ═══
 {prelim.get('text') or not_specified_text}
 
 ═══ ЭТАП 4: НАЗНАЧЕННЫЕ АНАЛИЗЫ/ИССЛЕДОВАНИЯ ═══
-{', '.join(labs.get('ordered', [])) or nothing_ordered_text}
+{', '.join(labs.get('ordered', [])) or nothing_ordered_text}{fmt_task(labs)}
 
 ═══ ЭТАП 5: ФИНАЛЬНЫЙ ДИАГНОЗ И ПЛАН ЛЕЧЕНИЯ ═══
 Диагноз: {final.get('diagnosis') or not_specified_text}
-План лечения: {final.get('treatment_plan') or not_specified_text}
+План лечения: {final.get('treatment_plan') or not_specified_text}{fmt_task(final)}
 
 Оцени работу студента по всем 5 этапам согласно инструкции."""
 
