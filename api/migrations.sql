@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS medsim.students (
   phone TEXT UNIQUE NOT NULL,
   password_hash TEXT,
   password_salt TEXT,
+  must_change_password BOOLEAN NOT NULL DEFAULT false,  -- после сброса пароля администратором
   workplace TEXT,
   region TEXT,
   city TEXT,
@@ -159,3 +160,6 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA medsim GRANT ALL ON SEQUENCES TO service_role
 INSERT INTO medsim.organizations (name, slug, max_students, subscription_end, is_active)
 VALUES ('Центр эндокринологии Ташкент', 'tashkent-endo', 100, '2027-12-31', true)
 ON CONFLICT (slug) DO NOTHING;
+
+-- Для баз, созданных до появления сброса пароля
+ALTER TABLE medsim.students ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;

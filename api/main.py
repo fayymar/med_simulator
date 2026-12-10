@@ -343,8 +343,51 @@ async def login(request: Request):
             "student_id": student["id"],
             "name": f"{student['last_name']} {student['first_name']}",
             "phone": student.get("phone", ""),
-            "existing": True
+            "existing": True,
+            "must_change_password": bool(student.get("must_change_password")),
         }
+
+
+# ── CHANGE PASSWORD (student) ────────────────────────
+@app.post("/api/change-password")
+@limiter.limit("10/minute")
+async def change_password(request: Request):
+    data = await request.json()
+    phone = normalize_phone_str(data.get("phone", ""))
+    old_password = data.get("old_password", "")
+    new_password = data.get("new_password", "")
+
+    if not UZ_PHONE_REGEX.match(phone):
+        raise HTTPException(400, f"Неверный формат номера: {phone}")
+    if len(new_password) < 6:
+        raise HTTPException(400, "Новый пароль должен быть не короче 6 символов")
+    if new_password == old_password:
+        raise HTTPException(400, "Новый пароль должен отличаться от временного")
+
+    phone_encoded = urlquote(phone, safe='')
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            f"{SUPABASE_URL}/rest/v1/students?phone=eq.{phone_encoded}&is_active=eq.true",
+            headers=supabase_headers()
+        )
+        students = resp.json()
+        if not students or not students[0].get("password_hash"):
+            raise HTTPException(401, "Неверный номер или пароль")
+        student = students[0]
+        check_hash, _ = hash_password(old_password, student["password_salt"])
+        if not hmac.compare_digest(check_hash, student["password_hash"]):
+            raise HTTPException(401, "Неверный номер или пароль")
+
+        pwd_hash, salt = hash_password(new_password)
+        upd = await client.patch(
+            f"{SUPABASE_URL}/rest/v1/students?id=eq.{student['id']}",
+            headers=supabase_headers(),
+            json={"password_hash": pwd_hash, "password_salt": salt, "must_change_password": False}
+        )
+        if upd.status_code not in (200, 204):
+            raise HTTPException(500, "Не удалось сменить пароль")
+
+    return {"ok": True}
 
 
 # ── LAB TESTS SEARCH ─────────────────────────────────
@@ -662,6 +705,7 @@ async def student_history(student_id: UUID):
 
 # ── ADMIN / INSTRUCTOR AUTH ───────────────────────────
 import hashlib
+import hmac
 import secrets
 
 def hash_password(password: str, salt: str = None) -> tuple:
@@ -871,6 +915,43 @@ async def admin_student_attempts(student_id: UUID, request: Request):
         )
     return resp.json() if resp.status_code == 200 else []
 
+
+
+# Без похожих символов (0/O, 1/l/I), чтобы пароль легко продиктовать.
+TEMP_PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+@app.post("/api/admin/reset-student-password")
+@limiter.limit("20/minute")
+async def admin_reset_student_password(request: Request):
+    admin = await require_admin(request)
+    data = await request.json()
+    try:
+        student_id = str(UUID(str(data.get("student_id", ""))))
+    except ValueError:
+        raise HTTPException(400, "Некорректный student_id")
+
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            f"{SUPABASE_URL}/rest/v1/students?id=eq.{student_id}&select=id,organization_id",
+            headers=supabase_headers()
+        )
+        students = resp.json()
+        if not students or str(students[0]["organization_id"]) != str(admin["organization_id"]):
+            raise HTTPException(403, "Нет доступа к этому студенту")
+
+        raw = "".join(secrets.choice(TEMP_PASSWORD_ALPHABET) for _ in range(8))
+        temp_password = f"{raw[:4]}-{raw[4:]}"
+        pwd_hash, salt = hash_password(temp_password)
+        upd = await client.patch(
+            f"{SUPABASE_URL}/rest/v1/students?id=eq.{student_id}",
+            headers=supabase_headers(),
+            json={"password_hash": pwd_hash, "password_salt": salt, "must_change_password": True}
+        )
+        if upd.status_code not in (200, 204):
+            raise HTTPException(500, "Не удалось сбросить пароль")
+
+    return {"temp_password": temp_password}
 
 
 # ── FEEDBACK (restricted submission, admin panel view) ───
