@@ -1,7 +1,10 @@
 [
   {
     "id": "dka-omonov",
-    "specialty": { "ru": "Эндокринология · неотложные состояния", "en": "Endocrinology · emergency" },
+    "specialty": {
+      "ru": "Эндокринология · неотложные состояния",
+      "en": "Endocrinology · emergency"
+    },
     "teaser": {
       "ru": "Мужчина, 20 лет. Жажда, частое мочеиспускание, слабость, рвота, похудание.",
       "en": "Male, 20. Thirst, frequent urination, weakness, vomiting, weight loss."
@@ -9,10 +12,24 @@
   },
   {
     "id": "adrenal-macs-carter",
-    "specialty": { "ru": "Эндокринология · надпочечники", "en": "Endocrinology · adrenal" },
+    "specialty": {
+      "ru": "Эндокринология · надпочечники",
+      "en": "Endocrinology · adrenal"
+    },
     "teaser": {
       "ru": "Мужчина, 54 года. Плохо контролируемая гипертензия, эпизоды сердцебиения, прибавка веса. Случайная находка на КТ.",
       "en": "Male, 54. Poorly controlled hypertension, episodes of palpitations, weight gain. Incidental CT finding."
+    }
+  },
+  {
+    "id": "t1d-neuropathy-henderson",
+    "specialty": {
+      "ru": "Эндокринология · сахарный диабет 1 типа",
+      "en": "Endocrinology · type 1 diabetes"
+    },
+    "teaser": {
+      "ru": "Мужчина, 46 лет. Диабет 1 типа 32 года, жжение в стопах, высокие сахара. Отчёт CGM.",
+      "en": "Male, 46. Type 1 diabetes for 32 years, burning feet, high sugars. CGM report."
     }
   }
 ]
