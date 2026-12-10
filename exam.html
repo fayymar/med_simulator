@@ -447,6 +447,15 @@ function renderStageTask(blockId) {
   </div>`;
 }
 
+// Исследования, которые студент может назначить сам: без тех, что уже
+// выданы как материалы этапа (с теми же картинками).
+function labsNotShown() {
+  const shownSrc = new Set(Object.values(CASE.stages || {}).flatMap(st => (st.materials?.images || []).map(i => i.src)));
+  return Object.entries(CASE.labs || {})
+    .filter(([, v]) => !(v.images || []).some(i => shownSrc.has(i.src)))
+    .map(([k]) => k);
+}
+
 function buildCaseContext() {
   const p = CASE.patient;
   const h = CASE.history;
@@ -455,8 +464,8 @@ function buildCaseContext() {
   return `Patient: ${[p.name, p.age, p.gender, p.occupation].filter(Boolean).join(', ')}.
 Available history (the patient knows ONLY this; anything else he answers "I don't know"):
 ${caseDataLines(h, ['Complaint','Medical history','Medications','Allergies','Family history','Social history','Additional details'])}
-Exam data available for: ${Object.keys(CASE.exam || {}).join(', ') || '-'}
-Investigation data available for: ${Object.keys(CASE.labs || {}).join(', ') || '-'}${shown ? `\nMaterials shown to the student automatically (not ordered by them): ${shown}` : ''}
+Exam items with recorded findings (for reference, not a required list): ${Object.keys(CASE.exam || {}).join(', ') || '-'}
+Investigations with recorded results (for reference, not a required list): ${labsNotShown().join(', ') || '-'}${shown ? `\nMaterials shown to the student automatically (not ordered by them): ${shown}` : ''}
 Correct diagnosis: ${CASE.correct_diagnosis}
 Key points: ${CASE.key_points.join(' | ')}`;
 }

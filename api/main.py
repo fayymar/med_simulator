@@ -459,7 +459,8 @@ EVALUATOR_SYSTEMS = {
 - НЕ оценивай орфографию и грамматику — только клиническое содержание.
 - Если этап не пройден студентом (пустой) — упомяни это в negative_points.
 - В данных кейса перечислено всё, что знает пациент. Если сведений в кейсе нет и пациент ответил «не знаю», НЕ ставь студенту в минус, что он это не выяснил, и не требуй этих сведений.
-- Материалы, выданные студенту автоматически, НЕ считаются назначенными или пропущенными им анализами.
+- Материалы, выданные студенту автоматически, НЕ считаются назначенными или пропущенными им анализами. Сведения из этих материалов студент уже знает — не требуй выяснять их в анамнезе.
+- Прежде чем написать, что студент что-то не указал, внимательно перечитай все его ответы, включая ответы на задания этапов; не противоречь им.
 - Если на этапе было письменное задание, оцени ответ по ключевым пунктам кейса.
 - Отвечай на русском языке.""",
 "en": """You are an experienced clinical instructor at a medical school. You are reviewing a student's work on a clinical case that went through 5 stages: history taking, physical examination, preliminary diagnosis, ordering labs/investigations, final diagnosis and treatment plan.
@@ -481,7 +482,8 @@ Rules:
 - Do NOT evaluate spelling or grammar — only clinical content.
 - If a stage was not completed by the student (empty) — mention this in negative_points.
 - The case data lists everything the patient knows. If information is not in the case and the patient answered "I don't know", do NOT penalise the student for not finding it out and do not demand it.
-- Materials shown to the student automatically do NOT count as investigations ordered or missed by them.
+- Materials shown to the student automatically do NOT count as investigations ordered or missed by them. The student already knows the information in them — do not demand it in the history.
+- Before saying the student did not mention something, re-read all of their answers, including stage task answers; do not contradict them.
 - If a stage had a written task, assess the answer against the case key points.
 - Respond entirely in English."""
 }
