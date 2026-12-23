@@ -1,35 +1,47 @@
 [
   {
-    "id": "dka-omonov",
+    "id": "adrenal-incidentaloma-morgan",
     "specialty": {
-      "ru": "Эндокринология · неотложные состояния",
-      "en": "Endocrinology · emergency"
+      "en": "Endocrinology · adrenal"
     },
     "teaser": {
-      "ru": "Мужчина, 20 лет. Жажда, частое мочеиспускание, слабость, рвота, похудание.",
-      "en": "Male, 20. Thirst, frequent urination, weakness, vomiting, weight loss."
+      "en": "Male, 61. Left adrenal lesion found incidentally during investigation for renal colic."
     }
   },
   {
     "id": "adrenal-macs-carter",
     "specialty": {
-      "ru": "Эндокринология · надпочечники",
       "en": "Endocrinology · adrenal"
     },
     "teaser": {
-      "ru": "Мужчина, 54 года. Плохо контролируемая гипертензия, эпизоды сердцебиения, прибавка веса. Случайная находка на КТ.",
-      "en": "Male, 54. Poorly controlled hypertension, episodes of palpitations, weight gain. Incidental CT finding."
+      "en": "Male, 54. Poorly controlled hypertension, palpitations, weight gain. Incidental adrenal mass on CT."
     }
   },
   {
-    "id": "t1d-neuropathy-henderson",
+    "id": "phaeochromocytoma",
     "specialty": {
-      "ru": "Эндокринология · сахарный диабет 1 типа",
-      "en": "Endocrinology · type 1 diabetes"
+      "en": "Endocrinology · adrenal"
     },
     "teaser": {
-      "ru": "Давний сахарный диабет 1 типа, жжение в стопах. Опросник пациента и отчёт CGM.",
-      "en": "Longstanding type 1 diabetes, burning feet. Patient questionnaire and CGM report."
+      "en": "Male, 56. Episodic left abdominal pain, pounding headaches and poorly controlled hypertension."
+    }
+  },
+  {
+    "id": "adrenocortical-carcinoma-thornton",
+    "specialty": {
+      "en": "Endocrinology · adrenal"
+    },
+    "teaser": {
+      "en": "Female, 47. Weight gain, worsening hypertension, muscle weakness, hirsutism and purple abdominal striae."
+    }
+  },
+  {
+    "id": "primary-aldosteronism-bennett",
+    "specialty": {
+      "en": "Endocrinology · adrenal"
+    },
+    "teaser": {
+      "en": "Male, 49. Worsening hypertension, muscle cramps and intermittent muscle weakness."
     }
   }
 ]

@@ -1,0 +1,409 @@
+{
+ "id": "phaeochromocytoma",
+ "source": "SIMBA (Simulation via Instant Messaging for Bedside Application), Adrenal 2027",
+ "en": {
+  "case_title": "Phaeochromocytoma",
+  "patient": {
+   "age": 56,
+   "gender": "male",
+   "occupation": "retired IT administrator"
+  },
+  "avatar": "P",
+  "persona": "a 56-year-old man, a retired IT administrator who lives with his wife. You are seeing your GP. You feel anxious: the episodes are becoming more frequent, they happen without warning and have started affecting your confidence, and you are concerned that you may have a serious heart condition that may be stress related. Do not use medical terminology beyond the names of your conditions and medicines.",
+  "greeting": "Hello, doctor. For the last couple of months I've been getting sudden attacks of pain on the left side of my tummy, and my blood pressure just won't come down.",
+  "history": {
+   "presenting": "For the last 2 months I've been getting sudden episodes of sharp left upper abdominal pain under my ribs. This may be related to straining when on the toilet. I also experience sudden onset pounding headaches at the back of my head associated with feeling nauseous and hot. They happen 3–4 times per week for the last month or two. These attacks usually last around 15–30 minutes and leave me feeling exhausted afterwards. My blood pressure has become increasingly difficult to control despite 3 medications. I am feeling anxious without any trigger.",
+   "past_medical": "Hypertension diagnosed 3 years ago; migraine was initially suspected when the headaches started. Previously attended the Emergency Department with chest pain and saw a cardiologist, who added a third blood pressure medication and a blood thinner; a coronary angiogram was normal. Early stage type 2 diabetes for the last 2 years, glaucoma, reflux and enlarged prostate.",
+   "medications": "Amlodipine, losartan and doxazosin for blood pressure. Despite increasing doses, blood pressure still fluctuates significantly, up to 190/100 mmHg. Paracetamol for headaches. Diabetes controlled by diet. Ranitidine for reflux and eye drops.",
+   "allergies": "No known drug allergies.",
+   "family": "Brother developed hypertension in his 50s, controlled on 2 medications. Two daughters with normal blood pressure and no medical problems.",
+   "social": "Used to work as an IT administrator before retiring; lives with his wife. Does not smoke, drinks alcohol only occasionally. The episodes are becoming more frequent and have started affecting his confidence because they happen without warning. Concerned that he may have a serious heart condition that may be stress related."
+  },
+  "exam": {
+   "vitals": {
+    "rows": [
+     {
+      "k": "BP",
+      "v": "186/108 mmHg",
+      "s": "ab"
+     },
+     {
+      "k": "HR",
+      "v": "88 bpm",
+      "s": "ok"
+     },
+     {
+      "k": "RR",
+      "v": "18 breaths/min",
+      "s": "ok"
+     },
+     {
+      "k": "Temperature",
+      "v": "36.7 °C",
+      "s": "ok"
+     },
+     {
+      "k": "SpO2",
+      "v": "99% on air",
+      "s": "ok"
+     },
+     {
+      "k": "BMI",
+      "v": "26 kg/m²",
+      "s": "wa"
+     }
+    ]
+   },
+   "general": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Appears anxious. Mild resting tremor. No skin lesions or discolouration.",
+      "s": "wa"
+     }
+    ]
+   },
+   "anthropometry": {
+    "rows": [
+     {
+      "k": "BMI",
+      "v": "26 kg/m²",
+      "s": "wa"
+     }
+    ]
+   },
+   "cardio": {
+    "rows": [
+     {
+      "k": "Heart rate / rhythm",
+      "v": "88/min, regular",
+      "s": "ok"
+     }
+    ]
+   },
+   "abdomen": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Mild tenderness in the left upper quadrant, no peritonism, normal bowel sounds.",
+      "s": "wa"
+     }
+    ]
+   },
+   "peritoneal": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No peritonism."
+     }
+    ]
+   },
+   "endocrine_status": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Fine intentional tremor. No proximal myopathy, striae, hyperpigmentation or easy bruising.",
+      "s": "wa"
+     }
+    ]
+   },
+   "thyroid_palpation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No thyroid enlargement or neck nodules."
+     }
+    ]
+   },
+   "neuro": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal. No focal neurological deficit."
+     }
+    ]
+   },
+   "resp_auscultation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "extremities": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No peripheral oedema or easy bruising."
+     }
+    ]
+   }
+  },
+  "labs": {
+   "electrolytes": {
+    "name": "Electrolytes",
+    "rows": [
+     {
+      "k": "Sodium",
+      "v": "140 mmol/L",
+      "r": "135–145",
+      "s": "ok"
+     },
+     {
+      "k": "Potassium",
+      "v": "4.2 mmol/L",
+      "r": "3.5–5.0",
+      "s": "ok"
+     }
+    ]
+   },
+   "kidney": {
+    "name": "Renal function",
+    "rows": [
+     {
+      "k": "Urea",
+      "v": "5.4 mmol/L",
+      "r": "2.5–7.8",
+      "s": "ok"
+     },
+     {
+      "k": "Creatinine",
+      "v": "81 µmol/L",
+      "r": "60–110",
+      "s": "ok"
+     },
+     {
+      "k": "eGFR",
+      "v": ">90 mL/min",
+      "r": ">60",
+      "s": "ok"
+     }
+    ]
+   },
+   "calcium": {
+    "name": "Calcium",
+    "rows": [
+     {
+      "k": "Calcium",
+      "v": "2.32 mmol/L",
+      "r": "2.10–2.60",
+      "s": "ok"
+     }
+    ]
+   },
+   "hba1c": {
+    "name": "HbA1c",
+    "rows": [
+     {
+      "k": "HbA1c",
+      "v": "52 mmol/mol",
+      "r": "<48",
+      "s": "wa"
+     }
+    ]
+   },
+   "glucose": {
+    "name": "Fasting glucose",
+    "rows": [
+     {
+      "k": "Fasting glucose",
+      "v": "7 mmol/L",
+      "r": "4.0–7.8",
+      "s": "ok"
+     }
+    ]
+   },
+   "cbc": {
+    "name": "Full blood count",
+    "rows": [
+     {
+      "k": "Haemoglobin",
+      "v": "145 g/L",
+      "r": "115–165",
+      "s": "ok"
+     },
+     {
+      "k": "White cell count",
+      "v": "7.1 ×10⁹/L",
+      "r": "4–11",
+      "s": "ok"
+     },
+     {
+      "k": "Platelets",
+      "v": "268 ×10⁹/L",
+      "r": "150–450",
+      "s": "ok"
+     }
+    ]
+   },
+   "metanephrines": {
+    "name": "Plasma metanephrines (on current medication)",
+    "rows": [
+     {
+      "k": "Plasma metanephrines (ambulatory)",
+      "v": "470 pmol/L",
+      "r": "<510",
+      "s": "ok"
+     },
+     {
+      "k": "Plasma normetanephrines",
+      "v": ">30,000 nmol/L",
+      "r": "<1180",
+      "s": "ab"
+     },
+     {
+      "k": "3-methoxytyramine",
+      "v": "482 pmol/L",
+      "r": "<180",
+      "s": "ab"
+     },
+     {
+      "k": "24-hour urinary metanephrines",
+      "v": "Not done",
+      "r": "",
+      "s": "ok"
+     }
+    ]
+   },
+   "cortisol_morning": {
+    "name": "09:00 cortisol",
+    "rows": [
+     {
+      "k": "Cortisol",
+      "v": "420 nmol/L",
+      "r": "105–535",
+      "s": "ok"
+     }
+    ]
+   },
+   "dexamethasone_test": {
+    "name": "Overnight dexamethasone suppression test",
+    "rows": [
+     {
+      "k": "Cortisol after 1 mg dexamethasone",
+      "v": "33 nmol/L",
+      "r": "<50",
+      "s": "ok"
+     }
+    ]
+   },
+   "acth": {
+    "name": "ACTH",
+    "rows": [
+     {
+      "k": "ACTH",
+      "v": "32 pg/mL",
+      "r": "10–60",
+      "s": "ok"
+     }
+    ]
+   },
+   "aldosterone_renin": {
+    "name": "Aldosterone, renin",
+    "rows": [
+     {
+      "k": "Renin",
+      "v": "120 UI/L",
+      "r": "9–102",
+      "s": "wa"
+     },
+     {
+      "k": "Aldosterone",
+      "v": "178 pmol/L",
+      "r": "<750",
+      "s": "ok"
+     }
+    ]
+   },
+   "dheas": {
+    "name": "DHEA-S",
+    "rows": [
+     {
+      "k": "DHEAS",
+      "v": "0.77 µmol/L",
+      "r": "0.9–6.7",
+      "s": "wa"
+     }
+    ]
+   },
+   "adrenal_ct": {
+    "name": "CT adrenals with contrast",
+    "rows": [
+     {
+      "k": "Lesion",
+      "v": "Well-defined 5.5 × 5 cm left adrenal mass",
+      "s": "ab"
+     },
+     {
+      "k": "Enhancement",
+      "v": "Mild heterogeneous enhancement",
+      "s": "wa"
+     },
+     {
+      "k": "Other",
+      "v": "Polycystic kidneys",
+      "s": "wa"
+     }
+    ],
+    "images": [
+     {
+      "src": "images/cases/phaeochromocytoma/ct-axial.jpg",
+      "caption": "CT adrenals with contrast, axial view"
+     },
+     {
+      "src": "images/cases/phaeochromocytoma/ct-coronal.png",
+      "caption": "CT adrenals with contrast, coronal view"
+     }
+    ]
+   },
+   "mibg": {
+    "name": "MIBG scan",
+    "rows": [
+     {
+      "k": "Left adrenal lesion",
+      "v": "Strongly enhancing tracer",
+      "s": "ab"
+     },
+     {
+      "k": "Other uptake",
+      "v": "Physiological uptake in the liver, tracer in the bowel",
+      "s": "ok"
+     },
+     {
+      "k": "Metastatic disease",
+      "v": "None identified",
+      "s": "ok"
+     }
+    ],
+    "images": [
+     {
+      "src": "images/cases/phaeochromocytoma/mibg.png",
+      "caption": "MIBG scan (nuclear medicine imaging)"
+     }
+    ]
+   }
+  },
+  "stages": {
+   "labs": {
+    "question": "Please interpret your findings (blood tests and imaging): what do they show and what do they exclude?"
+   }
+  },
+  "correct_diagnosis": "Left phaeochromocytoma (no extra-adrenal disease).",
+  "key_points": [
+   "Episodic headaches with sweating/heat and nausea, left-sided abdominal pain on straining and unexplained anxiety, with severe hypertension despite 3 medications, should prompt screening for phaeochromocytoma",
+   "Biochemistry: marked catecholamine excess — markedly elevated plasma normetanephrines (and raised 3-methoxytyramine) consistent with phaeochromocytoma",
+   "Normal cortisol on the overnight dexamethasone suppression test and normal ACTH; normal aldosterone-renin ratio; mild HbA1c elevation likely secondary to catecholamine excess",
+   "CT: well-defined 5.5 × 5 cm left adrenal mass with mild heterogeneous enhancement (and polycystic kidneys); MIBG: strong tracer uptake in the left adrenal lesion, no metastatic disease — no extra-adrenal disease",
+   "Immediate assessment: urgent endocrinology review, referral to the adrenal MDT, baseline ECG and echocardiogram, assess for hypertensive end-organ damage",
+   "Pre-operative alpha-blockade first: titrate doxazosin (e.g. to 8 mg bd, then up to adequate BP control — pre-op doxazosin 16 mg bd with losartan 100 mg daily)",
+   "Volume expansion: normal sodium diet and liberal fluid intake of at least 2.5 L/day",
+   "Beta-blockade only after adequate alpha-blockade, for persistent tachycardia (not needed in this case)",
+   "Definitive treatment: laparoscopic left adrenalectomy with histopathological confirmation (PASS score) and post-operative biochemical reassessment (6 weeks, 6 months, then yearly long-term)",
+   "Genetic assessment for hereditary syndromes: MEN2, von Hippel-Lindau, SDHx mutations, neurofibromatosis type 1 (UK PPGL panel includes MEN1, RET, VHL, MAX, TMEM127, SDHA–C, FH)",
+   "Follow-up: annual plasma metanephrines, lifelong surveillance, repeat imaging when biochemical recurrence is confirmed",
+   "Patient education: explain diagnosis and treatment pathway, hypertensive crisis symptoms, written information on medications that can provoke a phaeochromocytoma crisis",
+   "Psychological support (anxiety management, counselling); occupational: time off work for surgery; social: genetic counselling and family screening where appropriate; lifestyle: avoid stimulants that trigger symptoms, gradual return to exercise, cardiovascular risk reduction"
+  ]
+ }
+}

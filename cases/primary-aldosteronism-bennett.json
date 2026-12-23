@@ -1,0 +1,357 @@
+{
+ "id": "primary-aldosteronism-bennett",
+ "source": "SIMBA (Simulation via Instant Messaging for Bedside Application), Adrenal 2027",
+ "en": {
+  "case_title": "James Bennett — Primary Aldosteronism",
+  "patient": {
+   "name": "James Bennett",
+   "age": 49,
+   "gender": "male",
+   "occupation": "delivery manager"
+  },
+  "avatar": "JB",
+  "persona": "James Bennett, a 49-year-old man, a delivery manager who lives with his wife. You are seeing your GP. You are worried about the long-term effects of your high blood pressure if your current medication is not working. Do not use medical terminology beyond the names of your conditions and medicines.",
+  "greeting": "Hello, doctor. My blood pressure has been getting harder to control, and recently I've been getting muscle cramps and my legs sometimes feel weak.",
+  "history": {
+   "presenting": "Over the past year my blood pressure has become increasingly difficult to control despite taking several medications. More recently I've developed muscle cramps and occasional episodes where my legs feel weak, particularly after exercise. I've also noticed I am thirstier than usual and need to pass urine more frequently.",
+   "past_medical": "Hypertension diagnosed five years ago, with several medication changes since then; blood pressure has remained high despite treatment. Never had kidney disease, endocrine disorders, or major surgery.",
+   "medications": "Amlodipine, ramipril and bendroflumethiazide. Despite this combination, blood pressure remains high at most clinic appointments. Not taking steroids, supplements, or over-the-counter medications.",
+   "allergies": "No known drug allergies.",
+   "family": "Father developed severe hypertension in his forties and suffered a stroke aged 58. No known family history of adrenal cancer or endocrine tumours.",
+   "social": "Delivery manager, lives with his wife. Does not smoke, drinks alcohol socially, remains physically active, although the muscle cramps and fatigue have started affecting his exercise routine. Worried about the long-term effects of his high blood pressure if the current medication is not working."
+  },
+  "exam": {
+   "vitals": {
+    "rows": [
+     {
+      "k": "BP",
+      "v": "178/104 mmHg",
+      "s": "ab"
+     },
+     {
+      "k": "HR",
+      "v": "76 bpm",
+      "s": "ok"
+     },
+     {
+      "k": "RR",
+      "v": "14 breaths/min",
+      "s": "ok"
+     },
+     {
+      "k": "Temperature",
+      "v": "36.6 °C",
+      "s": "ok"
+     },
+     {
+      "k": "SpO2",
+      "v": "98% on air",
+      "s": "ok"
+     },
+     {
+      "k": "BMI",
+      "v": "28 kg/m²",
+      "s": "wa"
+     }
+    ]
+   },
+   "general": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Comfortable at rest."
+     }
+    ]
+   },
+   "anthropometry": {
+    "rows": [
+     {
+      "k": "BMI",
+      "v": "28 kg/m²",
+      "s": "wa"
+     }
+    ]
+   },
+   "endocrine_status": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Mild proximal muscle weakness.",
+      "s": "wa"
+     }
+    ]
+   },
+   "fundoscopy": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Mild hypertensive retinopathy.",
+      "s": "wa"
+     }
+    ]
+   },
+   "cardio": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "resp_auscultation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "abdomen": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "neuro": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No focal neurological deficit."
+     }
+    ]
+   }
+  },
+  "labs": {
+   "electrolytes": {
+    "name": "Electrolytes",
+    "rows": [
+     {
+      "k": "Sodium",
+      "v": "148 mmol/L",
+      "r": "135–145",
+      "s": "ab"
+     },
+     {
+      "k": "Potassium",
+      "v": "2.8 mmol/L",
+      "r": "3.5–5.0",
+      "s": "ab"
+     }
+    ]
+   },
+   "kidney": {
+    "name": "Renal function",
+    "rows": [
+     {
+      "k": "Urea",
+      "v": "6.0 mmol/L",
+      "r": "2.5–7.8",
+      "s": "ok"
+     },
+     {
+      "k": "Creatinine",
+      "v": "86 µmol/L",
+      "r": "60–110",
+      "s": "ok"
+     },
+     {
+      "k": "eGFR",
+      "v": ">90 mL/min",
+      "r": ">60",
+      "s": "ok"
+     }
+    ]
+   },
+   "calcium": {
+    "name": "Calcium",
+    "rows": [
+     {
+      "k": "Calcium",
+      "v": "2.35 mmol/L",
+      "r": "2.10–2.60",
+      "s": "ok"
+     }
+    ]
+   },
+   "hba1c": {
+    "name": "HbA1c",
+    "rows": [
+     {
+      "k": "HbA1c",
+      "v": "44 mmol/mol",
+      "r": "<48",
+      "s": "ok"
+     }
+    ]
+   },
+   "magnesium": {
+    "name": "Magnesium",
+    "rows": [
+     {
+      "k": "Magnesium",
+      "v": "0.65 mmol/L",
+      "r": "0.70–1.00",
+      "s": "ab"
+     }
+    ]
+   },
+   "cbc": {
+    "name": "Full blood count",
+    "rows": [
+     {
+      "k": "Haemoglobin",
+      "v": "146 g/L",
+      "r": "130–180",
+      "s": "ok"
+     },
+     {
+      "k": "White cell count",
+      "v": "6.4 ×10⁹/L",
+      "r": "4–11",
+      "s": "ok"
+     },
+     {
+      "k": "Platelets",
+      "v": "252 ×10⁹/L",
+      "r": "150–400",
+      "s": "ok"
+     }
+    ]
+   },
+   "aldosterone_renin": {
+    "name": "Aldosterone, renin, ARR",
+    "rows": [
+     {
+      "k": "Plasma aldosterone",
+      "v": "780 pmol/L",
+      "r": "100–450",
+      "s": "ab"
+     },
+     {
+      "k": "Plasma renin",
+      "v": "<2 mU/L",
+      "r": "5–50",
+      "s": "ab"
+     },
+     {
+      "k": "Aldosterone-renin ratio",
+      "v": "Markedly elevated",
+      "r": "Normal",
+      "s": "ab"
+     }
+    ]
+   },
+   "saline_suppression": {
+    "name": "Saline suppression test",
+    "rows": [
+     {
+      "k": "Post-infusion aldosterone",
+      "v": "620 pmol/L",
+      "s": "ab"
+     }
+    ]
+   },
+   "cortisol_morning": {
+    "name": "09:00 cortisol",
+    "rows": [
+     {
+      "k": "Cortisol",
+      "v": "410 nmol/L",
+      "r": "185–624",
+      "s": "ok"
+     }
+    ]
+   },
+   "dexamethasone_test": {
+    "name": "Overnight dexamethasone suppression test",
+    "rows": [
+     {
+      "k": "Result",
+      "v": "Normal",
+      "r": "<50",
+      "s": "ok"
+     }
+    ]
+   },
+   "metanephrines": {
+    "name": "Plasma metanephrines",
+    "rows": [
+     {
+      "k": "Plasma metanephrines",
+      "v": "Normal",
+      "r": "Normal",
+      "s": "ok"
+     }
+    ]
+   },
+   "adrenal_ct": {
+    "name": "CT adrenal protocol",
+    "rows": [
+     {
+      "k": "Lesion",
+      "v": "1.8 cm right adrenal nodule",
+      "s": "wa"
+     },
+     {
+      "k": "Appearance",
+      "v": "Homogeneous, smooth margins, low attenuation",
+      "s": "ok"
+     },
+     {
+      "k": "Calcification / invasion",
+      "v": "None / none",
+      "s": "ok"
+     },
+     {
+      "k": "Contralateral adrenal",
+      "v": "Normal",
+      "s": "ok"
+     }
+    ],
+    "images": [
+     {
+      "src": "images/cases/primary-aldosteronism-bennett/ct-adrenal.png",
+      "caption": "CT adrenal protocol"
+     }
+    ]
+   },
+   "avs": {
+    "name": "Adrenal vein sampling (aldosterone:cortisol ratio)",
+    "rows": [
+     {
+      "k": "Left adrenal vein",
+      "v": "Suppressed",
+      "s": "ok"
+     },
+     {
+      "k": "Right adrenal vein",
+      "v": "Markedly elevated",
+      "s": "ab"
+     }
+    ]
+   }
+  },
+  "stages": {
+   "labs": {
+    "question": "Please interpret your findings (blood tests and imaging): what do they show and what do they exclude?"
+   }
+  },
+  "correct_diagnosis": "Primary aldosteronism secondary to a right aldosterone-producing adrenal adenoma (1.8 cm), lateralised on adrenal vein sampling.",
+  "key_points": [
+   "Resistant hypertension with hypokalaemia (muscle cramps, weakness, thirst, polyuria) should prompt screening for primary aldosteronism",
+   "Biochemistry: persistent hypokalaemia, mild hypernatraemia, hypomagnesaemia, elevated aldosterone, suppressed renin, markedly elevated aldosterone-renin ratio",
+   "Saline infusion fails to suppress aldosterone (620 pmol/L), confirming autonomous primary aldosteronism; normal dexamethasone suppression and normal metanephrines",
+   "CT: 1.8 cm homogeneous, low-attenuation right adrenal nodule with a normal contralateral gland — benign right adrenal adenoma",
+   "Adrenal vein sampling (indicated given the patient's age) confirms unilateral aldosterone excess from the right adrenal gland",
+   "Immediate management: endocrinology review, optimise blood pressure, potassium replacement, referral to the endocrine MDT",
+   "Medical management: mineralocorticoid receptor antagonist — spironolactone (eplerenone if not tolerated); monitor renin during titration, then annually",
+   "Review antihypertensives — stop the thiazide (worsens hypokalaemia); be aware ACE inhibitors, diuretics and potassium-sparing diuretics affect the aldosterone/renin ratio; regular BP monitoring",
+   "Electrolytes: repeat potassium and renal function monitoring; replace magnesium too, as hypomagnesaemia impairs potassium replacement",
+   "Definitive treatment for confirmed unilateral disease: laparoscopic right adrenalectomy; follow-up with post-operative aldosterone assessment, BP review, potassium and renin monitoring, cardiovascular risk reduction",
+   "Patient education: diagnosis and treatment options, link between aldosterone and hypertension, likely BP improvement after treatment",
+   "Lifestyle (cardiovascular risk, weight, activity, diet); family (consider familial hyperaldosteronism screening, BP screening of first-degree relatives); psychological (concerns about surgery, prognosis reassurance); occupational (time off for surgery, occupational health)"
+  ]
+ }
+}

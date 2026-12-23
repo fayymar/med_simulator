@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://med-simulator-sc6s.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Панель преподавателя — Симулятор пациента</title>
+<title>Instructor Panel — Patient Simulator</title>
 <style>
   :root{
     --blue:#1a5276; --blue-dark:#0d3d60; --blue-900:#083554;
@@ -117,11 +117,6 @@
 </head>
 <body>
 
-<div class="admin-lang-switch">
-  <button class="admin-lang-btn active" id="alang-ru" onclick="setAdminLang('ru')">RU</button>
-  <button class="admin-lang-btn" id="alang-en" onclick="setAdminLang('en')">EN</button>
-</div>
-
 <!-- LOGIN / REGISTER -->
 <div id="screen-login">
   <div class="login-card">
@@ -129,22 +124,10 @@
     <div class="login-title" id="at-login-title"></div>
     <div class="login-sub" id="at-login-sub"></div>
 
-    <div class="tabs">
-      <button class="tab-btn active" id="tab-login" onclick="switchAdminTab('login')"></button>
-      <button class="tab-btn" id="tab-register" onclick="switchAdminTab('register')"></button>
-    </div>
-
     <form id="form-login">
-      <div class="field"><label id="at-lbl-phone1"></label><input type="tel" id="li-phone" placeholder="+998 90 123 45 67" autocomplete="tel"></div>
+      <div class="field"><label id="at-lbl-phone1"></label><input type="text" id="li-login" placeholder="ADM-01" autocomplete="username" autocapitalize="characters" spellcheck="false"></div>
       <div class="field"><label id="at-lbl-password1"></label><input type="password" id="li-password" autocomplete="current-password"></div>
       <button type="button" class="primary-btn" id="li-btn" onclick="adminLogin()"></button>
-    </form>
-
-    <form id="form-register" style="display:none;">
-      <div class="field"><label id="at-lbl-fullname"></label><input type="text" id="re-fullname"></div>
-      <div class="field"><label id="at-lbl-phone"></label><input type="tel" id="re-phone" placeholder="+998 90 123 45 67"></div>
-      <div class="field"><label id="at-lbl-password2"></label><input type="password" id="re-password"></div>
-      <button type="button" class="primary-btn" id="re-btn" onclick="adminRegister()"></button>
     </form>
 
     <div class="err-msg" id="auth-err"></div>
@@ -222,53 +205,17 @@
 </div>
 
 <script>
-const BACKEND_URL = 'https://med-simulator-sc6s.onrender.com';
+const BACKEND_URL = ''; // same service serves the pages and the API
 const SESSION_KEY = 'admin_session';
 let currentAdmin = null;
 let currentStudentId = null;
 let currentStudentName = '';
 
 const UI_T_DATA = {
-ru: {
-  login_title: 'Панель преподавателя', login_sub: 'Симулятор пациента',
-  tab_login: 'Вход', tab_register: 'Регистрация',
-  lbl_username: 'Логин', lbl_password: 'Пароль', login_btn: 'Войти →',
-  lbl_fullname: 'Ваше имя', lbl_phone: 'Номер телефона', lbl_password_min: 'Пароль (минимум 6 символов)', register_btn: 'Зарегистрироваться →',
-  dash_brand: '👨‍🏫 Панель преподавателя', logout_btn: 'Выйти',
-  nav_students: 'Студенты', nav_feedback: '💬 Обратная связь',
-  students_title: 'Студенты', feedback_title: 'Обратная связь',
-  back_to_students: '← Ко всем студентам', back_to_attempts: '← К попыткам студента',
-  review_title: 'Разбор попытки',
-  positive_title: '✅ Что сделано правильно', negative_title: '⚠️ Что упущено или сделано неверно',
-  details_title: 'Детали прохождения',
-  loading: 'Загрузка...',
-  stat_students: 'Студентов', stat_cases: 'Кейсов пройдено всего',
-  no_students: 'В организации пока нет студентов', load_students_failed: 'Не удалось загрузить студентов',
-  no_name: 'Без имени', history_label: 'История прохождений',
-  reset_pass_btn: '🔑 Сбросить пароль', reset_pass_confirm: 'Сбросить пароль студенту {name}? Старый пароль перестанет работать.',
-  reset_pass_done: 'Временный пароль для {name}:', reset_pass_note: 'Передайте его студенту. При входе с ним студент сразу задаст новый пароль.',
-  reset_pass_failed: 'Не удалось сбросить пароль',
-  no_attempts: 'У этого студента пока нет попыток', load_attempts_failed: 'Не удалось загрузить попытки',
-  case_default: 'Кейс', load_attempt_failed: 'Не удалось загрузить попытку',
-  no_positive: 'Нет отмеченных пунктов', no_negative: 'Нет отмеченных ошибок',
-  no_feedback: 'Обратной связи пока нет', load_feedback_failed: 'Не удалось загрузить обратную связь',
-  mark_resolved: 'Отметить обработанным', resolved: '✓ Обработано', no_phone: 'Без номера',
-  block_labels: { anamnesis: 'Анамнез', exam: 'Осмотр', preliminary_diagnosis: 'Предв. диагноз', labs: 'Анализы', final: 'Итог' },
-  chat_student: 'Студент', chat_patient: 'Пациент',
-  empty_stage: 'Пусто — этап не пройден', nothing_ordered: 'Ничего не назначено', not_specified: 'Не указан',
-  sec: 'сек', diagnosis_lbl: 'Диагноз:', treatment_lbl: 'Лечение:',
-  detail_anamnesis: '💬 Анамнез', detail_exam: '🩺 Осмотр', detail_prelim: '📋 Предварительный диагноз',
-  detail_labs: '🧪 Анализы', detail_final: '✅ Диагноз и лечение',
-  date_locale: 'ru-RU',
-  err_fill_fields: 'Заполните телефон и пароль', err_logging_in: 'Входим...', err_login_failed: 'Ошибка входа',
-  err_login_generic: 'Не удалось войти',
-  err_reg_fields: 'Заполните телефон и пароль (минимум 6 символов)', err_creating: 'Создаём...', err_reg_failed: 'Ошибка регистрации',
-  err_reg_generic: 'Не удалось зарегистрироваться',
-},
 en: {
   login_title: 'Instructor Panel', login_sub: 'Patient Simulator',
   tab_login: 'Log in', tab_register: 'Sign up',
-  lbl_username: 'Username', lbl_password: 'Password', login_btn: 'Log in →',
+  lbl_username: 'Instructor ID', lbl_password: 'Password', login_btn: 'Log in →',
   lbl_fullname: 'Your name', lbl_phone: 'Phone number', lbl_password_min: 'Password (min 6 characters)', register_btn: 'Sign up →',
   dash_brand: '👨‍🏫 Instructor Panel', logout_btn: 'Log out',
   nav_students: 'Students', nav_feedback: '💬 Feedback',
@@ -278,7 +225,7 @@ en: {
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
   details_title: 'Attempt details',
   loading: 'Loading...',
-  stat_students: 'Students', stat_cases: 'Total cases completed',
+  stat_students: 'Students', stat_cases: 'Total cases completed', must_change: 'temporary password',
   no_students: 'No students in this organization yet', load_students_failed: 'Failed to load students',
   no_name: 'No name', history_label: 'Attempt history',
   reset_pass_btn: '🔑 Reset password', reset_pass_confirm: 'Reset the password for {name}? The old password will stop working.',
@@ -288,7 +235,7 @@ en: {
   case_default: 'Case', load_attempt_failed: 'Failed to load attempt',
   no_positive: 'No points noted', no_negative: 'No mistakes noted',
   no_feedback: 'No feedback yet', load_feedback_failed: 'Failed to load feedback',
-  mark_resolved: 'Mark as resolved', resolved: '✓ Resolved', no_phone: 'No number',
+  mark_resolved: 'Mark as resolved', resolved: '✓ Resolved', no_phone: 'Anonymous',
   block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   chat_student: 'Student', chat_patient: 'Patient',
   empty_stage: 'Empty — stage not completed', nothing_ordered: 'Nothing ordered', not_specified: 'Not specified',
@@ -296,13 +243,13 @@ en: {
   detail_anamnesis: '💬 History', detail_exam: '🩺 Examination', detail_prelim: '📋 Preliminary Diagnosis',
   detail_labs: '🧪 Labs', detail_final: '✅ Diagnosis and Treatment',
   date_locale: 'en-US',
-  err_fill_fields: 'Please fill in phone and password', err_logging_in: 'Logging in...', err_login_failed: 'Login failed',
+  err_fill_fields: 'Please enter your instructor ID and password', err_logging_in: 'Logging in...', err_login_failed: 'Login failed',
   err_login_generic: 'Failed to log in',
   err_reg_fields: 'Please fill in phone and password (min 6 characters)', err_creating: 'Creating...', err_reg_failed: 'Registration failed',
   err_reg_generic: 'Failed to register',
 }
 };
-let currentAdminLang = localStorage.getItem('preferred_lang') === 'en' ? 'en' : 'ru';
+const currentAdminLang = 'en';
 let UI_T = UI_T_DATA[currentAdminLang];
 
 function escapeHtml(str) {
@@ -315,27 +262,12 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function setAdminLang(lang){
-  currentAdminLang = lang;
-  UI_T = UI_T_DATA[lang];
-  localStorage.setItem('preferred_lang', lang);
-  document.getElementById('alang-ru').classList.toggle('active', lang==='ru');
-  document.getElementById('alang-en').classList.toggle('active', lang==='en');
-  translateAdminPage();
-}
-
 function translateAdminPage(){
   document.getElementById('at-login-title').textContent = UI_T.login_title;
   document.getElementById('at-login-sub').textContent = UI_T.login_sub;
-  document.getElementById('tab-login').textContent = UI_T.tab_login;
-  document.getElementById('tab-register').textContent = UI_T.tab_register;
-  document.getElementById('at-lbl-phone1').textContent = UI_T.lbl_phone;
+  document.getElementById('at-lbl-phone1').textContent = UI_T.lbl_username;
   document.getElementById('at-lbl-password1').textContent = UI_T.lbl_password;
   document.getElementById('li-btn').textContent = UI_T.login_btn;
-  document.getElementById('at-lbl-fullname').textContent = UI_T.lbl_fullname;
-  document.getElementById('at-lbl-phone').textContent = UI_T.lbl_phone;
-  document.getElementById('at-lbl-password2').textContent = UI_T.lbl_password_min;
-  document.getElementById('re-btn').textContent = UI_T.register_btn;
   document.getElementById('at-dash-brand').textContent = UI_T.dash_brand;
   document.getElementById('at-logout1').textContent = UI_T.logout_btn;
   document.getElementById('at-logout2').textContent = UI_T.logout_btn;
@@ -353,13 +285,6 @@ function translateAdminPage(){
   document.querySelectorAll('.js-loading-text').forEach(el => el.textContent = UI_T.loading);
   document.title = UI_T.login_title + ' — ' + UI_T.login_sub;
 }
-function switchAdminTab(tab){
-  document.getElementById('tab-login').classList.toggle('active', tab==='login');
-  document.getElementById('tab-register').classList.toggle('active', tab==='register');
-  document.getElementById('form-login').style.display = tab==='login' ? 'block' : 'none';
-  document.getElementById('form-register').style.display = tab==='register' ? 'block' : 'none';
-  document.getElementById('auth-err').textContent = '';
-}
 
 function saveAdminSession(admin){
   localStorage.setItem(SESSION_KEY, JSON.stringify(admin));
@@ -370,17 +295,17 @@ function getAdminSession(){
 function clearAdminSession(){ localStorage.removeItem(SESSION_KEY); }
 
 async function adminLogin(){
-  const phone = document.getElementById('li-phone').value.trim();
+  const login = document.getElementById('li-login').value.replace(/\s+/g,'').toUpperCase();
   const password = document.getElementById('li-password').value;
   const btn = document.getElementById('li-btn');
   const err = document.getElementById('auth-err');
   err.textContent = '';
-  if(!phone || !password){ err.textContent = UI_T.err_fill_fields; return; }
+  if(!login || !password){ err.textContent = UI_T.err_fill_fields; return; }
   btn.disabled = true; btn.textContent = UI_T.err_logging_in;
   try{
     const res = await fetch(`${BACKEND_URL}/api/admin-login`, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({phone, password})
+      body: JSON.stringify({login, password})
     });
     if(!res.ok){ const d = await res.json(); throw new Error(d.detail || UI_T.err_login_failed); }
     const admin = await res.json();
@@ -390,30 +315,6 @@ async function adminLogin(){
     err.textContent = e.message || UI_T.err_login_generic;
   }
   btn.disabled = false; btn.textContent = UI_T.login_btn;
-}
-
-async function adminRegister(){
-  const full_name = document.getElementById('re-fullname').value.trim();
-  const phone = document.getElementById('re-phone').value.trim();
-  const password = document.getElementById('re-password').value;
-  const btn = document.getElementById('re-btn');
-  const err = document.getElementById('auth-err');
-  err.textContent = '';
-  if(password.length < 6 || !phone){ err.textContent = UI_T.err_reg_fields; return; }
-  btn.disabled = true; btn.textContent = UI_T.err_creating;
-  try{
-    const res = await fetch(`${BACKEND_URL}/api/admin-register`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({password, full_name, phone, org_slug:'tashkent-endo'})
-    });
-    if(!res.ok){ const d = await res.json(); throw new Error(d.detail || UI_T.err_reg_failed); }
-    const admin = await res.json();
-    saveAdminSession(admin);
-    enterDashboard(admin);
-  }catch(e){
-    err.textContent = e.message || UI_T.err_reg_generic;
-  }
-  btn.disabled = false; btn.textContent = UI_T.register_btn;
 }
 
 function adminLogout(){
@@ -452,10 +353,10 @@ async function loadFeedback(){
     listEl.innerHTML = items.map(i => `
       <div class="fb-item ${i.status !== 'resolved' ? 'new' : ''}">
         <div class="fb-item-head">
-          <span class="fb-item-phone">${escapeHtml(i.phone) || UI_T.no_phone}</span>
+          <span class="fb-item-phone">${escapeHtml(i.login) || UI_T.no_phone}</span>
           <span class="fb-item-date">${new Date(i.created_at).toLocaleString(UI_T.date_locale)}</span>
         </div>
-        ${i.page ? `<span class="fb-item-page">${i.page}</span>` : ''}
+        ${i.page ? `<span class="fb-item-page">${escapeHtml(i.page)}</span>` : ''}
         <div class="fb-item-msg">${escapeHtml(i.message)}</div>
         <button class="fb-resolve-btn ${i.status==='resolved' ? 'done' : ''}" onclick="toggleFeedbackStatus('${i.id}','${i.status==='resolved'?'new':'resolved'}')">${i.status==='resolved' ? UI_T.resolved : UI_T.mark_resolved}</button>
       </div>
@@ -479,7 +380,7 @@ async function enterDashboard(admin){
   currentAdmin = admin;
   document.getElementById('screen-login').style.display = 'none';
   document.getElementById('screen-dash').style.display = 'block';
-  document.getElementById('dash-who').textContent = admin.full_name || admin.phone;
+  document.getElementById('dash-who').textContent = admin.login || '';
   fetch(`${BACKEND_URL}/api/feedback`, {headers:{'Authorization':`Bearer ${admin.token}`}}).then(r=>r.json()).then(items=>{
     const n = items.filter(i=>i.status!=='resolved').length;
     const badge = document.getElementById('fb-badge');
@@ -503,11 +404,11 @@ async function enterDashboard(admin){
       return;
     }
     listEl.innerHTML = students.map(s => `
-      <div class="student-row" onclick="openStudent('${s.id}','${escapeHtml(s.name||UI_T.no_name).replace(/'/g,"\\\\'")}')">
-        <div class="student-avatar">${(s.name||'?').trim().charAt(0).toUpperCase() || '?'}</div>
+      <div class="student-row" onclick="openStudent('${s.id}','${escapeHtml(s.login)}')">
+        <div class="student-avatar">${escapeHtml((s.login||'?').replace(/\D/g,'').slice(-2) || '?')}</div>
         <div class="student-info">
-          <div class="student-name">${escapeHtml(s.name) || UI_T.no_name}</div>
-          <div class="student-meta">${s.workplace || s.phone || ''}</div>
+          <div class="student-name">${escapeHtml(s.login)}</div>
+          <div class="student-meta">${s.must_change_password ? UI_T.must_change : ''}</div>
         </div>
         <div class="student-count">${s.cases_completed}</div>
       </div>
@@ -607,10 +508,10 @@ function renderAttempt(a){
   const ev = a.evaluation || {};
 
   document.getElementById('at-positive').innerHTML = (ev.positive_points||[]).length
-    ? ev.positive_points.map(p=>`<div class="point-item good">✅ ${p}</div>`).join('')
+    ? ev.positive_points.map(p=>`<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
     : `<div class="point-item good">${UI_T.no_positive}</div>`;
   document.getElementById('at-negative').innerHTML = (ev.negative_points||[]).length
-    ? ev.negative_points.map(p=>`<div class="point-item bad">⚠️ ${p}</div>`).join('')
+    ? ev.negative_points.map(p=>`<div class="point-item bad">⚠️ ${escapeHtml(p)}</div>`).join('')
     : `<div class="point-item bad">${UI_T.no_negative}</div>`;
 
   const blocks = a.blocks || {};
@@ -637,8 +538,6 @@ function renderAttempt(a){
 
 // ── INIT ──────────────────────────────────────────────
 (function init(){
-  document.getElementById('alang-ru').classList.toggle('active', currentAdminLang === 'ru');
-  document.getElementById('alang-en').classList.toggle('active', currentAdminLang === 'en');
   translateAdminPage();
   const saved = getAdminSession();
   if(saved && saved.admin_id){
@@ -647,8 +546,7 @@ function renderAttempt(a){
   document.addEventListener('keydown', e => {
     if(e.key !== 'Enter') return;
     if(document.getElementById('screen-login').style.display !== 'none'){
-      const loginActive = document.getElementById('form-login').style.display !== 'none';
-      loginActive ? adminLogin() : adminRegister();
+      adminLogin();
     }
   });
 })();

@@ -1,0 +1,400 @@
+{
+ "id": "adrenal-incidentaloma-morgan",
+ "source": "SIMBA (Simulation via Instant Messaging for Bedside Application), Adrenal 2027",
+ "en": {
+  "case_title": "David Morgan — Adrenal Incidentaloma",
+  "patient": {
+   "name": "David Morgan",
+   "age": 61,
+   "gender": "male",
+   "occupation": "retired engineer"
+  },
+  "avatar": "DM",
+  "persona": "David Morgan, a 61-year-old man, a retired engineer who lives with his wife. You are at the endocrinology clinic after a left adrenal lesion was found incidentally during investigation of renal colic. Do not use medical terminology beyond the names of your conditions and medicines.",
+  "greeting": "Hello, doctor. I've been sent here because a scan for my kidney stone found something on my left adrenal gland.",
+  "history": {
+   "presenting": "A left adrenal lesion was found incidentally during investigation for renal colic. I have been having intermittent headaches which were initially suspected as migraines. I have also attended the emergency department several times due to sudden blood pressure spikes.",
+   "past_medical": "Hypertension diagnosed two years ago and high cholesterol, both stable for several years. Admitted recently with renal colic caused by a kidney stone. Appendicectomy in my twenties; no other major surgery.",
+   "medications": "Ramipril for blood pressure and atorvastatin for cholesterol. My medications have remained unchanged for years. I do not take steroid treatment, testosterone supplements, or herbal remedies.",
+   "allergies": "No known drug allergies.",
+   "family": "My father had hypertension and my mother had type 2 diabetes. To my knowledge there is no history of cancer or adrenal problems in my family.",
+   "social": "Retired engineer, lives with his wife. Physically active and independent. Does not smoke, drinks alcohol socially. Has not noticed any recent changes in health, appetite, or weight.",
+   "additional": "No neurological problems apart from the headaches; no palpitations, pallor, tremor or chest pain."
+  },
+  "exam": {
+   "vitals": {
+    "rows": [
+     {
+      "k": "BP",
+      "v": "142/84 mmHg",
+      "s": "wa"
+     },
+     {
+      "k": "HR",
+      "v": "74 bpm",
+      "s": "ok"
+     },
+     {
+      "k": "RR",
+      "v": "14 breaths/min",
+      "s": "ok"
+     },
+     {
+      "k": "Temperature",
+      "v": "36.6 °C",
+      "s": "ok"
+     },
+     {
+      "k": "SpO2",
+      "v": "99% on air",
+      "s": "ok"
+     },
+     {
+      "k": "BMI",
+      "v": "29 kg/m²",
+      "s": "wa"
+     }
+    ]
+   },
+   "general": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Comfortable at rest. No weight loss, cachexia, moon face, facial plethora, hyperpigmentation or peripheral oedema."
+     }
+    ]
+   },
+   "anthropometry": {
+    "rows": [
+     {
+      "k": "BMI",
+      "v": "29 kg/m²",
+      "s": "wa"
+     }
+    ]
+   },
+   "lymph_nodes": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No lymphadenopathy."
+     }
+    ]
+   },
+   "cardio": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal. No tachycardia."
+     }
+    ]
+   },
+   "resp_auscultation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "abdomen": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "neuro": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No focal neurological deficit, tremor, muscle weakness, paraesthesia or muscle cramps."
+     }
+    ]
+   },
+   "endocrine_status": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No moon face, facial plethora, proximal myopathy, striae, tremor, diaphoresis, hyperpigmentation or easy bruising."
+     }
+    ]
+   },
+   "thyroid_palpation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No thyroid enlargement."
+     }
+    ]
+   },
+   "extremities": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No peripheral oedema or easy bruising."
+     }
+    ]
+   }
+  },
+  "labs": {
+   "electrolytes": {
+    "name": "Electrolytes",
+    "rows": [
+     {
+      "k": "Sodium",
+      "v": "140 mmol/L",
+      "r": "135–145",
+      "s": "ok"
+     },
+     {
+      "k": "Potassium",
+      "v": "4.3 mmol/L",
+      "r": "3.5–5.0",
+      "s": "ok"
+     }
+    ]
+   },
+   "kidney": {
+    "name": "Renal function",
+    "rows": [
+     {
+      "k": "Urea",
+      "v": "5.1 mmol/L",
+      "r": "2.5–7.8",
+      "s": "ok"
+     },
+     {
+      "k": "Creatinine",
+      "v": "79 µmol/L",
+      "r": "60–110",
+      "s": "ok"
+     },
+     {
+      "k": "eGFR",
+      "v": ">90 mL/min",
+      "r": ">60",
+      "s": "ok"
+     }
+    ]
+   },
+   "calcium": {
+    "name": "Calcium",
+    "rows": [
+     {
+      "k": "Calcium",
+      "v": "2.34 mmol/L",
+      "r": "2.10–2.60",
+      "s": "ok"
+     }
+    ]
+   },
+   "hba1c": {
+    "name": "HbA1c",
+    "rows": [
+     {
+      "k": "HbA1c",
+      "v": "42 mmol/mol",
+      "r": "<48",
+      "s": "ok"
+     }
+    ]
+   },
+   "lipids": {
+    "name": "Lipids",
+    "rows": [
+     {
+      "k": "Total cholesterol",
+      "v": "5.6 mmol/L",
+      "r": "<5.0",
+      "s": "wa"
+     }
+    ]
+   },
+   "cbc": {
+    "name": "Full blood count",
+    "rows": [
+     {
+      "k": "Haemoglobin",
+      "v": "145 g/L",
+      "r": "130–180",
+      "s": "ok"
+     },
+     {
+      "k": "White cell count",
+      "v": "6.3 ×10⁹/L",
+      "r": "4–11",
+      "s": "ok"
+     },
+     {
+      "k": "Platelets",
+      "v": "245 ×10⁹/L",
+      "r": "150–400",
+      "s": "ok"
+     }
+    ]
+   },
+   "cortisol_morning": {
+    "name": "09:00 cortisol",
+    "rows": [
+     {
+      "k": "Cortisol",
+      "v": "385 nmol/L",
+      "r": "185–624",
+      "s": "ok"
+     }
+    ]
+   },
+   "acth": {
+    "name": "Plasma ACTH",
+    "rows": [
+     {
+      "k": "ACTH",
+      "v": "28 pg/mL",
+      "r": "10–60",
+      "s": "ok"
+     }
+    ]
+   },
+   "metanephrines": {
+    "name": "Plasma metanephrines",
+    "rows": [
+     {
+      "k": "Plasma normetadrenaline",
+      "v": "520 pmol/L",
+      "r": "<730",
+      "s": "ok"
+     },
+     {
+      "k": "Plasma metadrenaline",
+      "v": "430 pmol/L",
+      "r": "<450",
+      "s": "ok"
+     },
+     {
+      "k": "Plasma 3-methoxytyramine",
+      "v": "100 pmol/L",
+      "r": "<180",
+      "s": "ok"
+     }
+    ]
+   },
+   "dheas": {
+    "name": "DHEA-S",
+    "rows": [
+     {
+      "k": "DHEAS",
+      "v": "4.5 µmol/L",
+      "r": "0.3–7.9",
+      "s": "ok"
+     }
+    ]
+   },
+   "dexamethasone_test": {
+    "name": "Overnight dexamethasone suppression test",
+    "rows": [
+     {
+      "k": "Cortisol after 1 mg dexamethasone",
+      "v": "32 nmol/L",
+      "r": "<50",
+      "s": "ok"
+     }
+    ]
+   },
+   "adrenal_ct": {
+    "name": "CT adrenal protocol",
+    "rows": [
+     {
+      "k": "Lesion",
+      "v": "2.4 cm left adrenal lesion",
+      "s": "wa"
+     },
+     {
+      "k": "Appearance",
+      "v": "Homogeneous; smooth, well-defined margins",
+      "s": "ok"
+     },
+     {
+      "k": "Non-contrast attenuation",
+      "v": "6 HU",
+      "r": "<10 HU",
+      "s": "ok"
+     },
+     {
+      "k": "Contrast washout",
+      "v": "Rapid (>60%)",
+      "r": ">60%",
+      "s": "ok"
+     },
+     {
+      "k": "Calcification",
+      "v": "None",
+      "s": "ok"
+     },
+     {
+      "k": "Local invasion / lymphadenopathy",
+      "v": "None / none",
+      "s": "ok"
+     }
+    ],
+    "images": [
+     {
+      "src": "images/cases/adrenal-incidentaloma-morgan/ct-adrenal.png",
+      "caption": "CT adrenal protocol"
+     }
+    ]
+   },
+   "adrenal_mri": {
+    "name": "MRI adrenal",
+    "rows": [
+     {
+      "k": "Lesion",
+      "v": "Left adrenal lesion measuring 2.4 cm",
+      "s": "wa"
+     },
+     {
+      "k": "Chemical shift imaging",
+      "v": "Signal drop-out on out-of-phase imaging; lipid-rich appearance",
+      "s": "ok"
+     },
+     {
+      "k": "Necrosis / haemorrhage",
+      "v": "None / none",
+      "s": "ok"
+     },
+     {
+      "k": "Suspicious malignant features",
+      "v": "None",
+      "s": "ok"
+     }
+    ],
+    "images": [
+     {
+      "src": "images/cases/adrenal-incidentaloma-morgan/mri-adrenal.png",
+      "caption": "MRI adrenal"
+     }
+    ]
+   }
+  },
+  "stages": {
+   "labs": {
+    "question": "Please interpret your findings (blood tests and imaging): what do they show and what do they exclude?"
+   }
+  },
+  "correct_diagnosis": "Non-secreting (non-functioning) left adrenal incidentaloma: benign lipid-rich adrenal adenoma, 2.4 cm.",
+  "key_points": [
+   "Incidentally detected adrenal lesion (CT for renal colic) needs a complete hormonal work-up",
+   "Biochemistry shows no hormone excess: normal plasma metanephrines and normetanephrines make phaeochromocytoma unlikely",
+   "Normal overnight dexamethasone suppression (32 nmol/L) excludes autonomous cortisol secretion; normal cortisol and ACTH indicate preserved hypothalamic-pituitary-adrenal function",
+   "Normal sodium and potassium do not exclude adrenal insufficiency and primary hyperaldosteronism; a normal aldosterone-renin ratio is not suggestive of primary hyperaldosteronism",
+   "CT: 2.4 cm, homogeneous, smooth margins, 6 HU unenhanced (<10 HU), rapid washout >60%, no calcification, invasion or lymphadenopathy",
+   "MRI: signal drop-out on chemical shift imaging, lipid-rich, no necrosis, haemorrhage or malignant features — benign lipid-rich non-secreting adenoma",
+   "Clinical management: explain the findings and reassure; complete endocrine assessment; review imaging at the endocrine MDT if required",
+   "Follow-up: discharge back to primary care; consider re-referral if new symptoms or signs of adrenal hormone excess develop",
+   "Patient education: imaging is consistent with a benign lesion; discuss symptoms of hormone excess that should prompt reassessment, while reassuring that future hormone excess is very unlikely",
+   "Lifestyle support: weight control, cardiovascular risk reduction, exercise advice, alcohol moderation",
+   "Psychological support: address anxiety about an incidental tumour and reassure about the low risk of malignancy; occupational: no work restrictions, encourage attendance at follow-up"
+  ]
+ }
+}

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://med-simulator-sc6s.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Симулятор пациента</title>
+<title>Patient Simulator</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -269,6 +269,14 @@
     .result-image img { max-height: 200px; }
   }
   .instr-case { margin-top: 6px; font-size: 13px; color: var(--text2); }
+  .timing-hint { font-size: 12.5px; color: var(--text2); margin-bottom: 6px; line-height: 1.5; }
+  .timing-main { flex: 1; min-width: 0; }
+  .timing-row-slider .timing-min { min-width: 52px; text-align: right; font-size: 15px; }
+  .time-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; margin: 12px 0 4px; outline: none; cursor: pointer; }
+  .time-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .time-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
+  .non-english { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(220,38,38,.12) !important; }
+  .lang-warning { display: none; color: var(--red); font-size: 12px; margin-top: 4px; padding: 0 12px; }
 </style>
 </head>
 <body>
@@ -276,12 +284,6 @@
 <!-- ═══════════════ SCREEN 1: INSTRUCTION ═══════════════ -->
 <div class="screen active" id="screen-instruction">
   <div class="instr-card">
-    <div style="display:flex; justify-content:flex-end; margin-bottom:-8px;">
-      <div class="lang-switch-instr">
-        <button class="lang-mini-btn" id="ilang-ru" onclick="switchExamLang('ru')">RU</button>
-        <button class="lang-mini-btn" id="ilang-en" onclick="switchExamLang('en')">EN</button>
-      </div>
-    </div>
     <div class="instr-logo">🏥</div>
     <div class="instr-title" id="instr-title-text"></div>
     <div class="instr-sub" id="instr-student-name"></div>
@@ -294,6 +296,7 @@
 
     <div class="instr-section">
       <h3 id="instr-timing-h"></h3>
+      <div class="timing-hint" id="instr-timing-hint"></div>
       <div id="instr-timing-rows"></div>
       <div class="timing-total"><span id="instr-total-label"></span><span id="instr-total-value"></span></div>
     </div>
@@ -365,12 +368,12 @@
 <div class="catalog-modal-overlay" id="catalog-modal">
   <div class="catalog-modal">
     <div class="catalog-modal-head">
-      <h3 id="modal-title">Назначить</h3>
+      <h3 id="modal-title">Order</h3>
       <button class="catalog-modal-close" onclick="closeCatalogModal()">✕</button>
     </div>
     <div class="catalog-modal-body" id="modal-body"></div>
     <div class="catalog-modal-footer">
-      <button class="primary-btn green-btn" style="width:100%;" onclick="confirmCatalogModal()">Назначить выбранное</button>
+      <button class="primary-btn green-btn" style="width:100%;" onclick="confirmCatalogModal()" id="modal-confirm-btn">Order selected</button>
     </div>
   </div>
 </div>
@@ -391,17 +394,14 @@
 </div>
 
 <script>
-const BACKEND_URL = 'https://med-simulator-sc6s.onrender.com';
+const BACKEND_URL = ''; // same service serves the pages and the API
 
-// Language: read from index.html's choice; UZ has no exam content yet, falls back to RU
-let currentLang = (() => {
-  const saved = localStorage.getItem('preferred_lang');
-  return saved === 'en' ? 'en' : 'ru';
-})();
+// English-only version
+const currentLang = 'en';
 
 // ── CASE (loaded from cases/<id>.json) ────────────────
 // Список кейсов — cases/index.json, данные кейса — cases/<id>.json (ru/en).
-const DEFAULT_CASE_ID = 'dka-omonov';
+const DEFAULT_CASE_ID = '';
 const CASE_ID = (() => {
   const id = new URLSearchParams(window.location.search).get('case') || DEFAULT_CASE_ID;
   return /^[a-z0-9-]+$/.test(id) ? id : DEFAULT_CASE_ID;
@@ -415,14 +415,11 @@ async function loadCase() {
   const res = await fetch(`cases/${CASE_ID}.json`, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`case ${CASE_ID}: HTTP ${res.status}`);
   const data = await res.json();
-  CASE = data[currentLang] || data.ru;
+  CASE = data.en;
   CASE_PHOTO = data.photo || null;
   CASE_CONTEXT = buildCaseContext();
   SYSTEM_PROMPT = buildSystemPrompt();
-  BLOCKS.forEach(b => {
-    const d = CASE.stages?.[b.id]?.duration;
-    if (d) { b.duration = d; blockTimers[b.id] = d; }
-  });
+  initStageMinutes();
 }
 
 // Материалы и задания этапа из кейса (cases/<id>.json → stages[blockId]):
@@ -462,12 +459,118 @@ function buildCaseContext() {
   const shown = Object.entries(CASE.stages || {}).filter(([, st]) => st.materials)
     .map(([id, st]) => `${id}: ${st.materials.title}`).join('; ');
   return `Patient: ${[p.name, p.age, p.gender, p.occupation].filter(Boolean).join(', ')}.
-Available history (the patient knows ONLY this; anything else he answers "I don't know"):
+Available history (the patient knows ONLY this; anything else they answer "I don't know"):
 ${caseDataLines(h, ['Complaint','Medical history','Medications','Allergies','Family history','Social history','Additional details'])}
 Exam items with recorded findings (for reference, not a required list): ${Object.keys(CASE.exam || {}).join(', ') || '-'}
 Investigations with recorded results (for reference, not a required list): ${labsNotShown().join(', ') || '-'}${shown ? `\nMaterials shown to the student automatically (not ordered by them): ${shown}` : ''}
 Correct diagnosis: ${CASE.correct_diagnosis}
-Key points: ${CASE.key_points.join(' | ')}`;
+Key points: ${CASE.key_points.join(' | ')}
+This is an English-only exam: answers written in another language are not accepted and count as not given.`;
+}
+
+// ── ENGLISH-ONLY ANSWERS ──────────────────────────────
+// Letters must be Latin; digits, symbols and Greek letters used in medicine
+// (µ, α, β, °, ≥, ×) are fine. Cyrillic and other scripts are rejected.
+function nonEnglishLetters(text) {
+  return (String(text || '').match(/\p{L}/gu) || [])
+    .filter(ch => !/[\p{Script=Latin}\p{Script=Greek}\p{Script=Common}]/u.test(ch));
+}
+function isEnglishText(text) { return nonEnglishLetters(text).length === 0; }
+function markLanguage(el) {
+  if (!el) return true;
+  const ok = isEnglishText(el.value);
+  el.classList.toggle('non-english', !ok);
+  // Chat input sits in a row with the send button: put the warning above that row.
+  const anchor = el.classList.contains('chat-input') ? el.parentElement : el;
+  let warn = anchor.parentElement.querySelector(':scope > .lang-warning');
+  if (!ok && !warn) {
+    warn = document.createElement('div');
+    warn.className = 'lang-warning';
+    warn.textContent = L.english_only;
+    anchor.insertAdjacentElement(anchor === el ? 'afterend' : 'beforebegin', warn);
+  }
+  if (warn) warn.style.display = ok ? 'none' : 'block';
+  return ok;
+}
+// Returns false (and highlights the fields) if any of them is not in English.
+function requireEnglish(ids) {
+  let ok = true;
+  ids.forEach(id => { if (!markLanguage(document.getElementById(id))) ok = false; });
+  if (!ok) document.querySelector('.non-english')?.focus();
+  return ok;
+}
+document.addEventListener('input', e => {
+  if (e.target.matches('.col-textarea, .chat-input')) markLanguage(e.target);
+});
+
+// ── STAGE TIME ALLOCATION (student, before start) ─────
+const TOTAL_MINUTES = 25;
+const MIN_STAGE_MINUTES = 1;
+const DEFAULT_STAGE_MINUTES = { anamnesis: 5, exam: 3, preliminary_diagnosis: 3, labs: 6, final: 8 };
+let stageMinutes = { ...DEFAULT_STAGE_MINUTES };
+
+function allocatedMinutes() { return BLOCKS.reduce((sum, b) => sum + stageMinutes[b.id], 0); }
+
+function initStageMinutes() {
+  // A case may suggest a split (stages[id].duration, in seconds); use it if it fits.
+  const suggested = {};
+  BLOCKS.forEach(b => {
+    const d = CASE?.stages?.[b.id]?.duration;
+    suggested[b.id] = d ? Math.max(MIN_STAGE_MINUTES, Math.round(d / 60)) : DEFAULT_STAGE_MINUTES[b.id];
+  });
+  const total = Object.values(suggested).reduce((a, b) => a + b, 0);
+  stageMinutes = total <= TOTAL_MINUTES ? suggested : { ...DEFAULT_STAGE_MINUTES };
+  renderTimeSliders();
+}
+
+function setStageMinutes(blockId, value) {
+  const others = allocatedMinutes() - stageMinutes[blockId];
+  const max = TOTAL_MINUTES - others;
+  stageMinutes[blockId] = Math.max(MIN_STAGE_MINUTES, Math.min(Number(value) || MIN_STAGE_MINUTES, max));
+  updateTimeSliders();
+}
+
+function renderTimeSliders() {
+  const names = {
+    anamnesis: [L.timing_anamnesis_name, L.timing_anamnesis_desc],
+    exam: [L.timing_exam_name, L.timing_exam_desc],
+    preliminary_diagnosis: [L.timing_prelim_name, L.timing_prelim_desc],
+    labs: [L.timing_labs_name, L.timing_labs_desc],
+    final: [L.timing_final_name, L.timing_final_desc],
+  };
+  document.getElementById('instr-timing-rows').innerHTML = BLOCKS.map(b => `
+    <div class="timing-row timing-row-slider">
+      <div class="timing-icon">${b.icon}</div>
+      <div class="timing-main">
+        <div class="timing-name">${names[b.id][0]}</div>
+        <div class="timing-desc">${names[b.id][1]}</div>
+        <input type="range" class="time-slider" id="slider-${b.id}" min="${MIN_STAGE_MINUTES}" max="${TOTAL_MINUTES - (BLOCKS.length - 1) * MIN_STAGE_MINUTES}" step="1"
+          value="${stageMinutes[b.id]}" aria-label="${names[b.id][0]}, minutes" oninput="setStageMinutes('${b.id}', this.value)">
+      </div>
+      <div class="timing-min" id="slidermin-${b.id}"></div>
+    </div>`).join('');
+  updateTimeSliders();
+}
+
+function updateTimeSliders() {
+  const used = allocatedMinutes();
+  BLOCKS.forEach(b => {
+    const el = document.getElementById(`slider-${b.id}`);
+    if (!el) return;
+    el.value = stageMinutes[b.id];
+    const pct = (stageMinutes[b.id] - el.min) / (el.max - el.min) * 100;
+    // Grey part of the track that this stage cannot take because others hold it
+    const cap = (TOTAL_MINUTES - (used - stageMinutes[b.id]) - el.min) / (el.max - el.min) * 100;
+    el.style.background = `linear-gradient(to right, var(--accent) ${pct}%, #c9d3dc ${pct}%, #c9d3dc ${cap}%, #eef1f4 ${cap}%)`;
+    document.getElementById(`slidermin-${b.id}`).textContent = `${stageMinutes[b.id]} ${L.min_short}`;
+  });
+  const free = TOTAL_MINUTES - used;
+  document.getElementById('instr-total-value').textContent =
+    `${used} / ${TOTAL_MINUTES} ${L.min_short}` + (free > 0 ? ` · ${free} ${L.min_short} ${L.unallocated}` : '');
+}
+
+function applyStageMinutes() {
+  BLOCKS.forEach(b => { b.duration = stageMinutes[b.id] * 60; blockTimers[b.id] = b.duration; });
 }
 
 // Строки анамнеза для промпта; пустые поля пропускаются — на такие вопросы
@@ -479,7 +582,7 @@ function caseDataLines(h, labels) {
 
 function buildSystemPrompt() {
   const h = CASE.history;
-  if (currentLang === 'en') return `You are ${CASE.persona}
+  return `You are ${CASE.persona}
 
 ABSOLUTE RULES (violation is unacceptable):
 1. Respond EXCLUSIVELY based on the case data below. NEVER invent or add anything of your own.
@@ -494,63 +597,11 @@ ABSOLUTE RULES (violation is unacceptable):
 
 CASE DATA (use only this):
 ${caseDataLines(h, ['Complaint','Medical history','Medications','Allergies','Family history','Social history','Additional details'])}`;
-  return `Ты — ${CASE.persona}
-
-АБСОЛЮТНЫЕ ПРАВИЛА (нарушение недопустимо):
-1. Отвечай ИСКЛЮЧИТЕЛЬНО на основе данных кейса ниже. НИКОГДА ничего не выдумывай и не добавляй от себя.
-2. КРИТИЧЕСКИ ВАЖНО: если спрашивают о чём-то, чего НЕТ в данных кейса — ты НЕ ЗНАЕШЬ ответа. Говори "не знаю", "не помню", "не обращал внимания", "не могу сказать". НЕ придумывай подробности: ни про еду, ни про быт, ни про поездки, ни про привычки, ни про что-либо ещё. Любая выдуманная деталь может ввести врача в заблуждение и навредить обучению.
-3. Отвечай коротко — 1-3 предложения. Живым разговорным языком.
-4. На вопрос о диагнозе или лечении — "Я не знаю, вы же доктор, вам виднее".
-5. НЕ комментируй анализы, результаты, назначения.
-6. Раскрывай информацию ТОЛЬКО если врач прямо спросил.
-7. Не повторяй одинаковые фразы в каждом ответе.
-8. Лучше честно сказать "не знаю", чем придумать правдоподобный ответ. Это строгое требование.
-9. ВАЖНО: отвечай только на русском языке.
-
-ДАННЫЕ КЕЙСА (используй только это):
-${caseDataLines(h, ['Жалобы','Анамнез заболеваний','Препараты','Аллергии','Семейный анамнез','Социальный анамнез','Дополнительно'])}`;
 }
 
 // Общий каталог осмотра (не зависит от кейса). key связывает пункт с
 // данными кейса: cases/<id>.json → exam[key]. Нет данных — «без особенностей».
 const EXAM_GROUPS_DATA = {
-ru: [
-  { title: '📊 Общий осмотр', items: [
-    { key: 'vitals', label: 'Витальные показатели (АД, ЧСС, ЧД, SpO2, t°)' },
-    { key: 'general', label: 'Внешний вид, кожа, слизистые' },
-    { key: 'anthropometry', label: 'Антропометрия (рост, вес, ИМТ)' },
-    { key: 'lymph_nodes', label: 'Лимфатические узлы' },
-  ]},
-  { title: '❤️ Сердечно-сосудистая система', items: [
-    { key: 'cardio', label: 'Аускультация сердца' },
-    { key: 'peripheral_pulse', label: 'Пульс на периферических артериях' },
-    { key: 'jvp', label: 'ЦВД / набухание вен шеи' },
-  ]},
-  { title: '🫁 Дыхательная система', items: [
-    { key: 'resp_auscultation', label: 'Аускультация лёгких' },
-    { key: 'chest_percussion', label: 'Перкуссия грудной клетки' },
-  ]},
-  { title: '🩻 Живот', items: [
-    { key: 'abdomen', label: 'Пальпация и перкуссия живота' },
-    { key: 'peritoneal', label: 'Симптомы раздражения брюшины' },
-    { key: 'liver_spleen', label: 'Пальпация печени и селезёнки' },
-  ]},
-  { title: '🧠 Неврологический статус', items: [
-    { key: 'neuro', label: 'Сознание, ориентация, рефлексы' },
-    { key: 'meningeal', label: 'Менингеальные знаки' },
-    { key: 'gcs', label: 'Шкала Глазго' },
-  ]},
-  { title: '🦵 Конечности', items: [
-    { key: 'extremities', label: 'Осмотр конечностей, отёки, пульсация' },
-    { key: 'feet', label: 'Осмотр стоп и чувствительность' },
-    { key: 'injection_sites', label: 'Осмотр мест инъекций (липогипертрофия)' },
-  ]},
-  { title: '🦋 Эндокринный статус, голова и шея', items: [
-    { key: 'endocrine_status', label: 'Эндокринный статус (распределение жира, стрии, мышечная сила, тремор)' },
-    { key: 'thyroid_palpation', label: 'Пальпация щитовидной железы' },
-    { key: 'throat', label: 'Осмотр зева и миндалин' },
-  ]}
-],
 en: [
   { title: '📊 General Examination', items: [
     { key: 'vitals', label: 'Vital signs (BP, HR, RR, SpO2, t°)' },
@@ -585,6 +636,7 @@ en: [
   { title: '🦋 Endocrine Status, Head and Neck', items: [
     { key: 'endocrine_status', label: 'Endocrine status (fat distribution, striae, muscle strength, tremor)' },
     { key: 'thyroid_palpation', label: 'Thyroid gland palpation' },
+    { key: 'fundoscopy', label: 'Fundoscopy' },
     { key: 'throat', label: 'Throat and tonsil exam' },
   ]}
 ]
@@ -594,76 +646,6 @@ const EXAM_GROUPS = EXAM_GROUPS_DATA[currentLang];
 // Общий каталог анализов и исследований (не зависит от кейса — не подсказка).
 // key → cases/<id>.json → labs[key]. Нет данных — «без патологии».
 const LAB_GROUPS_DATA = {
-ru: [
-  { title: '🩸 Общий анализ крови', items: [
-    { key: 'cbc', label: 'ОАК (общий анализ крови)' },
-    { key: 'wbc_diff', label: 'Лейкоцитарная формула' },
-    { key: 'esr', label: 'СОЭ' },
-    { key: 'coagulation', label: 'Коагулограмма' },
-  ]},
-  { title: '🍬 Углеводный обмен', items: [
-    { key: 'glucose', label: 'Глюкоза крови' },
-    { key: 'hba1c', label: 'HbA1c' },
-    { key: 'insulin', label: 'Инсулин' },
-    { key: 'c_peptide', label: 'С-пептид' },
-    { key: 'ogtt', label: 'Глюкозотолерантный тест' },
-    { key: 'cgm', label: 'Отчёт CGM / флеш-мониторинга глюкозы' },
-    { key: 'diabetes_questionnaire', label: 'Опросник пациента с СД 1 типа' },
-  ]},
-  { title: '🧬 Биохимия крови', items: [
-    { key: 'electrolytes', label: 'Электролиты (K⁺, Na⁺, Cl⁻)' },
-    { key: 'kidney', label: 'Функция почек (мочевина, креатинин, СКФ)' },
-    { key: 'liver', label: 'Функция печени (АЛТ, АСТ, билирубин)' },
-    { key: 'magnesium', label: 'Магний крови' },
-    { key: 'calcium', label: 'Кальций общий и ионизированный' },
-    { key: 'phosphate', label: 'Фосфор' },
-    { key: 'protein', label: 'Общий белок, альбумин' },
-  ]},
-  { title: '⚗️ Кислотно-щелочное состояние', items: [
-    { key: 'abg', label: 'Газы артериальной крови' },
-    { key: 'lactate', label: 'Лактат' },
-    { key: 'osmolality', label: 'Осмолярность крови' },
-  ]},
-  { title: '🧫 Анализ мочи', items: [
-    { key: 'urinalysis', label: 'Общий анализ мочи (ОАМ)' },
-    { key: 'microalbumin', label: 'Микроальбуминурия' },
-    { key: 'urine_culture', label: 'Посев мочи' },
-  ]},
-  { title: '🧪 Липидный профиль и воспаление', items: [
-    { key: 'lipids', label: 'Липидограмма (ОХС, ЛПНП, ЛПВП, ТГ)' },
-    { key: 'crp', label: 'СРБ' },
-    { key: 'procalcitonin', label: 'Прокальцитонин' },
-  ]},
-  { title: '🦋 Эндокринные гормоны', items: [
-    { key: 'thyroid', label: 'ТТГ, Т3, Т4' },
-    { key: 'cortisol_morning', label: 'Кортизол утренний' },
-    { key: 'acth', label: 'АКТГ' },
-    { key: 'dexamethasone_test', label: 'Ночной подавляющий тест с 1 мг дексаметазона' },
-    { key: 'urine_cortisol', label: 'Суточный свободный кортизол мочи' },
-    { key: 'metanephrines', label: 'Метанефрины плазмы' },
-    { key: 'aldosterone_renin', label: 'Альдостерон, ренин, альдостерон-рениновое соотношение' },
-    { key: 'gad_ica', label: 'Антитела к GAD, ICA' },
-  ]},
-  { title: '❤️ Кардиомаркеры', items: [
-    { key: 'troponin', label: 'Тропонин' },
-    { key: 'ntprobnp', label: 'NT-proBNP' },
-    { key: 'ddimer', label: 'Д-димер' },
-  ]},
-  { title: '📈 Инструментальные', items: [
-    { key: 'ecg', label: 'ЭКГ' },
-    { key: 'cxr', label: 'Рентген грудной клетки' },
-    { key: 'abdo_us', label: 'УЗИ органов брюшной полости' },
-    { key: 'thyroid_us', label: 'УЗИ щитовидной железы' },
-    { key: 'echo', label: 'ЭхоКГ' },
-    { key: 'brain_ct', label: 'КТ головного мозга' },
-    { key: 'abdo_ct', label: 'КТ брюшной полости' },
-    { key: 'adrenal_ct', label: 'КТ надпочечников (адреналовый протокол)' },
-    { key: 'adrenal_mri', label: 'МРТ надпочечников' },
-    { key: 'pituitary_mri', label: 'МРТ гипофиза' },
-    { key: 'abpi', label: 'Лодыжечно-плечевой индекс (ЛПИ)' },
-    { key: 'retinal_screening', label: 'Скрининг ретинопатии (глазное дно)' },
-  ]}
-],
 en: [
   { title: '🩸 Complete Blood Count', items: [
     { key: 'cbc', label: 'CBC (complete blood count)' },
@@ -712,6 +694,9 @@ en: [
     { key: 'urine_cortisol', label: '24-hour urinary free cortisol' },
     { key: 'metanephrines', label: 'Plasma metanephrines' },
     { key: 'aldosterone_renin', label: 'Aldosterone, renin, aldosterone-renin ratio' },
+    { key: 'saline_suppression', label: 'Saline infusion (suppression) test' },
+    { key: 'dheas', label: 'DHEA-S' },
+    { key: 'androgens', label: 'Testosterone, androstenedione' },
     { key: 'gad_ica', label: 'GAD, ICA antibodies' },
   ]},
   { title: '❤️ Cardiac Markers', items: [
@@ -729,6 +714,9 @@ en: [
     { key: 'abdo_ct', label: 'Abdominal CT' },
     { key: 'adrenal_ct', label: 'CT adrenal protocol' },
     { key: 'adrenal_mri', label: 'MRI adrenal' },
+    { key: 'mibg', label: 'MIBG scintigraphy' },
+    { key: 'avs', label: 'Adrenal vein sampling' },
+    { key: 'staging_ct', label: 'Staging CT (chest, abdomen, pelvis)' },
     { key: 'pituitary_mri', label: 'MRI pituitary' },
     { key: 'abpi', label: 'Ankle-brachial pressure index (ABPI)' },
     { key: 'retinal_screening', label: 'Retinal screening (fundus)' },
@@ -739,13 +727,6 @@ const LAB_GROUPS = LAB_GROUPS_DATA[currentLang];
 
 // ── BLOCK CONFIG ──────────────────────────────────────
 const BLOCKS_DATA = {
-ru: [
-  { id: 'anamnesis', title: 'Анамнез', icon: '💬', duration: 300 },
-  { id: 'exam', title: 'Осмотр', icon: '🩺', duration: 300 },
-  { id: 'preliminary_diagnosis', title: 'Предв. диагноз', icon: '📋', duration: 300 },
-  { id: 'labs', title: 'Анализы', icon: '🧪', duration: 300 },
-  { id: 'final', title: 'Итог', icon: '✅', duration: 600 }
-],
 en: [
   { id: 'anamnesis', title: 'History', icon: '💬', duration: 300 },
   { id: 'exam', title: 'Examination', icon: '🩺', duration: 300 },
@@ -757,63 +738,6 @@ en: [
 const BLOCKS = BLOCKS_DATA[currentLang];
 
 const UI = {
-ru: {
-  student_default: 'Студент',
-  welcome_prefix: 'Добро пожаловать,',
-  chat_you: 'Вы', chat_patient: 'Пациент',
-  rv_empty: 'Пусто', rv_none_ordered: 'Ничего не назначено', rv_not_specified: 'Не указан',
-  rv_diagnosis_label: 'Диагноз:', rv_treatment_label: 'Лечение:',
-  modal_view_suffix: '(просмотр)',
-  locked_will_open: 'Откроется после',
-  chat_anamnesis_placeholder: 'Спросите о жалобах, истории...',
-  task_placeholder: 'Ваш ответ...',
-  next_btn: 'Далее →',
-  error_no_response: 'Простите, не расслышал...',
-  error_connection: 'Ошибка связи. Попробуйте ещё раз.',
-  label_exam: 'осмотр', label_labs: 'анализы',
-  nothing_assigned: 'Пока ничего не назначено',
-  assign_exam_title: '🩺 Назначить осмотр', assign_labs_title: '🧪 Назначить анализы',
-  assign_exam_btn: '+ Назначить осмотр', assign_labs_btn: '+ Назначить анализы',
-  result_label: 'Результат', no_pathology: 'Без патологии', no_findings: 'Без особенностей', finding_label: 'Данные',
-  prelim_label: 'Ваш предварительный диагноз',
-  prelim_placeholder: 'На основе анамнеза и осмотра — какая у вас рабочая гипотеза?',
-  final_diagnosis_label: 'Финальный диагноз',
-  final_diagnosis_placeholder: 'Полная формулировка диагноза',
-  final_treatment_label: 'План лечения',
-  final_treatment_placeholder: 'Развёрнутый план: дообследование, лечение, наблюдение, немедикаментозные меры и т.д.',
-  submit_final_btn: 'Завершить и получить оценку →', evaluating: 'Оцениваем...',
-  eval_failed: 'Не удалось получить оценку. Проверьте соединение.',
-  block_labels: { anamnesis: 'Анамнез', exam: 'Осмотр', preliminary_diagnosis: 'Предв. диагноз', labs: 'Анализы', final: 'Итог' },
-  no_positive: 'Нет отмеченных положительных пунктов', no_negative: 'Нет отмеченных ошибок',
-  page_instruction: 'Инструкция', page_results: 'Результаты', page_case_prefix: 'Кейс —',
-  fb_sending: 'Отправка...', fb_failed: 'Не удалось отправить. Попробуйте ещё раз.', fb_send_btn: 'Отправить',
-  // Static screen text
-  instr_title: 'Симулятор пациента',
-  instr_purpose_h: 'Зачем эта платформа',
-  instr_purpose: 'Тренажёр клинического мышления. Вы проводите приём виртуального пациента как в реальной практике: собираете анамнез, проводите осмотр, формулируете гипотезу, назначаете обследования и в конце ставите диагноз с планом лечения. После завершения — подробный разбор с указанием сильных и слабых сторон.',
-  instr_timing_h: 'Тайминги по этапам',
-  timing_anamnesis_name: 'Сбор анамнеза', timing_anamnesis_desc: 'Свободный диалог с пациентом о жалобах и истории',
-  timing_exam_name: 'Физикальный осмотр', timing_exam_desc: 'Выберите нужные группы обследования из списка',
-  timing_prelim_name: 'Предварительный диагноз', timing_prelim_desc: 'Ваша рабочая гипотеза до результатов анализов',
-  timing_labs_name: 'Анализы и исследования', timing_labs_desc: 'Выберите нужные группы обследований',
-  timing_final_name: 'Диагноз и план лечения', timing_final_desc: 'Финальный диагноз и развёрнутый план',
-  timing_total_label: 'Всего на кейс', timing_total_value: '30 минут',
-  min5: '5 мин', min10: '10 мин',
-  instr_rules_h: 'Правила',
-  rule1: 'Когда время этапа истекает, он закрывается автоматически и открывается следующий. Вернуться назад нельзя.',
-  rule2: 'Вы можете завершить этап раньше срока кнопкой «Далее» — оставшееся время не переносится на следующий этап.',
-  rule3: 'Все 5 этапов видны на экране сразу, но работать можно только с активным (подсвечен рамкой).',
-  rule4: 'В осмотре и анализах — большой общий список, не только то что относится к этому кейсу. Выбирайте осознанно.',
-  instr_start_btn: 'Начать кейс →',
-  img_zoom_hint: 'Коснитесь снимка, чтобы увеличить',
-  case_label: 'Пациент:', case_load_failed: 'Не удалось загрузить кейс. Обновите страницу.',
-  results_title: 'Разбор прохождения кейса',
-  positive_title: '✅ Что сделано правильно', negative_title: '⚠️ Что упущено или сделано неверно',
-  back_to_cabinet: '← Вернуться в кабинет',
-  timeup_title: 'Время кейса истекло', timeup_desc: 'Формируем итоговую оценку по тому, что успели сделать...',
-  fb_modal_title: 'Обратная связь', fb_modal_desc: 'Заметили баг или есть идея? Напишите здесь.',
-  fb_placeholder: 'Опишите что заметили...', fb_sent: 'Спасибо! Отправлено.', fb_cancel: 'Отмена',
-},
 en: {
   student_default: 'Student',
   welcome_prefix: 'Welcome,',
@@ -831,12 +755,12 @@ en: {
   nothing_assigned: 'Nothing assigned yet',
   assign_exam_title: '🩺 Order Examination', assign_labs_title: '🧪 Order Labs',
   assign_exam_btn: '+ Order Examination', assign_labs_btn: '+ Order Labs',
-  result_label: 'Result', no_pathology: 'No pathology', no_findings: 'No abnormalities', finding_label: 'Findings',
+  result_label: 'Result', not_available: 'The information you requested is not available.', finding_label: 'Findings',
   prelim_label: 'Your preliminary diagnosis',
   prelim_placeholder: 'Based on the history and examination — what is your working hypothesis?',
   final_diagnosis_label: 'Final diagnosis',
   final_diagnosis_placeholder: 'Complete diagnosis statement',
-  final_treatment_label: 'Treatment plan',
+  final_treatment_label: 'Management plan for the MDT (clinical and non-clinical)',
   final_treatment_placeholder: 'Detailed plan: further work-up, treatment, follow-up, non-clinical measures, etc.',
   submit_final_btn: 'Finish and get evaluation →', evaluating: 'Evaluating...',
   eval_failed: 'Failed to get evaluation. Please check your connection.',
@@ -848,17 +772,20 @@ en: {
   instr_title: 'Patient Simulator',
   instr_purpose_h: 'Why This Platform',
   instr_purpose: 'A clinical thinking simulator. You conduct a virtual patient visit just like in real practice: take a history, perform an examination, form a hypothesis, order investigations, and finally make a diagnosis with a treatment plan. After completion — a detailed breakdown of your strengths and weaknesses.',
-  instr_timing_h: 'Timing per Stage',
+  instr_timing_h: 'Time per stage (up to 25 min in total)',
   timing_anamnesis_name: 'History Taking', timing_anamnesis_desc: 'Free-form dialogue with the patient about complaints and history',
   timing_exam_name: 'Physical Examination', timing_exam_desc: 'Select the needed examination groups from the list',
   timing_prelim_name: 'Preliminary Diagnosis', timing_prelim_desc: 'Your working hypothesis before lab results',
   timing_labs_name: 'Labs and Investigations', timing_labs_desc: 'Select the needed investigation groups',
   timing_final_name: 'Diagnosis and Treatment Plan', timing_final_desc: 'Final diagnosis and detailed plan',
-  timing_total_label: 'Total time for the case', timing_total_value: '30 minutes',
-  min5: '5 min', min10: '10 min',
+  timing_total_label: 'Allocated time', min_short: 'min', unallocated: 'unallocated',
+  timing_hint: 'Use the sliders to split up to 25 minutes between the stages before you start. Time you do not allocate is not used.',
+  english_only: 'Please write in English. Answers in other languages are not accepted.',
+  modal_order_title: 'Order', modal_order_btn: 'Order selected',
   instr_rules_h: 'Rules',
   rule1: 'When the time for a stage runs out, it closes automatically and the next one opens. You cannot go back.',
   rule2: 'You can finish a stage early with the "Next" button — remaining time does not carry over to the next stage.',
+  rule5: 'This exam is in English only: questions to the patient and all written answers must be in English.',
   rule3: 'All 5 stages are visible on screen at once, but you can only work in the active one (highlighted with a border).',
   rule4: 'The examination and labs stages show a large general list, not only what applies to this case. Choose thoughtfully.',
   instr_start_btn: 'Start Case →',
@@ -901,7 +828,7 @@ function escapeHtml(str) {
 
 function getStudentFromUrl() {
   const params = new URLSearchParams(window.location.search);
-  return { student_id: params.get('student_id'), name: params.get('name') || (typeof L !== 'undefined' ? L.student_default : 'Student'), phone: params.get('phone') || '' };
+  return { student_id: params.get('student_id'), name: params.get('name') || (typeof L !== 'undefined' ? L.student_default : 'Student') };
 }
 
 // ── SCREEN NAV ────────────────────────────────────────
@@ -911,6 +838,7 @@ function showScreen(id) {
 }
 
 function startExam() {
+  applyStageMinutes();
   showScreen('screen-exam');
   renderProgressBar();
   renderColumns();
@@ -1046,6 +974,13 @@ function advanceBlock(byTimeout) {
   activateBlock(currentBlockIdx + 1);
 }
 
+// "Next" button: the stage task answer must be in English too.
+function nextStage() {
+  const id = BLOCKS[currentBlockIdx].id;
+  if (!requireEnglish([`task-${id}`])) return;
+  advanceBlock(false);
+}
+
 function freezeBlockContent(blockId) {
   const content = document.getElementById(`colcontent-${blockId}`);
   content.querySelectorAll('input, textarea, button').forEach(el => el.disabled = true);
@@ -1076,7 +1011,7 @@ function renderChatBlock(blockId, content) {
         <textarea class="chat-input" id="chatinput-${blockId}" rows="1" placeholder="${L.chat_anamnesis_placeholder}"></textarea>
         <button class="chat-send" id="chatsend-${blockId}" onclick="sendChatMsg('${blockId}')">➤</button>
       </div>
-      <button class="primary-btn next-btn" style="margin-top:8px;" onclick="advanceBlock(false)">${L.next_btn}</button>
+      <button class="primary-btn next-btn" style="margin-top:8px;" onclick="nextStage()">${L.next_btn}</button>
     </div>
   `;
   const initialMsg = CASE.greeting;
@@ -1128,6 +1063,7 @@ async function sendChatMsg(blockId) {
   const input = document.getElementById(`chatinput-${blockId}`);
   const text = input.value.trim();
   if (!text) return;
+  if (!requireEnglish([input.id])) return;
   input.value = ''; input.style.height = 'auto';
   addChatMessage(blockId, 'student', text);
   conversationHistory.push({ role: 'user', content: text });
@@ -1220,7 +1156,7 @@ function renderGroupBlock(blockId, content, groups) {
     </div>
     <div class="col-footer">
       <button class="primary-btn green-btn" style="width:100%;margin-bottom:8px;" onclick="openCatalogModal('${blockId}')">${btnLabel}</button>
-      <button class="primary-btn next-btn" onclick="advanceBlock(false)">${L.next_btn}</button>
+      <button class="primary-btn next-btn" onclick="nextStage()">${L.next_btn}</button>
     </div>
   `;
 }
@@ -1307,8 +1243,7 @@ function confirmCatalogModal() {
       const title = (blockId === 'labs' && info.name) ? info.name : label;
       d.innerHTML = `<div class="result-card-title">${escapeHtml(title)}</div>${renderResultRows(info.rows)}${renderResultImages(info.images)}`;
     } else {
-      const normal = blockId === 'labs' ? L.no_pathology : L.no_findings;
-      d.innerHTML = `<div class="result-card-title">${escapeHtml(label)}</div><div class="result-row"><span class="result-key">${L.result_label}</span><span class="result-val ok">${normal}</span></div>`;
+      d.innerHTML = `<div class="result-card-title">${escapeHtml(label)}</div><div class="result-row"><span class="result-val">${L.not_available}</span></div>`;
     }
     resultsWrap.appendChild(d);
   });
@@ -1330,6 +1265,7 @@ function renderPrelimBlock(content) {
   `;
 }
 function submitPrelim() {
+  if (!requireEnglish(['prelim-text'])) return;
   blockData.preliminary_diagnosis.text = document.getElementById('prelim-text').value.trim();
   advanceBlock(false);
 }
@@ -1356,6 +1292,7 @@ function renderFinalBlock(content) {
   `;
 }
 function submitFinal() {
+  if (!requireEnglish(['final-diagnosis', 'final-treatment', 'task-final'])) return;
   blockData.final.diagnosis = document.getElementById('final-diagnosis').value.trim();
   blockData.final.treatment_plan = document.getElementById('final-treatment').value.trim();
   const btn = document.getElementById('final-submit-btn');
@@ -1407,19 +1344,12 @@ function showResults(ev) {
 
 function backToCabinet() {
   const student = getStudentFromUrl();
-  window.location.href = `index.html?student_id=${student.student_id}&name=${encodeURIComponent(student.name)}&phone=${encodeURIComponent(student.phone||'')}&autologin=1`;
+  window.location.href = `index.html?student_id=${student.student_id}&name=${encodeURIComponent(student.name)}&autologin=1`;
 }
 
 // ── INIT ──────────────────────────────────────────────
 
-// ── FEEDBACK (restricted to whitelisted phones) ──────
-const FEEDBACK_PHONES = ['+998900060611', '+998909111752', '+998933814560'];
-
-function checkFeedbackAccess(phone) {
-  const btn = document.getElementById('fb-float-btn');
-  if (phone && FEEDBACK_PHONES.includes(phone)) btn.classList.add('show');
-  else btn.classList.remove('show');
-}
+// ── FEEDBACK ─────────────────────────────────────────
 
 function currentPageLabel() {
   if (document.getElementById('screen-instruction').classList.contains('active')) return L.page_instruction;
@@ -1447,7 +1377,7 @@ async function submitFeedback() {
   try {
     await fetch(`${BACKEND_URL}/api/feedback`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ student_id: student.student_id, phone: student.phone, message, page: currentPageLabel() })
+      body: JSON.stringify({ student_id: student.student_id, message, page: currentPageLabel() })
     });
     document.getElementById('fb-text').style.display = 'none';
     document.querySelector('.fb-modal-btns').style.display = 'none';
@@ -1459,40 +1389,20 @@ async function submitFeedback() {
   btn.disabled = false; btn.textContent = L.fb_send_btn;
 }
 
-function switchExamLang(lang) {
-  localStorage.setItem('preferred_lang', lang);
-  location.reload();
-}
-
 function translateInstructionScreen() {
-  document.getElementById('ilang-ru').classList.toggle('active', currentLang === 'ru');
-  document.getElementById('ilang-en').classList.toggle('active', currentLang === 'en');
 
   document.getElementById('instr-title-text').textContent = L.instr_title;
   document.getElementById('instr-purpose-h').textContent = L.instr_purpose_h;
   document.getElementById('instr-purpose-text').textContent = L.instr_purpose;
   document.getElementById('instr-timing-h').textContent = L.instr_timing_h;
   document.getElementById('instr-total-label').textContent = L.timing_total_label;
-  document.getElementById('instr-total-value').textContent = L.timing_total_value;
   document.getElementById('instr-rules-h').textContent = L.instr_rules_h;
   document.getElementById('instr-start-btn').textContent = L.instr_start_btn;
 
-  const timingRows = [
-    { icon: '💬', name: L.timing_anamnesis_name, desc: L.timing_anamnesis_desc, min: L.min5 },
-    { icon: '🩺', name: L.timing_exam_name, desc: L.timing_exam_desc, min: L.min5 },
-    { icon: '📋', name: L.timing_prelim_name, desc: L.timing_prelim_desc, min: L.min5 },
-    { icon: '🧪', name: L.timing_labs_name, desc: L.timing_labs_desc, min: L.min5 },
-    { icon: '✅', name: L.timing_final_name, desc: L.timing_final_desc, min: L.min10 },
-  ];
-  document.getElementById('instr-timing-rows').innerHTML = timingRows.map(r => `
-    <div class="timing-row">
-      <div class="timing-icon">${r.icon}</div>
-      <div><div class="timing-name">${r.name}</div><div class="timing-desc">${r.desc}</div></div>
-      <div class="timing-min">${r.min}</div>
-    </div>
-  `).join('');
+  renderTimeSliders();
 
-  const rules = [L.rule1, L.rule2, L.rule3, L.rule4];
+  const rules = [L.rule1, L.rule2, L.rule3, L.rule4, L.rule5];
+  document.getElementById('instr-timing-hint').textContent = L.timing_hint;
   document.getElementById('instr-rules-list').innerHTML = rules.map(r => `<div class="instr-rule"><b>—</b> ${r}</div>`).join('');
 
   // Results screen
@@ -1553,17 +1463,17 @@ function translateInstructionScreen() {
 
 (async function init() {
   const student = getStudentFromUrl();
-  if (!student.student_id) { window.location.href = 'index.html'; return; }
+  if (!student.student_id || !CASE_ID) { window.location.href = 'index.html'; return; }
   translateInstructionScreen();
   document.getElementById('instr-student-name').textContent = `${L.welcome_prefix} ${student.name}`;
   document.getElementById('exam-student-name').textContent = student.name;
-  checkFeedbackAccess(student.phone);
+  document.getElementById('fb-float-btn')?.classList.add('show');
 
   const startBtn = document.getElementById('instr-start-btn');
   startBtn.disabled = true;
   try {
     await loadCase();
-    const p = CASE.patient;
+    const p = CASE.patient || {};
     document.getElementById('instr-case').textContent = `${L.case_label} ${[p.gender, p.age].filter(Boolean).join(', ')}`;
     startBtn.disabled = false;
   } catch (e) {

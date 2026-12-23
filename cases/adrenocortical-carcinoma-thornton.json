@@ -1,0 +1,360 @@
+{
+ "id": "adrenocortical-carcinoma-thornton",
+ "source": "SIMBA (Simulation via Instant Messaging for Bedside Application), Adrenal 2027",
+ "en": {
+  "case_title": "Rebecca Thornton — Adrenocortical Carcinoma",
+  "patient": {
+   "name": "Rebecca Thornton",
+   "age": 47,
+   "gender": "female",
+   "occupation": "school administrator"
+  },
+  "avatar": "RT",
+  "persona": "Rebecca Thornton, a 47-year-old woman, a school administrator who lives with her partner. You are seeing your GP. Do not use medical terminology beyond the names of your conditions and medicines.",
+  "greeting": "Hello, doctor. Over the last few months I've put on weight, my blood pressure is getting harder to control and I get exhausted climbing stairs.",
+  "history": {
+   "presenting": "6-month history. Over the last few months I've gained weight around my abdomen and face despite eating normally. My blood pressure is becoming harder to control and I get exhausted climbing stairs. I've also noticed some wide, purple stretch marks on my abdomen and more coarse hair growing on my chin and upper lip over the past few months.",
+   "past_medical": "Hypertension, type 2 diabetes and high cholesterol. Diabetes has become harder to control recently and has needed extra medication adjustments. No previous endocrine problems or major surgery.",
+   "medications": "Ramipril, amlodipine, metformin and atorvastatin. Despite treatment, both blood pressure and blood sugars have gradually worsened over the last year. Does not take steroid medications or supplements.",
+   "allergies": "No known drug allergies.",
+   "family": "Father had bowel cancer and mother had breast cancer. No known family history of adrenal disease, endocrine tumours, MEN syndromes, or adrenal cancer.",
+   "social": "School administrator, lives with her partner. Does not smoke, drinks alcohol socially. Has become much less active because of fatigue, muscle weakness and weight gain.",
+   "additional": "No episodic headaches or sweating episodes."
+  },
+  "exam": {
+   "vitals": {
+    "rows": [
+     {
+      "k": "BP",
+      "v": "172/102 mmHg",
+      "s": "ab"
+     },
+     {
+      "k": "HR",
+      "v": "94 bpm",
+      "s": "ok"
+     },
+     {
+      "k": "RR",
+      "v": "16 breaths/min",
+      "s": "ok"
+     },
+     {
+      "k": "Temperature",
+      "v": "36.8 °C",
+      "s": "ok"
+     },
+     {
+      "k": "SpO2",
+      "v": "98% on air",
+      "s": "ok"
+     },
+     {
+      "k": "BMI",
+      "v": "34 kg/m²",
+      "s": "ab"
+     }
+    ]
+   },
+   "general": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Centripetal obesity, facial plethora, rounded \"moon\" facies, supraclavicular fat pads, thin skin, multiple bruises over limbs.",
+      "s": "ab"
+     }
+    ]
+   },
+   "anthropometry": {
+    "rows": [
+     {
+      "k": "BMI",
+      "v": "34 kg/m²",
+      "s": "ab"
+     },
+     {
+      "k": "Fat distribution",
+      "v": "Centripetal (central) obesity, supraclavicular fat pads",
+      "s": "ab"
+     }
+    ]
+   },
+   "abdomen": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Mild fullness in the right upper quadrant, palpable right-sided abdominal mass, mild tenderness over the right flank.",
+      "s": "ab"
+     }
+    ]
+   },
+   "endocrine_status": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Proximal muscle weakness, wide violaceous abdominal striae, easy bruising, central obesity, facial plethora, moon facies, mild hirsutism, coarse facial hair.",
+      "s": "ab"
+     }
+    ]
+   },
+   "cardio": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "resp_auscultation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "Normal."
+     }
+    ]
+   },
+   "neuro": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No focal neurological deficit."
+     }
+    ]
+   },
+   "thyroid_palpation": {
+    "rows": [
+     {
+      "k": "Findings",
+      "v": "No signs of thyrotoxicosis."
+     }
+    ]
+   }
+  },
+  "labs": {
+   "electrolytes": {
+    "name": "Electrolytes",
+    "rows": [
+     {
+      "k": "Sodium",
+      "v": "148 mmol/L",
+      "r": "135–145",
+      "s": "ab"
+     },
+     {
+      "k": "Potassium",
+      "v": "2.9 mmol/L",
+      "r": "3.5–5.0",
+      "s": "ab"
+     }
+    ]
+   },
+   "kidney": {
+    "name": "Renal function",
+    "rows": [
+     {
+      "k": "Urea",
+      "v": "6.8 mmol/L",
+      "r": "2.5–7.8",
+      "s": "ok"
+     },
+     {
+      "k": "Creatinine",
+      "v": "70 µmol/L",
+      "r": "60–110",
+      "s": "ok"
+     },
+     {
+      "k": "eGFR",
+      "v": ">90 mL/min",
+      "r": ">60",
+      "s": "ok"
+     }
+    ]
+   },
+   "calcium": {
+    "name": "Calcium",
+    "rows": [
+     {
+      "k": "Calcium",
+      "v": "2.40 mmol/L",
+      "r": "2.10–2.60",
+      "s": "ok"
+     }
+    ]
+   },
+   "hba1c": {
+    "name": "HbA1c",
+    "rows": [
+     {
+      "k": "HbA1c",
+      "v": "73 mmol/mol",
+      "r": "<48",
+      "s": "ab"
+     }
+    ]
+   },
+   "lipids": {
+    "name": "Lipids",
+    "rows": [
+     {
+      "k": "Total cholesterol",
+      "v": "6.4 mmol/L",
+      "r": "<5.0",
+      "s": "wa"
+     }
+    ]
+   },
+   "cbc": {
+    "name": "Full blood count",
+    "rows": [
+     {
+      "k": "Haemoglobin",
+      "v": "148 g/L",
+      "r": "130–180",
+      "s": "ok"
+     },
+     {
+      "k": "White cell count",
+      "v": "13.2 ×10⁹/L",
+      "r": "4–11",
+      "s": "wa"
+     },
+     {
+      "k": "Platelets",
+      "v": "362 ×10⁹/L",
+      "r": "150–400",
+      "s": "ok"
+     }
+    ]
+   },
+   "urine_cortisol": {
+    "name": "24-hour urinary free cortisol",
+    "rows": [
+     {
+      "k": "Urinary free cortisol",
+      "v": "630 nmol/24 h",
+      "r": "<165 nmol/24 h",
+      "s": "ab"
+     }
+    ]
+   },
+   "acth": {
+    "name": "Plasma ACTH",
+    "rows": [
+     {
+      "k": "ACTH",
+      "v": "<5 pg/mL",
+      "r": "10–60 pg/mL",
+      "s": "ab"
+     }
+    ]
+   },
+   "dheas": {
+    "name": "DHEA-S",
+    "rows": [
+     {
+      "k": "DHEA-S",
+      "v": "61.9 µmol/L",
+      "r": "<6.8 µmol/L",
+      "s": "ab"
+     }
+    ]
+   },
+   "androgens": {
+    "name": "Testosterone, androstenedione",
+    "rows": [
+     {
+      "k": "Testosterone",
+      "v": "12.0 nmol/L",
+      "r": "<3.5 nmol/L",
+      "s": "ab"
+     },
+     {
+      "k": "Androstenedione",
+      "v": "59.3 nmol/L",
+      "r": "<9.4 nmol/L",
+      "s": "ab"
+     }
+    ]
+   },
+   "dexamethasone_test": {
+    "name": "Overnight dexamethasone suppression test",
+    "rows": [
+     {
+      "k": "Cortisol after 1 mg dexamethasone",
+      "v": "920 nmol/L",
+      "r": "<50 nmol/L",
+      "s": "ab"
+     }
+    ]
+   },
+   "metanephrines": {
+    "name": "Plasma metanephrines",
+    "rows": [
+     {
+      "k": "Plasma metanephrines",
+      "v": "Normal",
+      "r": "Normal",
+      "s": "ok"
+     }
+    ]
+   },
+   "adrenal_ct": {
+    "name": "CT scan",
+    "rows": [
+     {
+      "k": "Mass",
+      "v": "10 × 9 × 9 cm right adrenal mass",
+      "s": "ab"
+     },
+     {
+      "k": "Appearance",
+      "v": "Heterogeneous with marked vascularity, punctate calcifications, extensive necrotic areas",
+      "s": "ab"
+     },
+     {
+      "k": "Effect on neighbouring structures",
+      "v": "Displacement of the liver and inferior vena cava",
+      "s": "ab"
+     }
+    ],
+    "images": [
+     {
+      "src": "images/cases/adrenocortical-carcinoma-thornton/ct-adrenal.jpg",
+      "caption": "CT scan"
+     }
+    ]
+   },
+   "staging_ct": {
+    "name": "Staging CT chest, abdomen and pelvis",
+    "rows": [
+     {
+      "k": "Distant metastases",
+      "v": "No evidence",
+      "s": "ok"
+     }
+    ]
+   }
+  },
+  "stages": {
+   "labs": {
+    "question": "Please interpret your findings (blood tests and imaging): what do they show and what do they exclude?"
+   }
+  },
+  "correct_diagnosis": "Androgen- and cortisol-secreting adrenocortical carcinoma (right adrenal, 10 × 9 × 9 cm) with ACTH-independent Cushing syndrome; no distant metastases on staging CT.",
+  "key_points": [
+   "Cushing syndrome: clinical features (central obesity, moon face, plethora, violaceous striae, bruising, proximal weakness), markedly elevated urinary free cortisol (3–4 × upper limit) and failure to suppress cortisol after dexamethasone (920 nmol/L)",
+   "Suppressed ACTH (<5 pg/mL) indicates ACTH-independent, adrenal cortisol production",
+   "Elevated DHEA-S, testosterone and androstenedione show associated androgen excess and an adrenal cortical origin (hirsutism, coarse facial hair)",
+   "Hypokalaemia is consistent with severe cortisol excess; elevated HbA1c reflects cortisol-induced insulin resistance; normal metanephrines make phaeochromocytoma unlikely",
+   "CT: 10 × 9 × 9 cm heterogeneous, vascular right adrenal mass with calcifications and necrosis displacing the liver and IVC — highly suspicious of ACC; staging CT shows no distant metastases",
+   "Co-secretion of cortisol and adrenal androgens by a large heterogeneous adrenal mass is highly suggestive of ACC",
+   "Immediate: urgent referral to the specialist endocrine MDT, endocrine surgery review and oncology review",
+   "Pre-operative optimisation: metyrapone or osilodrostat to reduce cortisol (consider ketoconazole), optimise diabetes and hypertension, correct hypokalaemia, perioperative VTE prophylaxis unless contraindicated",
+   "Definitive treatment: open radical adrenalectomy with en-bloc resection at an expert centre, regional lymph node assessment, histopathological staging, perioperative hydrocortisone cover then glucocorticoid replacement",
+   "Adjuvant: consider mitotane according to histopathology and recurrence risk; follow-up of glucocorticoid needs, BP and glycaemia, surveillance CT and tumour hormonal markers, mitotane levels and adverse effects",
+   "Patient education: diagnosis, treatment plan and prognosis with written information; symptoms of cortisol excess and adrenal insufficiency; glucocorticoid sick-day rules and emergency hydrocortisone; mitotane administration, interactions, monitoring and side effects",
+   "Psychological support (clinical psychology, cancer support services); occupational health and return-to-work planning; social support (benefits, Macmillan Cancer Support, family resources); lifestyle (weight management, exercise programme, cardiovascular risk reduction)"
+  ]
+ }
+}
