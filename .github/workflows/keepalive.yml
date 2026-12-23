@@ -15,7 +15,8 @@ jobs:
       - name: Query the database through the backend
         run: |
           # Render на бесплатном тарифе может просыпаться до минуты — ждём и повторяем.
+          # Английская версия (ветка en): /api/db-ping читает схему medsim_en.
+          # Проект Supabase общий, поэтому запрос держит включёнными обе версии.
           curl --fail --silent --show-error --max-time 120 \
                --retry 5 --retry-delay 20 --retry-all-errors \
-               "https://med-simulator-sc6s.onrender.com/api/lab-search?q=glu" \
-            | head -c 300
+               "https://med-simulator-en.onrender.com/api/db-ping"
