@@ -1,0 +1,21 @@
+# Раз в день делает запрос к бэкенду, который читает базу Supabase.
+# Бесплатный проект Supabase ставится на паузу после 7 дней без активности;
+# ежедневный запрос не даёт ему уснуть.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # каждый день в 03:17 UTC (08:17 по Ташкенту)
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the database through the backend
+        run: |
+          # Render на бесплатном тарифе может просыпаться до минуты — ждём и повторяем.
+          curl --fail --silent --show-error --max-time 120 \
+               --retry 5 --retry-delay 20 --retry-all-errors \
+               "https://med-simulator-sc6s.onrender.com/api/lab-search?q=glu" \
+            | head -c 300
