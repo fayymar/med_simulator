@@ -25,7 +25,16 @@ import secrets
 
 app = FastAPI()
 
-limiter = Limiter(key_func=get_remote_address)
+def client_ip(request: Request) -> str:
+    # Render sits behind a proxy: without this every visitor would share one
+    # address and one rate-limit bucket.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or get_remote_address(request)
+
+
+# Limits are per address. A whole class may sit behind one university address,
+# so they are generous; passwords are random, so brute force is not a concern.
+limiter = Limiter(key_func=client_ip)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -122,18 +131,60 @@ async def db_ping():
 
 
 # ── AI PATIENT PROXY ─────────────────────────────────
+# The browser sends only the conversation. Model and parameters are fixed here,
+# so nobody can use the Groq key for other models or long, costly requests.
+CHAT_MODEL = os.environ.get("CHAT_MODEL", GROQ_MODEL)
+CHAT_MAX_MESSAGES = 80          # system prompt + about 40 questions and answers
+CHAT_MAX_MESSAGE_CHARS = 6000   # the system prompt is about 3,000 characters
+CHAT_MAX_TOTAL_CHARS = 40000
+
+
+def clean_chat_messages(raw):
+    if not isinstance(raw, list) or not raw or len(raw) > CHAT_MAX_MESSAGES:
+        raise HTTPException(400, "Invalid conversation")
+    messages, total = [], 0
+    for i, m in enumerate(raw):
+        if not isinstance(m, dict):
+            raise HTTPException(400, "Invalid conversation")
+        role, content = m.get("role"), m.get("content")
+        allowed = ("system",) if i == 0 else ("user", "assistant")
+        if role not in allowed or not isinstance(content, str) or len(content) > CHAT_MAX_MESSAGE_CHARS:
+            raise HTTPException(400, "Invalid conversation")
+        total += len(content)
+        messages.append({"role": role, "content": content})
+    if total > CHAT_MAX_TOTAL_CHARS:
+        raise HTTPException(400, "Conversation is too long")
+    return messages
+
+
 @app.post("/api/chat")
+@limiter.limit("300/minute")
 async def chat_proxy(request: Request):
     if not GROQ_KEY:
         return JSONResponse({"error": "API key not configured"}, status_code=500)
     body = await request.json()
+    messages = clean_chat_messages(body.get("messages") if isinstance(body, dict) else None)
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.post(
             GROQ_URL,
             headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-            json=body
+            json={
+                "model": CHAT_MODEL,
+                "messages": messages,
+                "temperature": 0.4,
+                # A patient answers in 1–3 sentences: no need for long hidden reasoning.
+                "reasoning_effort": "low",
+                "max_completion_tokens": 600,
+            }
         )
-    return JSONResponse(content=response.json(), status_code=response.status_code)
+    try:
+        data = response.json()
+    except ValueError:
+        return JSONResponse({"error": "AI service error"}, status_code=502)
+    if response.status_code != 200:
+        return JSONResponse({"error": "AI service error"}, status_code=response.status_code)
+    reply = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+    return {"choices": [{"message": {"role": "assistant", "content": reply}}]}
 
 
 # ── STUDENT LOGIN ────────────────────────────────────
@@ -147,7 +198,7 @@ async def find_student(client, login: str):
 
 
 @app.post("/api/login")
-@limiter.limit("10/minute")
+@limiter.limit("100/minute")
 async def login(request: Request):
     data = await request.json()
     login_id = normalize_login(data.get("login"))
@@ -168,7 +219,7 @@ async def login(request: Request):
 
 
 @app.post("/api/change-password")
-@limiter.limit("10/minute")
+@limiter.limit("100/minute")
 async def change_password(request: Request):
     data = await request.json()
     login_id = normalize_login(data.get("login"))
@@ -482,7 +533,7 @@ async def admin_reset_student_password(request: Request):
 
 # ── FEEDBACK ─────────────────────────────────────────
 @app.post("/api/feedback")
-@limiter.limit("10/minute")
+@limiter.limit("30/minute")
 async def submit_feedback(request: Request):
     data = await request.json()
     message = (data.get("message") or "").strip()
