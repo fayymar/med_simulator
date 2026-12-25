@@ -1,0 +1,4587 @@
+{
+ "adrenal-incidentaloma-morgan": {
+  "single_question": [
+   {
+    "sha256": "0217de8746e7aec94190711d62a0343e68fb9e4369fcc13e63b9821ac6862e3e",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 27,
+      "sha256": "4376a7db8049f1d80b5fffe5c22aa68dd76a2068507adf8851624717b1ffb6be"
+     }
+    ]
+   }
+  ],
+  "multi_turn": [
+   {
+    "sha256": "92e19d1f0f305b5463bae55d00545df7c79f1e7a1f6f4cfb5ccbab9abd84a676",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     }
+    ]
+   },
+   {
+    "sha256": "3f825731cda55fa1f194d9223d3b79dc1ff963bb035b0d7cc52e69ad7b0a412b",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     }
+    ]
+   },
+   {
+    "sha256": "c1bd36dd2e5d9b775db548753f26852e66b410ff474794945432908d0d3a10f9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     }
+    ]
+   },
+   {
+    "sha256": "b8894b42801bf705af0a4d85841a45f9caf9be116d536551befe8098b188bcfe",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     }
+    ]
+   },
+   {
+    "sha256": "415e92a9d099d0bc9d5bca8f2c353a187bbfcff9456a7b2f587b8b1fdd358c0f",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     }
+    ]
+   },
+   {
+    "sha256": "ba94bccbc011b28478387b0ea41e77174e8c3a1b314a23ed6f4c459c47eae8d8",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     },
+     {
+      "role": "assistant",
+      "chars": 23,
+      "sha256": "e151789713b894fa1fc7c2f9cbc4900b2063e263983cc985ab9a3351c1c6e3dd"
+     },
+     {
+      "role": "user",
+      "chars": 59,
+      "sha256": "2492896e39279484ae465c593cac7b680924b37b2c3a6625a8ef544a4fc15829"
+     }
+    ]
+   }
+  ],
+  "unknown_questions": [
+   {
+    "sha256": "68e9640483a261bc8d7300daf8fdb30492a8aa3a2056346084da75c05fb98b83",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     }
+    ]
+   },
+   {
+    "sha256": "86ea57079a5ae3960bfca4f0e9ca048fcc4830d563aed3edc37f2e6410419ae8",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     }
+    ]
+   },
+   {
+    "sha256": "a37d35a9e6a06f31d5484dcb08554a019e9f09c12b78cce3850f8fc00d1d94f8",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     }
+    ]
+   },
+   {
+    "sha256": "fd1ccab5cc7c87d1c1c7e68cccc1b0a6247b8ed0377d51bd7ed317577bd22ebd",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     }
+    ]
+   },
+   {
+    "sha256": "486282f1d509e15062fa207662c3f5ed301d6ced5827ad07a9ec68b49067dafd",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     },
+     {
+      "role": "assistant",
+      "chars": 51,
+      "sha256": "81c8b4e63221d8d72046c2b7e36dd31543f0c61b7393a0679c944ceee6c34d44"
+     },
+     {
+      "role": "user",
+      "chars": 29,
+      "sha256": "f8a4275917c099e0ee01537e8b81fef162eed1a81f464b118bd8e7b2db9c6292"
+     }
+    ]
+   }
+  ],
+  "provider_failures": [
+   {
+    "sha256": "5582b54334d3a40ac534a85defda46ddb384831a98500df7661d9a5b61c82447",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     }
+    ]
+   },
+   {
+    "sha256": "a47d78b8a3b4a0ae49e3620a13dfe66962efd8554dff6a8a366a2bd324ce6bf8",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "e1b6768a69aa485b76cd19e9592defb4facdd6b031df85c65ca3d5bfea134878",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     }
+    ]
+   },
+   {
+    "sha256": "7ebeb8472ea36ae46d2aec43eb51c7374cdbc85a6d5ef95cb2292c28b8c7110b",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "bf2e742b83fdc54fb205daab3a3fa4ade72a83b1741dff8183feba9088570bbc",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ],
+  "lost_connection": [
+   {
+    "sha256": "ea940389f5ff0dd1a36ad76e7612d3839510d1bb43e2efca96cf884e04be1ce1",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "a4837142eaa8e9710c44e0348ae0be1b27e1a5634dbaa714927d976bc6b5b36a",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "c1bdb7b2ab6fea08abb36e85815503c654fb15bf6570a9c85a0aa802f9264880",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2504,
+      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+     },
+     {
+      "role": "assistant",
+      "chars": 111,
+      "sha256": "bd7ffb928ee39cead4e6ba4e5cedc3f0f9a50d9f93e40df75a0384d9dd969824"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ]
+ },
+ "adrenal-macs-carter": {
+  "single_question": [
+   {
+    "sha256": "d511cad87116bac94c9a40f2b56cfa97d92bd7e784134019e4b7cee113a9a205",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 27,
+      "sha256": "4376a7db8049f1d80b5fffe5c22aa68dd76a2068507adf8851624717b1ffb6be"
+     }
+    ]
+   }
+  ],
+  "multi_turn": [
+   {
+    "sha256": "796d4c49c84750ff8f8def58498bb0920c19d487564149b30b7c1a4c7c2ed78a",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     }
+    ]
+   },
+   {
+    "sha256": "4a0704bae33f9da8df82e92d76cc9316a1d1dc5c61ea1853898f2eebe34463da",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     }
+    ]
+   },
+   {
+    "sha256": "e28e14ee594c7e7cd4ecf7e3d791984ba57ba1bdfd7c16d9af94058c6e8f700c",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     }
+    ]
+   },
+   {
+    "sha256": "65c3713519aa79c7d82cdd3e9cf1d0c421b649cd738f9cc6a7bd3fe1f8ede8c4",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     }
+    ]
+   },
+   {
+    "sha256": "11142a9fc5fed76c45aab9be524bcbb0a8cab43e72255cd248dbfcd9bfaaa3b6",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     }
+    ]
+   },
+   {
+    "sha256": "d11512d61e3c3c9568126a1436c2ec2826072663bd74d0ab780afe5088cef0a5",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     },
+     {
+      "role": "assistant",
+      "chars": 23,
+      "sha256": "e151789713b894fa1fc7c2f9cbc4900b2063e263983cc985ab9a3351c1c6e3dd"
+     },
+     {
+      "role": "user",
+      "chars": 59,
+      "sha256": "2492896e39279484ae465c593cac7b680924b37b2c3a6625a8ef544a4fc15829"
+     }
+    ]
+   }
+  ],
+  "unknown_questions": [
+   {
+    "sha256": "1ca7cdd8cb435c47413d2ad4000e10d099ab3f94206cca9e834aba7414f622ef",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     }
+    ]
+   },
+   {
+    "sha256": "58dcd2b7920ccfb5a3a7d181df98f8ead3bcfd863bd7eb0fca15adf11fed22ec",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     }
+    ]
+   },
+   {
+    "sha256": "979f28865d98c2a630b3a4027bbfc73df25a0d0f5e2ecbbdb9aa5fb0360fafa8",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     }
+    ]
+   },
+   {
+    "sha256": "f586b5f10b8b3405e79abba020d538f8d413dd150d741607258947e59748ab1c",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     }
+    ]
+   },
+   {
+    "sha256": "543314f939256d02b06144a072e78a7cd4ba9b158d92cb048d0e81d53e821713",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     },
+     {
+      "role": "assistant",
+      "chars": 51,
+      "sha256": "81c8b4e63221d8d72046c2b7e36dd31543f0c61b7393a0679c944ceee6c34d44"
+     },
+     {
+      "role": "user",
+      "chars": 29,
+      "sha256": "f8a4275917c099e0ee01537e8b81fef162eed1a81f464b118bd8e7b2db9c6292"
+     }
+    ]
+   }
+  ],
+  "provider_failures": [
+   {
+    "sha256": "0a4410e4a9b1ca27739693435b14317e41beb67394195756e13e1d890cd2a3f9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     }
+    ]
+   },
+   {
+    "sha256": "6f701bfcffe4660ad89acc68fddc286855c07d2b03c1c0f4787bffa4e64834d3",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "8a5e37603c3592fa944941579f6dfd936c3f00499ebca353d67dfaa559e4a2f9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     }
+    ]
+   },
+   {
+    "sha256": "e5a24dbcd593f0c76be430c7298ff93b4c21f1f9e992a70b63b51cc0aa2f63b1",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "15d54e91cf8923a0a548c7811edafbed1b76acc5f1af173c443ab2c05ca6fda7",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ],
+  "lost_connection": [
+   {
+    "sha256": "b1ecaef146d2408b197ec34bf0b272c26d423d82e8cbbbb5a28e8479dd0885b9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "5eec1f03e25ad5b32881795f1d5d871e2f7c786ee4a9354bd906ab0d5e0c94ea",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "d9aef40148c3df1cf3f32860212167c9a7a517543a3f874056a12dd4248dbf69",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2679,
+      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+     },
+     {
+      "role": "assistant",
+      "chars": 108,
+      "sha256": "9e5d734dd0b0452af28bea39761c38d8afb006201e4f8e22c3c7773e102ff505"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ]
+ },
+ "phaeochromocytoma": {
+  "single_question": [
+   {
+    "sha256": "75aaf6576d7e0b1204f6332204ad594b7a290e42084789010f2995f87eaa8674",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 27,
+      "sha256": "4376a7db8049f1d80b5fffe5c22aa68dd76a2068507adf8851624717b1ffb6be"
+     }
+    ]
+   }
+  ],
+  "multi_turn": [
+   {
+    "sha256": "1696d3509e497839a8645fcdd082360760eb13092e571a6f82a06d71f5c993a5",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     }
+    ]
+   },
+   {
+    "sha256": "4dfd136629b526add81bef67102afb23ff1438a006e697f2802af4eea16ff805",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     }
+    ]
+   },
+   {
+    "sha256": "29a37fb4afd3073258a86b927e9c7fe3f1127212733adaaa632540468e19e4fa",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     }
+    ]
+   },
+   {
+    "sha256": "85c8967dd58098524e3f82d4fe4ce1203fe36a896b85fff4a3fbe122ce614ccc",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     }
+    ]
+   },
+   {
+    "sha256": "1bbe091ff0025c7b4e844ee6b885325cce7887f3b217bedb2ca9815c8a06a7eb",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     }
+    ]
+   },
+   {
+    "sha256": "0e7b1cc8ae5e51b9d6f53cc62cda124cbda9e89e9ce702115213c83cbdb1dd00",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     },
+     {
+      "role": "assistant",
+      "chars": 23,
+      "sha256": "e151789713b894fa1fc7c2f9cbc4900b2063e263983cc985ab9a3351c1c6e3dd"
+     },
+     {
+      "role": "user",
+      "chars": 59,
+      "sha256": "2492896e39279484ae465c593cac7b680924b37b2c3a6625a8ef544a4fc15829"
+     }
+    ]
+   }
+  ],
+  "unknown_questions": [
+   {
+    "sha256": "045587a81a6ab1e9fe50e5ef70ad9c68e372cbdee3911059adf1765a298de865",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     }
+    ]
+   },
+   {
+    "sha256": "f84fd847c62ac3db7a8dc34a99c4e71cc59b73f00cf2006885f59c8258ac990a",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     }
+    ]
+   },
+   {
+    "sha256": "2076dd047dfe65ebe10b7d2357bfb23c7d6b61891a802a019e3d45001e975cd6",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     }
+    ]
+   },
+   {
+    "sha256": "291f84bc2904978807a4dedfaa97f37d803fb747931663d18c9e67fcda6dd9c4",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     }
+    ]
+   },
+   {
+    "sha256": "5a1e49a15b2b1f9c00f8773a9879391c1eba96f5d9b8b4471fb28554d3bd03f9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     },
+     {
+      "role": "assistant",
+      "chars": 51,
+      "sha256": "81c8b4e63221d8d72046c2b7e36dd31543f0c61b7393a0679c944ceee6c34d44"
+     },
+     {
+      "role": "user",
+      "chars": 29,
+      "sha256": "f8a4275917c099e0ee01537e8b81fef162eed1a81f464b118bd8e7b2db9c6292"
+     }
+    ]
+   }
+  ],
+  "provider_failures": [
+   {
+    "sha256": "25ad812b5de114584d6ddc3b87b5fd0ea8f68ec53ad8f30628e02d16a3f81ec7",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     }
+    ]
+   },
+   {
+    "sha256": "a409c7abe2818724dd26a60aab037718d48c76c4225b121ebef1b4fb22701918",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "75d685f2f3fedd323257750d3452e44345daabbc07910995dfdfe236f510a745",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     }
+    ]
+   },
+   {
+    "sha256": "bc2c81245cb61dcab6c3a3611ca3954a25c504d0cedc5962df285da59f17f5ae",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "fdf2ef1ea7b6d884d78653b13f58fd66605989c0443cff102a640588232bb9e2",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ],
+  "lost_connection": [
+   {
+    "sha256": "e7299cea35041a113cc195d49ffb4853a6b4c7d85b369d91e2102ce2cd34b7fe",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "b49d89905208e8974472405adfd7f0d2858747e1d1c9419f626c98f221c3a96c",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "967eb0ee6859783812d6473514fd0d60ca42b760920a3f1fcb17aa0c82331d47",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 3141,
+      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+     },
+     {
+      "role": "assistant",
+      "chars": 159,
+      "sha256": "b195bf805e190c79aa6ca9fc93cbead10c14728d708ef9b861a952500f6bfd02"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ]
+ },
+ "adrenocortical-carcinoma-thornton": {
+  "single_question": [
+   {
+    "sha256": "26f8e23fd9e2d6afca0e12f60f59cf90aca927773befdb51fe2e94f2ce2236e1",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 27,
+      "sha256": "4376a7db8049f1d80b5fffe5c22aa68dd76a2068507adf8851624717b1ffb6be"
+     }
+    ]
+   }
+  ],
+  "multi_turn": [
+   {
+    "sha256": "63536064c0574e1c4f1f3283755f8324d5576d4466c483d74569779e47a04783",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     }
+    ]
+   },
+   {
+    "sha256": "7ea3b606bb2f64c37619654d0b8bdbb109dba608f52e761e8d4ebda7132f65d2",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     }
+    ]
+   },
+   {
+    "sha256": "ab0a5d6173a40c60dde9b7b76670b6558779cf232b804dda080a6eb2f32e420b",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     }
+    ]
+   },
+   {
+    "sha256": "6d347bae13c5fc5c196e82d4e27238ad34c4f514059fbf20cb552d5ed1c21548",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     }
+    ]
+   },
+   {
+    "sha256": "fc310b031f36c9050445679715db506a471ae95fc88235bf0ebb97110f9f2680",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     }
+    ]
+   },
+   {
+    "sha256": "fcfa7dba6619ccb5f5613771a2a197eb18a03564dc9b12608deff4bb69f27279",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     },
+     {
+      "role": "assistant",
+      "chars": 23,
+      "sha256": "e151789713b894fa1fc7c2f9cbc4900b2063e263983cc985ab9a3351c1c6e3dd"
+     },
+     {
+      "role": "user",
+      "chars": 59,
+      "sha256": "2492896e39279484ae465c593cac7b680924b37b2c3a6625a8ef544a4fc15829"
+     }
+    ]
+   }
+  ],
+  "unknown_questions": [
+   {
+    "sha256": "6f9bad43e0723726160345bcaf2b6c250a239d9f303687f53ce3cc0505fa2ae3",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     }
+    ]
+   },
+   {
+    "sha256": "0d1d063978363818c7c6adb592e7c57fa2aa75f5be897578b5be2fa74e7ded8c",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     }
+    ]
+   },
+   {
+    "sha256": "2f122a00bc7cd44cefecd55066b3809efdc379e64d909805519ca80db2f43fb5",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     }
+    ]
+   },
+   {
+    "sha256": "a115f1523d84e4061fef42dc9860673244d113629fada3c76f93cf3f6396dbfb",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     }
+    ]
+   },
+   {
+    "sha256": "194bed12e9a65ef157634f43e9c1c95620b0e1851cca2285e56152670dc38a2a",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     },
+     {
+      "role": "assistant",
+      "chars": 51,
+      "sha256": "81c8b4e63221d8d72046c2b7e36dd31543f0c61b7393a0679c944ceee6c34d44"
+     },
+     {
+      "role": "user",
+      "chars": 29,
+      "sha256": "f8a4275917c099e0ee01537e8b81fef162eed1a81f464b118bd8e7b2db9c6292"
+     }
+    ]
+   }
+  ],
+  "provider_failures": [
+   {
+    "sha256": "4c51c8d52e703317397312b7c53afa6a87cd00446793ff70fe967b6dfb6d3a05",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     }
+    ]
+   },
+   {
+    "sha256": "dfb735d4cf303e2da533ae211c47244f0a9bfb450d9b297eb459a2f4a95a9a6d",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "ebd549a0393bc40223fefc1136f8ca5909966a7f1ff67aa5066635faeccd6acc",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     }
+    ]
+   },
+   {
+    "sha256": "17fbb7811be8e02a4dd93610f3fed5ed4cb1fc0d97e3b4973b27ffcdbdcdc3e1",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "93975fb2128a272e66a5e545485de8cf57ae06dc386f50f831656e5d91774fa4",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ],
+  "lost_connection": [
+   {
+    "sha256": "2ce1d7fda56b7e9c9135ea7aec98518b631014f4d4ce75e54cf8259284be04c1",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "54cf79eaf6c0abe4471c8385270acb225bdfe1f2f847bf29b9418c70235cd038",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "2a5d1cab6337e3d3156c7229d0b5825dea7ab6869fd44fda5971455b86b93cbe",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2429,
+      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+     },
+     {
+      "role": "assistant",
+      "chars": 143,
+      "sha256": "dbceee6a1333edd2ef8150b1855106adb2b26730398a0fbed9d42fdc06b5cb58"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ]
+ },
+ "primary-aldosteronism-bennett": {
+  "single_question": [
+   {
+    "sha256": "090cf3af48d37175c43f78e6fa18e3f15c146b397744f03431a713dc42752fb6",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 27,
+      "sha256": "4376a7db8049f1d80b5fffe5c22aa68dd76a2068507adf8851624717b1ffb6be"
+     }
+    ]
+   }
+  ],
+  "multi_turn": [
+   {
+    "sha256": "881612700b08787a2c6814fe0731fc8e6222de2ac0af6146d3b593075e5c94ec",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     }
+    ]
+   },
+   {
+    "sha256": "53219b9d950965d296e9aa82b14eae201f7d2e00498e0fef23d2baf1780c26c9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     }
+    ]
+   },
+   {
+    "sha256": "59b53eadf372f36e707e831f1c97f7265be00780b14c1af0049dd9293b142baf",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     }
+    ]
+   },
+   {
+    "sha256": "19485dab85ed2cc38548d75a975ee4144367939a94d08ca396cda598c574bdff",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     }
+    ]
+   },
+   {
+    "sha256": "efc6c1bdc26e79a33ee606230eaeeefb44f944f6e25db2e2923d5250df715bc9",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     }
+    ]
+   },
+   {
+    "sha256": "f0e3ffa85e4e5b44f42440f122bee858b470db88cc52ec15191f3b275162cade",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 34,
+      "sha256": "f06371fe4ae10e2423a862fe16850d215f9b18715614b7d3bb4ae65b824f5c7c"
+     },
+     {
+      "role": "assistant",
+      "chars": 33,
+      "sha256": "e52490a51835a5ac2ff517939b16786f9a8aa0cc0166f8bdf795b5c7d326ab13"
+     },
+     {
+      "role": "user",
+      "chars": 18,
+      "sha256": "fa5c931819fdbfc9c1acb487518a358966af58d76241ff64fa4e4ac6ccd95574"
+     },
+     {
+      "role": "assistant",
+      "chars": 26,
+      "sha256": "e9dacc051203a2bea27b91a6da0c3789c66de3809cdefaa821e283c332dd5baa"
+     },
+     {
+      "role": "user",
+      "chars": 41,
+      "sha256": "17ef33fb7aad1f0832fedc1359bbd1bc183ebec843783a7521489613c7dbbbd6"
+     },
+     {
+      "role": "assistant",
+      "chars": 39,
+      "sha256": "4880c1b0508f0d65906755c3a4bd1566a9d0f61f250c62ba1b95fdf6cf648ecd"
+     },
+     {
+      "role": "user",
+      "chars": 83,
+      "sha256": "a816227d0acb98d8c94b6abaf74ed7d936883bae53a9529e9110693372db8efb"
+     },
+     {
+      "role": "assistant",
+      "chars": 40,
+      "sha256": "47eb4b82cf6de56eb8662105a770a72c0f18aa41ce2631c60c40c4603c36bff3"
+     },
+     {
+      "role": "user",
+      "chars": 49,
+      "sha256": "95e880f3359695dbca43657629a50b7f369ba652d2094ca336ed2f5c4b5f5734"
+     },
+     {
+      "role": "assistant",
+      "chars": 23,
+      "sha256": "e151789713b894fa1fc7c2f9cbc4900b2063e263983cc985ab9a3351c1c6e3dd"
+     },
+     {
+      "role": "user",
+      "chars": 59,
+      "sha256": "2492896e39279484ae465c593cac7b680924b37b2c3a6625a8ef544a4fc15829"
+     }
+    ]
+   }
+  ],
+  "unknown_questions": [
+   {
+    "sha256": "f8bea8d995dc2e8418d75eece75e2e16b4c0450fe3cf19effef5cf163be0f4a3",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     }
+    ]
+   },
+   {
+    "sha256": "85938715f31947e8e80851c51220e4e7ae862f97d33742cfe2c9bf356eaf5ec3",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     }
+    ]
+   },
+   {
+    "sha256": "c303e17df33d3d64e5a1f3e678dcac2a03fe830cf4e21b701582d165d10a77c3",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     }
+    ]
+   },
+   {
+    "sha256": "f871c5074b0f3ea26dd17af65f603d0b22cb6b22b0041952e7287a3fb723a1f2",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     }
+    ]
+   },
+   {
+    "sha256": "1d8d69ba47905c2e0c5afd28edfb6fa5e06d52a1d2f60854a5f2df95a5c589d1",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "8c4d0721c4d3328bd60782be7c4ba876d524da70a0a06cc64d77c1f1d64d7212"
+     },
+     {
+      "role": "assistant",
+      "chars": 17,
+      "sha256": "ec222009adbddc23b69638ad4111dbac13b2b4e481351eaa070597a16ca05480"
+     },
+     {
+      "role": "user",
+      "chars": 44,
+      "sha256": "c64deaebe553b6f09572d7916b1b447fcce5d41e47965dc4a2a46c1cad3bbe20"
+     },
+     {
+      "role": "assistant",
+      "chars": 13,
+      "sha256": "810d7c3ca6aa6411102588f8636833035138a35f32f5e7b2df96d2ab2dc4d660"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "f16d977f1f3841cb3ca1f6545e0daf77b461c88b2b4e25d25bfac81a281865f5"
+     },
+     {
+      "role": "assistant",
+      "chars": 12,
+      "sha256": "5e44c682b0c37c7f4d8908cf13557f5c078273c17144545dd656a7a11ebb31df"
+     },
+     {
+      "role": "user",
+      "chars": 64,
+      "sha256": "046acecc0040844f92ddd2445895fb568ba396911d153012626298cd2f353f06"
+     },
+     {
+      "role": "assistant",
+      "chars": 51,
+      "sha256": "81c8b4e63221d8d72046c2b7e36dd31543f0c61b7393a0679c944ceee6c34d44"
+     },
+     {
+      "role": "user",
+      "chars": 29,
+      "sha256": "f8a4275917c099e0ee01537e8b81fef162eed1a81f464b118bd8e7b2db9c6292"
+     }
+    ]
+   }
+  ],
+  "provider_failures": [
+   {
+    "sha256": "c6e6ad703e45440c8b9bf06ea2e8edba41bfa6eca03a86bf0822db48ddb93a96",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     }
+    ]
+   },
+   {
+    "sha256": "0d2d5861577fa57b663691dc0e6f2910cc01c0f40d1204e72827956119fc9dec",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "8e07a04c8e0035dfc1e480bf829bfa85033c1075ecca30445075fa6fa52573f3",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     }
+    ]
+   },
+   {
+    "sha256": "34068b8065a0cb4ca1fe19a31c1ef22411ffa15cfb475aa16920510d201e1f3f",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "041c15bf71d6218bd12feddccaa67893e19f38c3765d7b522e4ce8c72723d547",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "a319e3bd3b0107b4fca8f02401710d325907c82a5893b4e1dea3abab404de724"
+     },
+     {
+      "role": "assistant",
+      "chars": 29,
+      "sha256": "5823e523c6dd1361bb6d1703331ae4846c0b8a7e854629a7d44afc921d82aec6"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ],
+  "lost_connection": [
+   {
+    "sha256": "f4746e0afe0e432e9323a10980e62236f372804d98c59bac76de1954d4a8f366",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     }
+    ]
+   },
+   {
+    "sha256": "4f248ddfeaaf8daefb9293fa5fde07c4a44f4b1d636c258b10a657a27341568f",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     }
+    ]
+   },
+   {
+    "sha256": "1040e7fedc339a48e32b8574fd602553596d886212e964bbcbbec4a4ed8d5f62",
+    "parameters": {
+     "model": "openai/gpt-oss-120b",
+     "temperature": 0.4,
+     "reasoning_effort": "low",
+     "max_completion_tokens": 600
+    },
+    "messages": [
+     {
+      "role": "system",
+      "chars": 2576,
+      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+     },
+     {
+      "role": "assistant",
+      "chars": 146,
+      "sha256": "8947f1f2344b9abb810222833a0d7b4b359e8768f8fca11da57e0df26f268ab7"
+     },
+     {
+      "role": "user",
+      "chars": 24,
+      "sha256": "824d867936c7cb73a2e7682871833961190291c00e0ca15a6948ec0296019db5"
+     },
+     {
+      "role": "user",
+      "chars": 16,
+      "sha256": "37e79c35d4fee75c4b225c6b8caa30481e72868356f37bd2f53c43aac43e9a29"
+     },
+     {
+      "role": "user",
+      "chars": 30,
+      "sha256": "b31ddce802528151c2a1700aae8c361637c972268d7f0885b5f1cf52356ad351"
+     },
+     {
+      "role": "assistant",
+      "chars": 15,
+      "sha256": "cbffbaeabc8e164c69514b5d271e828e5734544195fec0aa0bde0b443eb56669"
+     },
+     {
+      "role": "user",
+      "chars": 25,
+      "sha256": "b18d095dc6330ab1ac440dbe86bbdc911c6a7cd01f28e56b293d08a1cae08276"
+     }
+    ]
+   }
+  ]
+ }
+}

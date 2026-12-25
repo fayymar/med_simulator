@@ -73,6 +73,10 @@ SUPABASE_URL=... SUPABASE_SERVICE_KEY=... SUPABASE_SCHEMA=medsim_en GROQ_API_KEY
 
 Open http://127.0.0.1:8000/.
 
+## Tests
+
+`python -m pytest` — see `tests/README.md`.
+
 ## Licences
 
 The MACS MRI images are from Radiopaedia.org (CC BY-NC-SA).
