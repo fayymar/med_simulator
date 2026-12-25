@@ -120,6 +120,18 @@ def test_every_opened_image_needs_a_description(app, student):
     assert "you cannot see the images" in prompt and case["labs"]["adrenal_mri"]["rows"][0]["v"] in prompt
 
 
+def test_an_image_comes_without_its_report(app, student):
+    for slug in CASE_IDS:
+        labs = json.loads((ROOT / f"cases/{slug}.json").read_text(encoding="utf-8"))["en"]["labs"]
+        keys = [key for key, r in labs.items() if r.get("images")]
+        attempt_id = start(app, student, slug)
+        ordered = order(student, attempt_id, "labs", keys)
+        seen = ordered.text + act(student, attempt_id, "open").text
+        assert all(r["images"] and r["rows"] == [] for r in ordered.json()["results"])
+        for row in (row for key in keys for row in labs[key]["rows"] if len(row["v"]) > 12):
+            assert json.dumps(row["v"], ensure_ascii=False)[1:-1] not in seen
+
+
 def test_an_image_not_opened_asks_for_nothing(app, student):
     attempt_id = start(app, student)
     go_to(student, attempt_id, "labs")

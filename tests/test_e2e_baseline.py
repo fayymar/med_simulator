@@ -101,7 +101,8 @@ def test_every_result_of_the_case_is_shown_as_written(page, case_id):
             result = case[stage].get(key)
             if result:
                 title = result.get("name") or label if stage == "labs" else label
-                rows = [[r["k"], r["v"], r.get("r") or ""] for r in result.get("rows") or []]
+                rows = [] if result.get("images") else [  # an image comes without its report
+                    [r["k"], r["v"], r.get("r") or ""] for r in result.get("rows") or []]
                 expected.append({"title": title, "rows": rows, "images": [(ROOT / i["src"]).read_bytes() for i in result.get("images") or []]})
             else:
                 expected.append({"title": label, "rows": [["", NOT_AVAILABLE, ""]], "images": []})

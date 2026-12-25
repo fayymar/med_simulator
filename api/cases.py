@@ -123,6 +123,7 @@ def result(case: dict, attempt_id: str, stage: str, key: str, label: str = None)
     """What an ordered item shows. Without data it says only that there is none.
 
     `label` is the student's own wording of a request that is not in the catalogue.
+    With images the student gets only the images: the written report would give away the description they must write.
     """
     if key.startswith(OWN_WORDS):
         return {"key": key, "label": label, "available": False}
@@ -131,7 +132,7 @@ def result(case: dict, attempt_id: str, stage: str, key: str, label: str = None)
         return {"key": key, "label": LABELS[stage][key], "available": False}
     title = (found.get("name") if stage == "labs" else None) or LABELS[stage][key]
     return {"key": key, "label": LABELS[stage][key], "available": True, "title": title,
-            "rows": found.get("rows") or [], "images": _images(case, attempt_id, found.get("images"))}
+            "rows": [] if found.get("images") else found.get("rows") or [], "images": _images(case, attempt_id, found.get("images"))}
 
 
 def shown_images(case: dict, orders: list) -> dict:
@@ -182,7 +183,7 @@ CASE DATA (use only this):
 
 
 def _image_findings(case: dict) -> str:
-    """The reports that go with the images. The reviewer cannot see the images themselves."""
+    """The reports of the images, for the reviewer, who cannot see the images. The student never gets them."""
     lines = []
     for stage in LABELS:
         for r in (case.get(stage) or {}).values():
@@ -208,7 +209,7 @@ Available history (the patient knows ONLY this; anything else they answer "I don
 {_history_lines(case)}
 Exam items with recorded findings (for reference, not a required list): {', '.join(case.get('exam') or {}) or '-'}
 Investigations with recorded results (for reference, not a required list): {', '.join(labs) or '-'}{shown}
-Recorded findings for the images (you cannot see the images):
+Reports of the images (the student saw only the images, never these reports; you cannot see the images):
 {_image_findings(case)}
 Correct diagnosis: {case['correct_diagnosis']}
 Key points: {' | '.join(case['key_points'])}

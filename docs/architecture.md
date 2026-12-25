@@ -98,7 +98,8 @@ the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `re
 - **Results** come only from the case version. An item without data answers "The information you requested is not
   available." An order is recorded once, with its time; `requested_as` keeps the student's wording.
 - **Images**: each opened image adds a required task `image_<asset ID>` to its stage. Images that were not opened add
-  nothing. The reviewer model cannot see images: it gets the written findings of the case instead.
+  nothing. The reviewer model cannot see images: it gets the written report of the case instead.
+  The student gets an image without its report, which would give away the description.
 
 ## Difficulty
 
