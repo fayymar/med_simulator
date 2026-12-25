@@ -2,7 +2,7 @@
 
 The real page is driven in a browser, the real backend builds the request, and a
 local stand-in for Groq records what arrives. So the check does not depend on
-where the prompt is assembled (browser today, server later).
+where the prompt is assembled (in the browser until phase 1, on the server since).
 
 This repository is public, so golden/patient_payloads.json holds SHA-256 digests
 of the texts, not the texts. See tests/README.md for how to see a readable diff.
@@ -162,12 +162,13 @@ def test_golden_file_contains_no_case_text():
 def test_code_defaults(monkeypatch):
     """The values the baseline was recorded with, in readable form."""
     import importlib
-    for name in ("CHAT_MODEL", "GROQ_MODEL", "GROQ_URL"):
+    for name in ("CHAT_MODEL", "GROQ_MODEL", "GROQ_URL", "AI_PROVIDER", "PATIENT_AI", "EVALUATOR_AI"):
         monkeypatch.delenv(name, raising=False)
-    from api import main
-    main = importlib.reload(main)
-    assert main.CHAT_MODEL == main.GROQ_MODEL == "openai/gpt-oss-120b"
-    assert main.GROQ_URL == "https://api.groq.com/openai/v1/chat/completions"
+    from api import config
+    config = importlib.reload(config)
+    assert config.CHAT_MODEL == config.GROQ_MODEL == "openai/gpt-oss-120b"
+    assert config.PATIENT_AI == config.EVALUATOR_AI == "groq"
+    assert config.GROQ_URL == "https://api.groq.com/openai/v1/chat/completions"
 
     golden = json.loads(GOLDEN_FILE.read_text(encoding="utf-8"))
     parameters = [t["parameters"] for s in golden.values() for turns in s.values() for t in turns]

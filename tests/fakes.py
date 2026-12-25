@@ -1,4 +1,5 @@
 """Local stand-ins for Groq and Supabase. Nothing here talks to the internet."""
+import itertools
 import json
 import re
 import threading
@@ -38,7 +39,7 @@ class _Server:
                 self.end_headers()
                 self.wfile.write(body)
 
-            do_GET = do_POST = do_PATCH = do_DELETE = _handle
+            do_GET = do_POST = do_PATCH = _handle
 
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._httpd.server_address[1]}"
@@ -88,18 +89,37 @@ class FakeGroq(_Server):
 
 
 class FakeSupabase(_Server):
-    """The small part of PostgREST the backend uses: eq/in filters, order, select, insert, patch."""
+    """The small part of PostgREST the backend uses: eq/in/is filters, order, select, insert, patch."""
 
-    TABLES = ("organizations", "students", "admins", "attempts", "feedback")
+    # Columns that must be unique together, as in api/migrations.
+    UNIQUE = {
+        "organizations": [], "students": [("login",)], "admins": [("login",)], "attempts": [], "feedback": [],
+        "student_tokens": [("token_hash",)], "sessions": [("token_hash",)], "audit_log": [],
+        "cases": [("slug",)], "case_versions": [("case_id", "version")],
+        "case_assets": [("case_version_id", "source_path")],
+        "attempt_messages": [("attempt_id", "seq"), ("attempt_id", "client_id")],
+        "attempt_orders": [("attempt_id", "stage", "item_key")],
+    }
+    DEFAULTS = {
+        "attempts": {"status": "completed", "case_version_id": None, "evaluation": None, "blocks": {}},
+        "feedback": {"status": "new", "organization_id": None},
+        "student_tokens": {"revoked_at": None, "last_used_at": None},
+        "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
+        "cases": {"organization_id": None, "is_active": True},
+        "case_versions": {"status": "draft"},
+        "attempt_messages": {"client_id": None},
+    }
 
     def __init__(self):
         self.reset()
         super().__init__()
 
     def reset(self):
-        self.tables = {name: [] for name in self.TABLES}
+        self.tables = {name: [] for name in self.UNIQUE}
         self.schemas_used = set()
         self.fail_inserts_into = set()
+        self.fail_updates_of = set()
+        self._ids = itertools.count(1)
 
     def _matches(self, row, filters):
         for column, condition in filters:
@@ -112,6 +132,9 @@ class FakeSupabase(_Server):
             elif op == "in":
                 if actual not in value.strip("()").split(","):
                     return False
+            elif op == "is" and value == "null":
+                if row.get(column) is not None:
+                    return False
             else:
                 raise AssertionError(f"FakeSupabase: unsupported filter {column}={condition}")
         return True
@@ -123,32 +146,39 @@ class FakeSupabase(_Server):
         self.schemas_used.add(headers.get("accept-profile"))
         self.schemas_used.add(headers.get("content-profile"))
         params = parse_qsl(parts.query)
-        special = {k: v for k, v in params if k in ("select", "order", "limit")}
+        special = {k: v for k, v in params if k in ("select", "order", "limit", "on_conflict")}
         filters = [(k, v) for k, v in params if k not in special]
         rows = self.tables[table]
 
         if method == "POST":
             if table in self.fail_inserts_into:
                 return 500, {"message": "insert failed"}
-            now = datetime.now(timezone.utc).isoformat()
-            defaults = {"id": str(uuid.uuid4()), "created_at": now}
-            if table == "attempts":
-                defaults["started_at"] = now
-            if table == "feedback":
-                defaults["status"] = "new"
-            row = {**defaults, **json.loads(raw)}
-            rows.append(row)
-            return 201, [row]
+            body = json.loads(raw)
+            added = []
+            for new in body if isinstance(body, list) else [body]:
+                now = datetime.now(timezone.utc).isoformat()
+                row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
+                row = {"id": row_id, "created_at": now, **self.DEFAULTS.get(table, {}), **new}
+                if any(all(row.get(c) is not None and row.get(c) == old.get(c) for c in columns)
+                       for columns in self.UNIQUE[table] for old in rows + added):
+                    if "resolution=ignore-duplicates" in headers["prefer"]:
+                        continue
+                    return 409, {"message": "duplicate key"}
+                added.append(row)
+            rows.extend(added)
+            return 201, added
 
         found = [r for r in rows if self._matches(r, filters)]
         if method == "PATCH":
+            if table in self.fail_updates_of:
+                return 500, {"message": "update failed"}
             for row in found:
                 row.update(json.loads(raw))
             return 200, found
         if method == "GET":
             if "order" in special:
                 column, _, direction = special["order"].partition(".")
-                found.sort(key=lambda r: str(r.get(column)), reverse=direction == "desc")
+                found.sort(key=lambda r: (isinstance(r.get(column), int) and r[column], str(r.get(column))), reverse=direction == "desc")
             if "limit" in special:
                 found = found[: int(special["limit"])]
             columns = special.get("select", "*")

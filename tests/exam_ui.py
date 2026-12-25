@@ -3,11 +3,20 @@ import re
 
 from playwright.sync_api import Page, expect
 
-from conftest import STUDENT_A
+from api.auth import STUDENT_COOKIE
+from conftest import STUDENT_A, add_session
+
+
+def sign_in(page: Page, cookie=STUDENT_COOKIE, **owner):
+    """Gives the browser a session, by default of student A."""
+    secret = add_session(page.app, **(owner or {"student_id": STUDENT_A}))
+    page.context.add_cookies([{"name": cookie, "value": secret, "url": page.app.url}])
 
 
 def open_case(page: Page, case_id: str):
-    page.goto(f"/exam.html?student_id={STUDENT_A}&name=STU-901&case={case_id}")
+    """case_id is the name of the case file."""
+    sign_in(page)
+    page.goto(f"/exam.html?case={page.app.case_id(case_id)}")
     expect(page.locator("#instr-start-btn")).to_be_enabled()
 
 
@@ -46,3 +55,4 @@ def order(page: Page, stage: str, keys=None):
         for key in keys:
             page.check(f".modal-checkbox[value='{key}']")
     page.click("#modal-confirm-btn")
+    expect(page.locator("#catalog-modal")).not_to_have_class(re.compile(r"\bshow\b"))
