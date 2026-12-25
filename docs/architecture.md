@@ -74,14 +74,18 @@ time. An attempt keeps the version it started with. `content` is `JSON`, not `JS
 
 Tables are added by the phase that uses them. Agreed shape, so that content can be prepared now:
 
-- **Difficulty profile** (phases 3–4), one per version and level (`easy`, `intermediate`, `advanced`): `tasks`,
-  `rubric`, `passing_threshold` (empty until faculty sets it), `status`, `approved_by`, `approved_at`. A version can be
-  published only with all three approved.
+- **Rubric** (phases 3–4), one per case version, the same at every difficulty: `tasks`, `weights`, `criteria`,
+  `passing_threshold` (empty until faculty sets it), `status`, `approved_by`, `approved_at`. A version can be published
+  only with its rubric approved.
   - Task: `{id, stage, type, label, required, order, image?}`; `type` is `answer`, `summary` or `image_description`.
-  - Rubric: `{weights: {stage: percent, total 100}, criteria: [...]}`; criterion: `{id, stage, task_id?, expected,
-    alternatives[], max_points, partial_credit?, applies_when?, critical, image?, evidence}`.
+  - Weights: `{stage: percent}`, total 100. Criterion: `{id, stage, task_id?, expected, alternatives[], max_points,
+    partial_credit?, applies_when?, critical, image?, evidence}`.
   - `image` is the image's `source_path`; IDs never change once used.
-- **Attempt** (phase 2): mode, difficulty and profile, time allocation, stage states with server deadlines, answers
+- **Difficulty rules** (phases 3–4), one shared, versioned set for all cases. A level (`easy`, `intermediate`,
+  `advanced`) changes only the hints and how demanding the grading is: `{hints: {stage: text}, required_depth,
+  partial_credit_policy}`. It never changes the AI patient, the tasks or the criteria. Hints are the same for every
+  case, so they cannot give away an answer.
+- **Attempt** (phase 2): mode, difficulty level and version of the rules, time allocation, stage states with server deadlines, answers
   with revisions. Pinned at the start.
 - **Grading queue** (phase 5): one job per submitted attempt with state, number of tries and time of the next one;
   the AI evaluation is never overwritten, instructor corrections are separate rows.
