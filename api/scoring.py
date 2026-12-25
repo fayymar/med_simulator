@@ -1,6 +1,6 @@
 """Scores by a rubric. Everything that can be decided without the AI is decided here, and the AI's answer is checked.
 
-Criterion → points → score of the stage (0-100) → total, by the weights of the stages. The formulas are in
+Criterion → points → points at the level of difficulty → score of the stage (0-100) → total, by the weights of the stages. The formulas are in
 docs/architecture.md, "Grading". Nothing here calls the AI or the database.
 """
 from decimal import ROUND_HALF_UP, Decimal
@@ -118,6 +118,8 @@ def to_judge(rubric: dict, case: dict, work: Work) -> tuple:
         # In the rubric `evidence` is the data of the case behind the criterion; for the AI that word means quotes.
         asked[c["id"]]["case_data"] = asked[c["id"]].pop("evidence", "")
         asked[c["id"]]["sources"] = outcome.get("sources", [])
+        if c["task_id"] and not c["image"]:
+            asked[c["id"]]["judge_reasons"] = True
         if outcome.get("lacking"):
             asked[c["id"]]["at_most_part"] = f"Not ordered: {names(c['stage'], outcome['lacking'])}"
     return known, asked
@@ -155,11 +157,16 @@ def check(entry: dict, asked: dict, work: Work, known: dict = None) -> dict:
         raise ValueError(f"full points are impossible. {asked['at_most_part']}")
     if not texts["feedback"]:
         raise ValueError("feedback is empty")
+    reasons = entry.get("reasons") if asked.get("judge_reasons") else "not_needed"
+    if type(entry.get("content_complete")) is not bool or reasons not in ("given", "missing", "not_needed"):
+        raise ValueError("content_complete must be true or false, reasons one of given, missing, not_needed")
+    # Correct, but not explained: at some levels this is enough, see apply_level.
+    bare = reasons == "missing" and entry["content_complete"] and not asked.get("at_most_part")
     given = entry.get("evidence") if isinstance(entry.get("evidence"), list) else []
     evidence = [{"source": e["source"], "quote": _text(e["quote"])} for e in given if _quoted(e, work.sources, asked["sources"])]
-    if points and not evidence:
+    if (points or bare) and not evidence:
         raise ValueError("no quote is in the allowed sources word for word: quote exactly, or give 0 points")
-    return {"applicable": True, "points": points, "evidence": evidence, **texts}
+    return {"applicable": True, "points": points, "evidence": evidence, "reasons": reasons, "complete_without_reasons": bare, **texts}
 
 
 def read_answer(answer: dict, asked: dict, known: dict, work: Work) -> tuple:
@@ -178,6 +185,26 @@ def read_answer(answer: dict, asked: dict, known: dict, work: Work) -> tuple:
         except ValueError as e:
             problems[key] = str(e)
     return outcomes, problems
+
+
+# ── The level of difficulty ──────────────────────────
+def apply_level(outcome: dict, criterion: dict, level: dict) -> dict:
+    """What a conclusion without reasons is worth at this level: `without_reasons` in difficulty.json, as shares of the points.
+
+    `at_most` limits every such answer; `at_least` lifts one that is correct in everything else. The AI does not know the
+    level, so the same work never gets less at an easier one.
+    """
+    rule = (level or {}).get("without_reasons")
+    if not rule or not outcome["applicable"] or outcome.get("reasons") != "missing":
+        return outcome
+    full, points = _exact(criterion["max_points"]), _exact(outcome["points"])
+    low = full * _exact(rule["at_least"]) if outcome["complete_without_reasons"] else Fraction(0)
+    new = max(low, min(points, full * _exact(rule["at_most"])))
+    if new == points:
+        return outcome
+    note = (f"At the level {level['name']} a correct conclusion is enough, so the missing reasons cost no points." if new == full else
+            f"At the level {level['name']} an answer without reasons gets at most {float(rule['at_most']):.0%} of the points.")
+    return {**outcome, "points": round(float(new), 2), "points_before_level": outcome["points"], "level_note": note}
 
 
 # ── Arithmetic ───────────────────────────────────────

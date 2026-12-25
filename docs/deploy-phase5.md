@@ -19,6 +19,7 @@ Scores appear only for cases whose published version has a rubric, and only in a
 
 ## Rolling back
 
-Deploy the previous commit; the new tables, columns and triggers may stay. The previous version shows an evaluation with scores as
+Deploy the previous commit **with the new `api/difficulty.json`**: attempts started meanwhile are bound to version 2 of the rules,
+which the previous version does not know, and it fails on them otherwise. The file only adds a version. The new tables, columns and triggers may stay. The previous version shows an evaluation with scores as
 two lists, without the scores, and makes reviews when the student opens the attempt. Attempts of cases with a rubric that it reviews
 get no score later either: the first evaluation stays. Jobs of the meantime are closed when the new code is back.

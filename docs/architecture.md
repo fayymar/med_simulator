@@ -130,7 +130,7 @@ the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `re
 `api/difficulty.json` holds the rules by version, one set for all cases: hints per stage, required depth, how partly
 correct answers count. An attempt keeps its level and the version of the rules (`difficulty`, `difficulty_version`),
 which the database does not let anybody change. **Do not edit a version that attempts have used: add the next one.**
-The texts of version 1 are a proposal, not yet approved by faculty. The patient, results, catalogue, tasks and time do
+Version 2 adds what an answer without reasons is worth, see "Grading". The rules are a proposal, not yet approved by faculty. The patient, results, catalogue, tasks and time do
 not depend on the level. A case may replace the hints of Easy and Intermediate with its own (`hints` in its content).
 
 ## Case versions
@@ -190,11 +190,18 @@ submitted ─(database trigger)─▶ job: pending ─▶ running ─▶ done, a
 - **Without the AI** (`api/scoring.py`): an unanswered question, a missing order and an undescribed image get 0 points, and a
   criterion that only asks for orders is counted. An image that was not opened costs points once: if another criterion of the stage
   requires the investigation that shows it, the image's own criterion does not apply; otherwise it gets 0.
-- **With the AI** (`api/evaluation.py`): it gets the facts of the case, the level, the figures the student saw, the student's work
+- **With the AI** (`api/evaluation.py`): it gets the facts of the case, the figures the student saw, the student's work
   as data, and only the criteria still open. For each it returns points, reasons and quotes. **Points count only with a quote that
   is word for word in the right answer.** Also refused: points outside the range, a part of the points where the rubric describes
   none, "does not apply" for a criterion without a condition, a criterion judged twice or not at all. Refused criteria are asked
   about once more; if they are still wrong, the try has failed. A failure never becomes a 0.
+- **Level**: the AI is not told the level. For each written answer it also says whether everything expected is there and whether the
+  conclusion is supported with data of the case. The server then applies `without_reasons` of `api/difficulty.json`: at Easy a correct
+  conclusion without reasons gets all the points, at Intermediate at most 75%, at Advanced at most 50%. Wrong or missing content costs
+  the same at every level, and so do orders and descriptions of images. So the same judgement never gives less at an easier level.
+  The shares are a proposal for the faculty. They came with version 2 of the rules: an attempt started under version 1 is
+  scored without them, and any change of the shares needs a new version. The evaluation keeps the points before the level (`points_before_level`)
+  and the shares used.
 - **Score of a stage** = 100 × points / possible points of the criteria that apply, to one decimal, halves up. **Total** = sum of
   (score × weight) / 100, from these rounded scores, rounded in the same way. **Passed** if the total is at least the pass mark.
   A critical mistake (a `critical` criterion with 0 points) is shown and changes nothing.
