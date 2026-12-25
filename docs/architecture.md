@@ -1,6 +1,6 @@
 # Access, API and data
 
-Status after phase 2 (attempts). Later phases are marked.
+Status after phase 3 (examinations, images, difficulty). Later phases are marked.
 
 ## Roles
 
@@ -36,14 +36,14 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 |---|---|
 | `POST /api/login` | `{token}` or `{login, password}` |
 | `POST /api/change-password`, `POST /api/logout`, `GET /api/me` | |
-| `GET /api/cases`, `GET /api/cases/{id}` | Teasers; patient's age and gender before the start |
-| `POST /api/attempts` | `{case_id, minutes: {stage: n}, page}`: starts an attempt, or goes on with the unfinished one. Returns the state: clock, tasks, answers, dialogue, results, the common catalogue |
+| `GET /api/cases`, `GET /api/cases/{id}` | Teasers; patient's age and gender and the levels before the start |
+| `POST /api/attempts` | `{case_id, minutes: {stage: n}, difficulty, page}`: starts an attempt, or goes on with the unfinished one. Returns the state: clock, tasks, answers, dialogue, results, the common catalogue |
 | `POST /api/attempts/{id}/open` | `{page}`: the same state after a reload; from now on only this page may change it |
 | `POST /api/attempts/{id}/answers` | `{page, stage, answers: {task: text}}`: autosave; without answers it returns only the clock |
 | `POST /api/attempts/{id}/advance` | `{page, stage, answers}`: closes a stage; repeating it is safe |
 | `POST /api/attempts/{id}/pause`, `/resume` | `{page}`: practice only |
 | `POST /api/attempts/{id}/chat` | `{page, questions: [{id, text}]}`: questions not answered yet; returns the turns from the first of them |
-| `POST /api/attempts/{id}/orders` | `{page, stage, keys}`: results of examinations or investigations |
+| `POST /api/attempts/{id}/orders` | `{page, stage, keys}` or `{page, stage, text, as_written?}`: results of examinations or investigations, and the tasks of the stage |
 | `GET /api/attempts/{id}/assets/{id}` | An image, once its investigation has been ordered |
 | `POST /api/attempts/{id}/finish` | Only for attempts started before phase 2 |
 | `POST /api/attempts/{id}/review` | AI review of saved work; repeat it if it failed |
@@ -87,6 +87,27 @@ A refused change answers with a `code` that tells the page what to do: `stage`, 
 the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `reload` (page older than the server), `old`
 (attempt from before phase 2).
 
+## Examinations and investigations
+
+- **One catalogue** (`api/catalogue.json`): keys, names, synonyms, categories. It is the same in every case and at every
+  level and says nothing about what a case has. Keys used by cases must not change. The page searches it: exact names
+  first, then beginnings and parts of names, and misspelt words only when nothing else fits.
+- **Requests in own words** are matched by the server (`api/catalogue.py`) only when the text is exactly the name or a
+  synonym of one item. Otherwise the answer is `choices` (what it may mean) or `other_stage`, and nothing is ordered.
+  With `as_written` the request is recorded under `own:<text>` and has no result. No AI takes part in this.
+- **Results** come only from the case version. An item without data answers "The information you requested is not
+  available." An order is recorded once, with its time; `requested_as` keeps the student's wording.
+- **Images**: each opened image adds a required task `image_<asset ID>` to its stage. Images that were not opened add
+  nothing. The reviewer model cannot see images: it gets the written findings of the case instead.
+
+## Difficulty
+
+`api/difficulty.json` holds the rules by version, one set for all cases: hints per stage, required depth, how partly
+correct answers count. An attempt keeps its level and the version of the rules (`difficulty`, `difficulty_version`),
+which the database does not let anybody change. **Do not edit a version that attempts have used: add the next one.**
+The texts of version 1 are a proposal, not yet approved by faculty. The patient, results, catalogue, tasks and time do
+not depend on the level.
+
 ## Case versions
 
 `cases` (neutral ID for students, staff-only `slug`) → `case_versions` → `case_assets`. A draft can be edited; a
@@ -97,19 +118,15 @@ time. An attempt keeps the version it started with. `content` is `JSON`, not `JS
 
 Tables are added by the phase that uses them. Agreed shape, so that content can be prepared now:
 
-- **Rubric** (phases 3–4), one per case version, the same at every difficulty: `tasks`, `weights`, `criteria`,
+- **Rubric** (phase 4), one per case version, the same at every difficulty: `tasks`, `weights`, `criteria`,
   `passing_threshold` (empty until faculty sets it), `status`, `approved_by`, `approved_at`. A version can be published
   only with its rubric approved.
   - Task: `{id, stage, type, label, required, order, image?}`; `type` is `answer`, `summary` or `image_description`.
   - Weights: `{stage: percent}`, total 100. Criterion: `{id, stage, task_id?, expected, alternatives[], max_points,
     partial_credit?, applies_when?, critical, image?, evidence}`.
   - `image` is the image's `source_path`; IDs never change once used.
-- **Difficulty rules** (phases 3–4), one shared, versioned set for all cases. A level (`easy`, `intermediate`,
-  `advanced`) changes only the hints and how demanding the grading is: `{hints: {stage: text}, required_depth,
-  partial_credit_policy}`. It never changes the AI patient, the tasks or the criteria. Hints are the same for every
-  case, so they cannot give away an answer.
-- **Attempt**: phase 3 adds the difficulty level and the version of its rules, pinned at the start. Written tasks come from
-  `cases.tasks` until phase 4 moves them into the rubric; their IDs stay.
+- **Written tasks** come from `cases.tasks` until phase 4 moves them into the rubric; their IDs stay. In exams (phase 6)
+  the instructor sets the level, not the student.
 - **Grading queue** (phase 5): one job per submitted attempt with state, number of tries and time of the next one;
   the AI evaluation is never overwritten, instructor corrections are separate rows.
 - **Groups and exam sessions** (phase 6): groups and members by anonymous ID; exam with window, cases, order, limit.

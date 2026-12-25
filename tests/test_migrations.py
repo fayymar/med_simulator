@@ -12,7 +12,7 @@ from fakes import FakeSupabase
 
 MIGRATIONS = ROOT / "api" / "migrations"
 FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql",
-         "004_attempt_workflow.sql"]
+         "004_attempt_workflow.sql", "005_difficulty_and_requests.sql"]
 BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
     Path(p).parent for p in [shutil.which("initdb")] if p]
 
@@ -115,6 +115,34 @@ def test_phase_2_keeps_attempts_and_the_previous_version_working(sql):
            UPDATE medsim_en.attempts SET status = 'submitted', blocks = '{"b": 2}', diagnosis = 'd' WHERE status = 'in_progress';
            UPDATE medsim_en.attempts SET status = 'completed', evaluation = '{"c": 3}' WHERE status = 'submitted';""")
     assert sql("SELECT count(*) FROM medsim_en.attempts WHERE status = 'completed'") == ["3"]
+
+
+def test_phase_3_keeps_attempts_and_the_previous_version_working(sql):
+    migrate(sql, *FILES[:4])
+    sql(OLD_DATA + OLD_ATTEMPT)
+    sql("INSERT INTO medsim_en.attempt_orders (attempt_id, stage, item_key, label, available) "
+        "SELECT id, 'labs', 'cbc', 'CBC', true FROM medsim_en.attempts")
+    before = sql("SELECT id, status, blocks, evaluation FROM medsim_en.attempts")
+    migrate(sql, FILES[4], FILES[4])
+    assert sql("SELECT id, status, blocks, evaluation FROM medsim_en.attempts") == before
+    assert sql("SELECT difficulty IS NULL, difficulty_version IS NULL FROM medsim_en.attempts") == ["t|t"]
+    assert sql("SELECT label, requested_as IS NULL FROM medsim_en.attempt_orders") == ["CBC|t"]
+    sql(OLD_ATTEMPT)  # the previous version can still save
+
+
+def test_the_level_is_fixed_at_the_start(sql):
+    migrate(sql, *FILES)
+    sql(OLD_DATA)
+    start = ("INSERT INTO medsim_en.attempts (student_id, status, difficulty, difficulty_version) "
+             "SELECT id, 'in_progress', {} FROM medsim_en.students")
+    for wrong in ("'hard', 1", "'easy', NULL", "NULL, 1"):
+        with pytest.raises(Refused, match="check constraint"):
+            sql(start.format(wrong))
+    sql(start.format("'easy', 1"))
+    for change in ("difficulty = 'advanced'", "difficulty_version = 2", "difficulty = NULL, difficulty_version = NULL"):
+        with pytest.raises(Refused, match="cannot be changed"):
+            sql(f"SET ROLE service_role; UPDATE medsim_en.attempts SET {change}")
+    sql("SET ROLE service_role; UPDATE medsim_en.attempts SET status = 'submitted'")
 
 
 def test_rules_for_attempts(sql, case):

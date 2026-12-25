@@ -135,7 +135,7 @@ def test_cases_of_another_organisation(app, student, other_student):
     assert [c["id"] for c in other_student.get("/api/cases").json()] == [ids[0], *ids[3:]]
     for case_id in ids[:3]:
         assert student.get(f"/api/cases/{case_id}").status_code == 404
-        assert student.post("/api/attempts", json={"case_id": case_id, "minutes": MINUTES, "page": PAGE}).status_code == 404
+        assert student.post("/api/attempts", json={"case_id": case_id, "minutes": MINUTES, "difficulty": "easy", "page": PAGE}).status_code == 404
 
 
 # ── Other people's attempts ──────────────────────────
@@ -158,7 +158,7 @@ def test_another_students_attempt_does_not_exist(app, student, other_student):
 
 def test_the_browser_cannot_choose_identity_or_case_context(app, student):
     body = {"case_id": app.case_id(CASE_IDS[0]), "student_id": STUDENT_B, "organization_id": ORG_B,
-            "minutes": MINUTES, "page": PAGE,
+            "minutes": MINUTES, "difficulty": "easy", "page": PAGE,
             "mode": "exam", "allocation": {"final": 9999}, "status": "completed", "case_context": "FORGED", "evaluation": {"positive_points": ["FORGED"]}}
     attempt_id = student.post("/api/attempts", json=body).json()["attempt_id"]
     student.post(f"/api/attempts/{attempt_id}/chat", json={

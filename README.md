@@ -21,7 +21,7 @@ One Render web service runs from this branch and serves both the pages and the A
 | AI | Groq, model `openai/gpt-oss-120b` (default), or Claude Haiku 5.5: see below |
 
 Roles, API and data: `docs/architecture.md`. Moving an existing installation to this version: `docs/deploy-phase1.md`,
-then `docs/deploy-phase2.md`.
+then `docs/deploy-phase2.md` and `docs/deploy-phase3.md`.
 
 ### Render service settings
 
@@ -71,6 +71,9 @@ the user, so a "Hello." goes before the patient's greeting; it does not accept `
 - Work is saved while the student types. After a reload or a lost connection the case goes on from the same place.
 - Questions to the patient and written answers must be in English. Text in Cyrillic or other
   non-Latin scripts is rejected with a warning; the evaluator treats non-English answers as not given.
+- The student chooses a level: Easy, Intermediate or Advanced. It changes only the hints and how demanding the review is.
+- Examinations and investigations are found by search in one catalogue, the same in every case, or requested in own words.
+- Every image that is opened needs a written description.
 - Examinations and investigations missing from a case answer
   "The information you requested is not available."
 

@@ -151,7 +151,8 @@ async def reset_password(student_id: str, request: Request, response: Response):
 async def student_attempts(student_id: str, request: Request):
     staff = await auth.require_staff(request)
     student = await scoped(staff, "students", student_id, "student", "id,organization_id")
-    rows = await db.select("attempts", "id,case_title,status,started_at,finished_at,duration_seconds,voided_at,allocation",
+    rows = await db.select("attempts", "id,case_title,status,started_at,finished_at,duration_seconds,voided_at,"
+                           "difficulty,allocation",
                            student_id=db.eq(student["id"]), order="started_at.desc", **scope(staff))
     # Unfinished attempts from before phase 2 have no clock and never end: they are not shown.
     return [{k: v for k, v in a.items() if k != "allocation"} for a in rows
@@ -181,6 +182,7 @@ async def annul(attempt_id: str, request: Request):
             if not work.has_clock(attempt):
                 raise HTTPException(409, "This attempt was started on an earlier version of the site")
             case = await cases.load(attempt["case_version_id"])
+            await work.load_orders(attempt)
             now = auth.now()
             work.settle(attempt, case, now, grace=0)
             end = work.used(attempt, now)

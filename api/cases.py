@@ -3,10 +3,11 @@ import json
 from pathlib import Path
 
 from . import db
+from .catalogue import CATALOGUE, LABELS, OWN_WORDS
 
-CATALOGUE = json.loads((Path(__file__).parent / "catalogue.json").read_text(encoding="utf-8"))
-LABELS = {stage: {item["key"]: item["label"] for group in groups for item in group["items"]}
-          for stage, groups in CATALOGUE.items()}
+# {version: {level: rules}}. One set for all cases. A version that attempts have used never changes: add a new one.
+DIFFICULTY = json.loads((Path(__file__).parent / "difficulty.json").read_text(encoding="utf-8"))
+DIFFICULTY_VERSION = max(DIFFICULTY, key=int)
 
 STAGES = ("anamnesis", "exam", "preliminary_diagnosis", "labs", "final")
 TOTAL_MINUTES = 25
@@ -41,9 +42,10 @@ def _task(task_id: str, label: str, placeholder: str = "Your answer...") -> dict
     return {"id": task_id, "label": label, "placeholder": placeholder}
 
 
-def tasks(case: dict) -> dict:
+def tasks(case: dict, attempt: dict, orders: list) -> dict:
     """The answers each stage asks for, all of them required. Every stage ends with the student's own conclusion.
 
+    Each image the student has opened adds a description of it; an image that was not opened asks for nothing.
     IDs are kept with the submitted work and must not change.
     """
     asked = {stage: s["question"] for stage, s in (case.get("stages") or {}).items() if s.get("question")}
@@ -61,7 +63,32 @@ def tasks(case: dict) -> dict:
                   _task("treatment_plan", "Management plan for the MDT (clinical and non-clinical)", "Detailed plan: "
                         "further work-up, treatment, follow-up, non-clinical measures, etc.")],
     }
-    return {stage: ([_task("task_answer", asked[stage])] if stage in asked else []) + result[stage] for stage in STAGES}
+    result = {stage: ([_task("task_answer", asked[stage])] if stage in asked else []) + result[stage]
+              for stage in STAGES}
+    if attempt.get("difficulty"):  # attempts started before phase 3 have no image descriptions
+        for stage, images in shown_images(case, orders).items():
+            result[stage] = [_image_task(case, image) for image in images] + result[stage]
+    if attempt.get("difficulty") == "advanced":  # no hints, not even in the empty fields
+        result = {stage: [_task(t["id"], t["label"]) | ({"image": t["image"]} if "image" in t else {})
+                          for t in stage_tasks] for stage, stage_tasks in result.items()}
+    return result
+
+
+def _image_task(case: dict, image: dict) -> dict:
+    asset = case["assets"][image["src"]]
+    return {**_task(f"image_{asset}", f"Describe the image: {image.get('caption') or 'no caption'}",
+                    "What it shows, where the finding is and what it looks like"), "image": asset}
+
+
+# ── Difficulty ───────────────────────────────────────
+def level(attempt: dict) -> dict:
+    """The rules pinned at the start; None for attempts started before phase 3."""
+    return DIFFICULTY[str(attempt["difficulty_version"])][attempt["difficulty"]] if attempt.get("difficulty") else None
+
+
+def levels() -> list:
+    return [{"id": key, "name": rules["name"], "description": rules["description"]}
+            for key, rules in DIFFICULTY[DIFFICULTY_VERSION].items()]
 
 
 # ── What the browser may see ─────────────────────────
@@ -70,27 +97,35 @@ def intro(case: dict) -> dict:
     patient, stages = case["patient"], case.get("stages") or {}
     minutes = {s: round((stages.get(s) or {}).get("duration", 0) / 60) or DEFAULT_MINUTES[s] for s in STAGES}
     return {"patient": {k: patient.get(k) for k in ("gender", "age")},
-            "minutes": minutes if sum(minutes.values()) == TOTAL_MINUTES else DEFAULT_MINUTES}
+            "minutes": minutes if sum(minutes.values()) == TOTAL_MINUTES else DEFAULT_MINUTES, "levels": levels()}
 
 
 def _images(case: dict, attempt_id: str, images) -> list:
-    return [{"src": f"/api/attempts/{attempt_id}/assets/{case['assets'][i['src']]}",
+    return [{"id": case["assets"][i["src"]], "src": f"/api/attempts/{attempt_id}/assets/{case['assets'][i['src']]}",
              "caption": i.get("caption"), "credit": i.get("credit")} for i in images or []]
 
 
-def opening(case: dict, attempt_id: str, reached) -> dict:
-    """Case content for the page. Materials are given only for the stages already reached."""
+def opening(case: dict, attempt: dict, orders: list, reached) -> dict:
+    """Case content for the page. Materials and hints are given only for the stages already reached."""
+    attempt_id, rules = attempt["id"], level(attempt)
     materials = {}
     for stage in reached:
         if m := ((case.get("stages") or {}).get(stage) or {}).get("materials"):
             materials[stage] = {"title": m.get("title"), "text": m.get("text"), "rows": m.get("rows"),
                                 "images": _images(case, attempt_id, m.get("images"))}
-    return {"avatar": case["avatar"], "greeting": case["greeting"], "tasks": tasks(case), "materials": materials,
+    return {"avatar": case["avatar"], "greeting": case["greeting"], "tasks": tasks(case, attempt, orders),
+            "materials": materials, "difficulty": rules and rules["name"],
+            "hints": {stage: rules["hints"].get(stage, []) for stage in reached} if rules else {},
             "history_reminder": HISTORY_REMINDER, "catalogue": CATALOGUE}
 
 
-def result(case: dict, attempt_id: str, stage: str, key: str) -> dict:
-    """What an ordered item shows. Without data it says only that there is none."""
+def result(case: dict, attempt_id: str, stage: str, key: str, label: str = None) -> dict:
+    """What an ordered item shows. Without data it says only that there is none.
+
+    `label` is the student's own wording of a request that is not in the catalogue.
+    """
+    if key.startswith(OWN_WORDS):
+        return {"key": key, "label": label, "available": False}
     found = (case.get(stage) or {}).get(key)
     if not found:
         return {"key": key, "label": LABELS[stage][key], "available": False}
@@ -99,12 +134,19 @@ def result(case: dict, attempt_id: str, stage: str, key: str) -> dict:
             "rows": found.get("rows") or [], "images": _images(case, attempt_id, found.get("images"))}
 
 
-def opened_assets(case: dict, orders: list) -> set:
-    """IDs of the images this attempt has been shown."""
-    shown = [i for s in (case.get("stages") or {}).values() for i in (s.get("materials") or {}).get("images") or []]
+def shown_images(case: dict, orders: list) -> dict:
+    """{stage: images of the case content} this attempt has been shown, each once."""
+    shown = {}
+    for stage, s in (case.get("stages") or {}).items():
+        shown.setdefault(stage, []).extend((s.get("materials") or {}).get("images") or [])
     for o in orders:
-        shown += ((case.get(o["stage"]) or {}).get(o["item_key"]) or {}).get("images") or []
-    return {case["assets"][i["src"]] for i in shown}
+        found = (case.get(o["stage"]) or {}).get(o["item_key"]) or {}
+        shown.setdefault(o["stage"], []).extend(found.get("images") or [])
+    return {stage: list({i["src"]: i for i in images}.values()) for stage, images in shown.items() if images}
+
+
+def opened_assets(case: dict, orders: list) -> set:
+    return {case["assets"][i["src"]] for images in shown_images(case, orders).values() for i in images}
 
 
 # ── What the models see ──────────────────────────────
@@ -139,6 +181,18 @@ CASE DATA (use only this):
 {_history_lines(case)}"""
 
 
+def _image_findings(case: dict) -> str:
+    """The reports that go with the images. The reviewer cannot see the images themselves."""
+    lines = []
+    for stage in LABELS:
+        for r in (case.get(stage) or {}).values():
+            if r.get("images"):
+                captions = "; ".join(i.get("caption") or "no caption" for i in r["images"])
+                findings = "; ".join(f"{row['k']}: {row['v']}" for row in r.get("rows") or [])
+                lines.append(f"- {captions}: {findings or 'no written findings'}")
+    return "\n".join(lines) or "-"
+
+
 def evaluator_context(case: dict) -> str:
     patient, stages = case["patient"], case.get("stages") or {}
     materials = {stage: s["materials"] for stage, s in stages.items() if s.get("materials")}
@@ -154,6 +208,8 @@ Available history (the patient knows ONLY this; anything else they answer "I don
 {_history_lines(case)}
 Exam items with recorded findings (for reference, not a required list): {', '.join(case.get('exam') or {}) or '-'}
 Investigations with recorded results (for reference, not a required list): {', '.join(labs) or '-'}{shown}
+Recorded findings for the images (you cannot see the images):
+{_image_findings(case)}
 Correct diagnosis: {case['correct_diagnosis']}
 Key points: {' | '.join(case['key_points'])}
 This is an English-only exam: answers written in another language are not accepted and count as not given."""

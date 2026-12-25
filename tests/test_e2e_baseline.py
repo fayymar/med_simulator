@@ -88,8 +88,7 @@ def test_every_result_of_the_case_is_shown_as_written(page, case_id):
     start_case(page, case_id)
     next_stage(page, "anamnesis")
     for stage in ("exam", "labs"):
-        catalogue = page.evaluate(
-            f"{'EXAM' if stage == 'exam' else 'LAB'}_GROUPS.flatMap(g => g.items.map(i => [i.key, i.label]))")
+        catalogue = page.evaluate("s => catalogueItems(s).map(i => [i.key, i.label])", stage)
         order(page, stage)
         shown = page.evaluate("""s => [...document.querySelectorAll(`#groupresults-${s} > .result-card`)].map(c => ({
             title: c.querySelector('.result-card-title').textContent,

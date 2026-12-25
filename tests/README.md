@@ -18,6 +18,8 @@ python -m pytest
 | `test_attempts.py` | An attempt from start to review, including lost connections, failures and attempts begun before phase 2 |
 | `test_attempt_clock.py` | The server clock, stages, required answers, autosave, pause, annulment |
 | `test_e2e_attempt.py` | The same in a browser: reload, offline, two tabs, a phone |
+| `test_orders_and_levels.py` | The catalogue, requests in own words, image descriptions, difficulty levels |
+| `test_e2e_workspace.py` | The case screen in a browser: search, images, reading finished stages, screen sizes |
 | `test_api_baseline.py` | Pages and sign-in with a password |
 | `test_ai_provider.py` | The switch between Groq and Claude Haiku |
 | `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |

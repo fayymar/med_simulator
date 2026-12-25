@@ -1,116 +1,215 @@
 {
-  "exam": [
-    {"title": "📊 General Examination", "items": [
-      {"key": "vitals", "label": "Vital signs (BP, HR, RR, SpO2, t°)"},
-      {"key": "general", "label": "General appearance, skin, mucous membranes"},
-      {"key": "anthropometry", "label": "Anthropometry (height, weight, BMI)"},
-      {"key": "lymph_nodes", "label": "Lymph nodes"}
-    ]},
-    {"title": "❤️ Cardiovascular System", "items": [
-      {"key": "cardio", "label": "Heart auscultation"},
-      {"key": "peripheral_pulse", "label": "Peripheral artery pulse"},
-      {"key": "jvp", "label": "JVP / jugular vein distension"}
-    ]},
-    {"title": "🫁 Respiratory System", "items": [
-      {"key": "resp_auscultation", "label": "Lung auscultation"},
-      {"key": "chest_percussion", "label": "Chest percussion"}
-    ]},
-    {"title": "🩻 Abdomen", "items": [
-      {"key": "abdomen", "label": "Abdominal palpation and percussion"},
-      {"key": "peritoneal", "label": "Signs of peritoneal irritation"},
-      {"key": "liver_spleen", "label": "Liver and spleen palpation"}
-    ]},
-    {"title": "🧠 Neurological Status", "items": [
-      {"key": "neuro", "label": "Consciousness, orientation, reflexes"},
-      {"key": "meningeal", "label": "Meningeal signs"},
-      {"key": "gcs", "label": "Glasgow Coma Scale"}
-    ]},
-    {"title": "🦵 Extremities", "items": [
-      {"key": "extremities", "label": "Limb exam, edema, pulsation"},
-      {"key": "feet", "label": "Foot exam and sensation"},
-      {"key": "injection_sites", "label": "Injection sites (lipohypertrophy)"}
-    ]},
-    {"title": "🦋 Endocrine Status, Head and Neck", "items": [
-      {"key": "endocrine_status", "label": "Endocrine status (fat distribution, striae, muscle strength, tremor)"},
-      {"key": "thyroid_palpation", "label": "Thyroid gland palpation"},
-      {"key": "fundoscopy", "label": "Fundoscopy"},
-      {"key": "throat", "label": "Throat and tonsil exam"}
-    ]}
-  ],
-  "labs": [
-    {"title": "🩸 Complete Blood Count", "items": [
-      {"key": "cbc", "label": "CBC (complete blood count)"},
-      {"key": "wbc_diff", "label": "WBC differential"},
-      {"key": "esr", "label": "ESR"},
-      {"key": "coagulation", "label": "Coagulogram"}
-    ]},
-    {"title": "🍬 Carbohydrate Metabolism", "items": [
-      {"key": "glucose", "label": "Blood glucose"},
-      {"key": "hba1c", "label": "HbA1c"},
-      {"key": "insulin", "label": "Insulin"},
-      {"key": "c_peptide", "label": "C-peptide"},
-      {"key": "ogtt", "label": "Glucose tolerance test"},
-      {"key": "cgm", "label": "CGM / flash glucose monitoring report"},
-      {"key": "diabetes_questionnaire", "label": "Type 1 diabetes patient questionnaire"}
-    ]},
-    {"title": "🧬 Blood Chemistry", "items": [
-      {"key": "electrolytes", "label": "Electrolytes (K⁺, Na⁺, Cl⁻)"},
-      {"key": "kidney", "label": "Kidney function (urea, creatinine, eGFR)"},
-      {"key": "liver", "label": "Liver function (ALT, AST, bilirubin)"},
-      {"key": "magnesium", "label": "Blood magnesium"},
-      {"key": "calcium", "label": "Total and ionized calcium"},
-      {"key": "phosphate", "label": "Phosphorus"},
-      {"key": "protein", "label": "Total protein, albumin"}
-    ]},
-    {"title": "⚗️ Acid-Base Status", "items": [
-      {"key": "abg", "label": "Arterial blood gas"},
-      {"key": "lactate", "label": "Lactate"},
-      {"key": "osmolality", "label": "Blood osmolality"}
-    ]},
-    {"title": "🧫 Urinalysis", "items": [
-      {"key": "urinalysis", "label": "Urinalysis (UA)"},
-      {"key": "microalbumin", "label": "Microalbuminuria"},
-      {"key": "urine_culture", "label": "Urine culture"}
-    ]},
-    {"title": "🧪 Lipid Profile & Inflammation", "items": [
-      {"key": "lipids", "label": "Lipid panel (TC, LDL, HDL, TG)"},
-      {"key": "crp", "label": "CRP"},
-      {"key": "procalcitonin", "label": "Procalcitonin"}
-    ]},
-    {"title": "🦋 Endocrine Hormones", "items": [
-      {"key": "thyroid", "label": "TSH, T3, T4"},
-      {"key": "cortisol_morning", "label": "Morning cortisol"},
-      {"key": "acth", "label": "ACTH"},
-      {"key": "dexamethasone_test", "label": "1 mg overnight dexamethasone suppression test"},
-      {"key": "urine_cortisol", "label": "24-hour urinary free cortisol"},
-      {"key": "metanephrines", "label": "Plasma metanephrines"},
-      {"key": "aldosterone_renin", "label": "Aldosterone, renin, aldosterone-renin ratio"},
-      {"key": "saline_suppression", "label": "Saline infusion (suppression) test"},
-      {"key": "dheas", "label": "DHEA-S"},
-      {"key": "androgens", "label": "Testosterone, androstenedione"},
-      {"key": "gad_ica", "label": "GAD, ICA antibodies"}
-    ]},
-    {"title": "❤️ Cardiac Markers", "items": [
-      {"key": "troponin", "label": "Troponin"},
-      {"key": "ntprobnp", "label": "NT-proBNP"},
-      {"key": "ddimer", "label": "D-dimer"}
-    ]},
-    {"title": "📈 Instrumental", "items": [
-      {"key": "ecg", "label": "ECG"},
-      {"key": "cxr", "label": "Chest X-ray"},
-      {"key": "abdo_us", "label": "Abdominal ultrasound"},
-      {"key": "thyroid_us", "label": "Thyroid ultrasound"},
-      {"key": "echo", "label": "Echocardiography"},
-      {"key": "brain_ct", "label": "Brain CT"},
-      {"key": "abdo_ct", "label": "Abdominal CT"},
-      {"key": "adrenal_ct", "label": "CT adrenal protocol"},
-      {"key": "adrenal_mri", "label": "MRI adrenal"},
-      {"key": "mibg", "label": "MIBG scintigraphy"},
-      {"key": "avs", "label": "Adrenal vein sampling"},
-      {"key": "staging_ct", "label": "Staging CT (chest, abdomen, pelvis)"},
-      {"key": "pituitary_mri", "label": "MRI pituitary"},
-      {"key": "abpi", "label": "Ankle-brachial pressure index (ABPI)"},
-      {"key": "retinal_screening", "label": "Retinal screening (fundus)"}
-    ]}
-  ]
+ "exam": [
+  {"title": "📊 General Examination", "items": [
+   {"key": "vitals", "label": "Vital signs (BP, HR, RR, SpO2, t°)", "aliases": ["blood pressure", "BP", "heart rate", "pulse rate", "respiratory rate", "oxygen saturation", "SpO2", "temperature", "observations", "obs"]},
+   {"key": "postural_bp", "label": "Lying and standing blood pressure", "aliases": ["postural blood pressure", "orthostatic blood pressure", "postural hypotension", "blood pressure"]},
+   {"key": "general", "label": "General appearance, skin, mucous membranes", "aliases": ["general inspection", "skin examination", "rash", "bruising", "pallor", "jaundice", "cyanosis", "pigmentation", "acne", "hirsutism", "hydration"]},
+   {"key": "anthropometry", "label": "Anthropometry (height, weight, BMI)", "aliases": ["body mass index", "BMI", "weight", "height", "waist circumference"]},
+   {"key": "lymph_nodes", "label": "Lymph nodes", "aliases": ["lymphadenopathy", "cervical nodes", "axillary nodes", "inguinal nodes"]},
+   {"key": "mental_state", "label": "Mental state examination", "aliases": ["MSE", "mood", "psychiatric examination", "cognition"]}
+  ]},
+  {"title": "❤️ Cardiovascular System", "items": [
+   {"key": "cardio", "label": "Heart auscultation", "aliases": ["heart sounds", "cardiac examination", "cardiovascular examination", "murmur", "apex beat"]},
+   {"key": "peripheral_pulse", "label": "Peripheral artery pulses", "aliases": ["peripheral pulses", "radial pulse", "femoral pulses", "pedal pulses", "radio-femoral delay"]},
+   {"key": "jvp", "label": "Jugular venous pressure (JVP)", "aliases": ["JVP", "jugular vein distension", "neck veins"]},
+   {"key": "bruits", "label": "Vascular bruits (carotid, renal, abdominal)", "aliases": ["renal bruit", "carotid bruit", "abdominal bruit"]}
+  ]},
+  {"title": "🫁 Respiratory System", "items": [
+   {"key": "resp_auscultation", "label": "Lung auscultation", "aliases": ["breath sounds", "chest auscultation", "respiratory examination", "crackles", "wheeze"]},
+   {"key": "chest_percussion", "label": "Chest percussion", "aliases": ["lung percussion"]}
+  ]},
+  {"title": "🩻 Abdomen", "items": [
+   {"key": "abdomen", "label": "Abdominal palpation and percussion", "aliases": ["abdominal examination", "abdominal mass", "abdominal tenderness"]},
+   {"key": "peritoneal", "label": "Signs of peritoneal irritation", "aliases": ["peritonism", "guarding", "rebound tenderness"]},
+   {"key": "liver_spleen", "label": "Liver and spleen palpation", "aliases": ["hepatomegaly", "splenomegaly", "hepatosplenomegaly"]},
+   {"key": "kidney_palpation", "label": "Kidney palpation and renal angle tenderness", "aliases": ["ballotable kidneys", "costovertebral angle tenderness", "loin tenderness"]},
+   {"key": "rectal", "label": "Digital rectal examination", "aliases": ["DRE", "PR examination", "rectal exam"]}
+  ]},
+  {"title": "🧠 Neurological Status", "items": [
+   {"key": "neuro", "label": "Consciousness, orientation, reflexes", "aliases": ["neurological examination", "tendon reflexes", "level of consciousness"]},
+   {"key": "meningeal", "label": "Meningeal signs", "aliases": ["neck stiffness", "Kernig sign", "Brudzinski sign"]},
+   {"key": "gcs", "label": "Glasgow Coma Scale", "aliases": ["GCS"]},
+   {"key": "cranial_nerves", "label": "Cranial nerves", "aliases": ["eye movements", "pupils", "facial nerve"]},
+   {"key": "visual_fields", "label": "Visual fields by confrontation", "aliases": ["visual field test", "hemianopia", "perimetry"]},
+   {"key": "coordination", "label": "Gait and coordination", "aliases": ["cerebellar examination", "Romberg test", "balance"]}
+  ]},
+  {"title": "🦵 Extremities", "items": [
+   {"key": "extremities", "label": "Limb examination, oedema, pulsation", "aliases": ["limbs", "peripheral oedema", "edema", "leg swelling", "ankle swelling"]},
+   {"key": "feet", "label": "Foot examination and sensation", "aliases": ["diabetic foot examination", "monofilament test", "vibration sense"]},
+   {"key": "joints", "label": "Joints and spine", "aliases": ["musculoskeletal examination", "back examination", "spinal tenderness"]},
+   {"key": "injection_sites", "label": "Injection sites (lipohypertrophy)", "aliases": ["insulin injection sites"]}
+  ]},
+  {"title": "🦋 Endocrine Status, Head and Neck", "items": [
+   {"key": "endocrine_status", "label": "Endocrine status (fat distribution, striae, muscle strength, tremor)", "aliases": ["cushingoid features", "striae", "proximal myopathy", "proximal muscle weakness", "muscle power", "moon face", "buffalo hump", "tremor", "virilisation", "hirsutism", "bruising"]},
+   {"key": "thyroid_palpation", "label": "Thyroid gland palpation", "aliases": ["thyroid examination", "goitre", "neck examination"]},
+   {"key": "fundoscopy", "label": "Fundoscopy", "aliases": ["ophthalmoscopy", "fundus", "retina", "papilloedema", "hypertensive retinopathy"]},
+   {"key": "throat", "label": "Throat and tonsil examination", "aliases": ["oral cavity", "pharynx", "mouth"]},
+   {"key": "ears_nose", "label": "Ears and nose", "aliases": ["otoscopy", "ENT examination"]},
+   {"key": "breast", "label": "Breast examination", "aliases": ["gynaecomastia", "galactorrhoea"]},
+   {"key": "genital", "label": "Genital examination and pubertal stage", "aliases": ["testicular examination", "Tanner stage", "external genitalia"]}
+  ]}
+ ],
+ "labs": [
+  {"title": "🩸 Haematology", "items": [
+   {"key": "cbc", "label": "Full blood count (FBC)", "aliases": ["FBC", "CBC", "complete blood count", "haemoglobin", "Hb", "platelets", "white cell count", "haematocrit"]},
+   {"key": "wbc_diff", "label": "White cell differential", "aliases": ["WBC differential", "neutrophils", "eosinophils", "lymphocytes"]},
+   {"key": "esr", "label": "Erythrocyte sedimentation rate (ESR)", "aliases": ["ESR"]},
+   {"key": "coagulation", "label": "Coagulation screen", "aliases": ["clotting screen", "coagulogram", "PT", "INR", "APTT", "fibrinogen"]},
+   {"key": "iron_studies", "label": "Iron studies (ferritin, iron, transferrin)", "aliases": ["ferritin", "serum iron", "transferrin saturation"]},
+   {"key": "b12_folate", "label": "Vitamin B12 and folate", "aliases": ["B12", "folic acid", "cobalamin"]},
+   {"key": "blood_film", "label": "Blood film", "aliases": ["peripheral blood smear"]},
+   {"key": "group_and_save", "label": "Blood group and save", "aliases": ["crossmatch", "blood type"]}
+  ]},
+  {"title": "🍬 Carbohydrate Metabolism", "items": [
+   {"key": "glucose", "label": "Blood glucose", "aliases": ["fasting glucose", "plasma glucose", "random glucose", "blood sugar"]},
+   {"key": "hba1c", "label": "HbA1c", "aliases": ["glycated haemoglobin", "glycosylated haemoglobin"]},
+   {"key": "insulin", "label": "Insulin", "aliases": ["fasting insulin", "HOMA-IR"]},
+   {"key": "c_peptide", "label": "C-peptide", "aliases": []},
+   {"key": "ogtt", "label": "Oral glucose tolerance test (OGTT)", "aliases": ["OGTT", "glucose tolerance test", "GTT"]},
+   {"key": "ketones", "label": "Blood ketones", "aliases": ["beta-hydroxybutyrate", "ketonaemia"]},
+   {"key": "cgm", "label": "CGM / flash glucose monitoring report", "aliases": ["continuous glucose monitoring", "ambulatory glucose profile"]},
+   {"key": "diabetes_questionnaire", "label": "Type 1 diabetes patient questionnaire", "aliases": []}
+  ]},
+  {"title": "🧬 Blood Chemistry", "items": [
+   {"key": "electrolytes", "label": "Electrolytes (K⁺, Na⁺, Cl⁻)", "aliases": ["potassium", "sodium", "chloride", "K", "Na", "U&E", "urea and electrolytes"]},
+   {"key": "kidney", "label": "Renal function (urea, creatinine, eGFR)", "aliases": ["kidney function", "creatinine", "urea", "eGFR", "U&E", "urea and electrolytes"]},
+   {"key": "liver", "label": "Liver function (ALT, AST, bilirubin)", "aliases": ["LFT", "liver function tests", "ALT", "AST", "ALP", "alkaline phosphatase", "GGT", "bilirubin"]},
+   {"key": "magnesium", "label": "Blood magnesium", "aliases": ["serum magnesium", "Mg"]},
+   {"key": "calcium", "label": "Total and ionised calcium", "aliases": ["serum calcium", "ionized calcium", "adjusted calcium", "corrected calcium", "Ca"]},
+   {"key": "phosphate", "label": "Phosphate", "aliases": ["phosphorus", "serum phosphate"]},
+   {"key": "protein", "label": "Total protein, albumin", "aliases": ["albumin", "serum protein"]},
+   {"key": "uric_acid", "label": "Uric acid", "aliases": ["urate"]},
+   {"key": "creatine_kinase", "label": "Creatine kinase (CK)", "aliases": ["CK", "CPK", "muscle enzymes"]},
+   {"key": "amylase", "label": "Amylase and lipase", "aliases": ["lipase", "amylase", "pancreatic enzymes"]},
+   {"key": "ldh", "label": "Lactate dehydrogenase (LDH)", "aliases": ["LDH"]}
+  ]},
+  {"title": "⚗️ Acid-Base Status", "items": [
+   {"key": "abg", "label": "Arterial blood gas", "aliases": ["ABG", "blood gases", "pH", "bicarbonate", "venous blood gas", "VBG"]},
+   {"key": "lactate", "label": "Lactate", "aliases": ["lactic acid"]},
+   {"key": "osmolality", "label": "Blood osmolality", "aliases": ["serum osmolality", "plasma osmolality"]}
+  ]},
+  {"title": "🧫 Urine Tests", "items": [
+   {"key": "urinalysis", "label": "Urinalysis", "aliases": ["urine dipstick", "UA", "urine microscopy", "urine protein", "urine ketones"]},
+   {"key": "microalbumin", "label": "Urine albumin-creatinine ratio (microalbuminuria)", "aliases": ["ACR", "UACR", "microalbumin", "albuminuria"]},
+   {"key": "urine_culture", "label": "Urine culture", "aliases": ["MSU", "midstream urine"]},
+   {"key": "urine_electrolytes", "label": "Urinary electrolytes (sodium, potassium)", "aliases": ["24-hour urinary sodium", "urinary potassium", "urine sodium"]},
+   {"key": "urine_osmolality", "label": "Urine osmolality", "aliases": []},
+   {"key": "urine_calcium", "label": "24-hour urinary calcium", "aliases": ["calcium-creatinine clearance ratio"]},
+   {"key": "pregnancy_test", "label": "Pregnancy test (hCG)", "aliases": ["hCG", "beta-hCG"]},
+   {"key": "toxicology", "label": "Toxicology screen", "aliases": ["drug screen", "urine drug test"]}
+  ]},
+  {"title": "🧪 Lipid Profile & Inflammation", "items": [
+   {"key": "lipids", "label": "Lipid profile (TC, LDL, HDL, TG)", "aliases": ["lipid panel", "cholesterol", "triglycerides", "LDL", "HDL"]},
+   {"key": "crp", "label": "C-reactive protein (CRP)", "aliases": ["CRP"]},
+   {"key": "procalcitonin", "label": "Procalcitonin", "aliases": ["PCT"]}
+  ]},
+  {"title": "🦋 Endocrine Tests: Adrenal", "items": [
+   {"key": "cortisol_morning", "label": "Morning serum cortisol", "aliases": ["09:00 cortisol", "9 am cortisol", "8 am cortisol", "serum cortisol", "cortisol", "morning cortisol"]},
+   {"key": "cortisol_midnight", "label": "Midnight serum cortisol", "aliases": ["late-night serum cortisol", "serum cortisol", "cortisol", "cortisol day curve", "diurnal cortisol"]},
+   {"key": "salivary_cortisol", "label": "Salivary cortisol", "aliases": ["saliva cortisol", "cortisol", "cortisol in saliva"]},
+   {"key": "salivary_cortisol_late_night", "label": "Late-night salivary cortisol", "aliases": ["midnight salivary cortisol", "bedtime salivary cortisol", "LNSC", "saliva cortisol", "cortisol"]},
+   {"key": "urine_cortisol", "label": "24-hour urinary free cortisol", "aliases": ["UFC", "urinary cortisol", "urine cortisol", "urine free cortisol", "cortisol"]},
+   {"key": "acth", "label": "ACTH", "aliases": ["adrenocorticotropic hormone", "corticotropin", "plasma ACTH"]},
+   {"key": "dexamethasone_test", "label": "1 mg overnight dexamethasone suppression test", "aliases": ["ONDST", "ODST", "overnight dexamethasone suppression test", "1 mg DST", "DST", "dexamethasone suppression test"]},
+   {"key": "dexamethasone_low_48h", "label": "Low-dose dexamethasone suppression test (48 hours)", "aliases": ["LDDST", "48-hour dexamethasone suppression test", "DST", "dexamethasone suppression test"]},
+   {"key": "dexamethasone_high", "label": "High-dose dexamethasone suppression test", "aliases": ["HDDST", "8 mg dexamethasone suppression test", "DST", "dexamethasone suppression test"]},
+   {"key": "synacthen", "label": "Short Synacthen test", "aliases": ["SST", "ACTH stimulation test", "cosyntropin test", "tetracosactide test"]},
+   {"key": "crh_test", "label": "CRH stimulation test", "aliases": ["corticotropin-releasing hormone test"]},
+   {"key": "metanephrines", "label": "Metanephrines (plasma, urinary)", "aliases": ["plasma metanephrines", "plasma free metanephrines", "urine metanephrines", "urinary metanephrines", "24-hour urinary metanephrines", "fractionated metanephrines", "normetanephrine", "metadrenaline", "normetadrenaline", "3-methoxytyramine"]},
+   {"key": "catecholamines", "label": "Catecholamines (plasma, urinary)", "aliases": ["adrenaline", "noradrenaline", "epinephrine", "norepinephrine", "dopamine", "urinary catecholamines", "VMA", "vanillylmandelic acid"]},
+   {"key": "aldosterone_renin", "label": "Aldosterone, renin, aldosterone-renin ratio", "aliases": ["ARR", "aldosterone", "renin", "plasma renin activity", "PRA", "aldosterone to renin ratio"]},
+   {"key": "saline_suppression", "label": "Saline infusion (suppression) test", "aliases": ["saline infusion test", "saline suppression test", "SIT"]},
+   {"key": "captopril_test", "label": "Captopril challenge test", "aliases": ["captopril suppression test"]},
+   {"key": "oral_salt_loading", "label": "Oral sodium loading test", "aliases": ["salt loading test", "urinary aldosterone", "24-hour urinary aldosterone"]},
+   {"key": "fludrocortisone_test", "label": "Fludrocortisone suppression test", "aliases": ["FST"]},
+   {"key": "clonidine_test", "label": "Clonidine suppression test", "aliases": []},
+   {"key": "dheas", "label": "DHEA-S", "aliases": ["DHEAS", "dehydroepiandrosterone sulphate", "dehydroepiandrosterone sulfate", "adrenal androgens"]},
+   {"key": "androgens", "label": "Testosterone, androstenedione", "aliases": ["testosterone", "androstenedione", "adrenal androgens", "sex hormones"]},
+   {"key": "ohp17", "label": "17-hydroxyprogesterone", "aliases": ["17-OHP", "17-OH progesterone", "17OHP"]},
+   {"key": "steroid_profile", "label": "Steroid profile (urine or serum)", "aliases": ["urinary steroid profile", "steroid metabolomics", "steroid precursors", "11-deoxycorticosterone"]}
+  ]},
+  {"title": "🧠 Endocrine Tests: Other", "items": [
+   {"key": "thyroid", "label": "TSH, T3, T4", "aliases": ["TSH", "thyroid function tests", "TFT", "free T4", "FT4", "free T3", "FT3", "thyroxine"]},
+   {"key": "thyroid_antibodies", "label": "Thyroid antibodies (TPO, TRAb)", "aliases": ["anti-TPO", "TPO antibodies", "TRAb", "TSH receptor antibodies"]},
+   {"key": "calcitonin", "label": "Calcitonin", "aliases": []},
+   {"key": "pth", "label": "Parathyroid hormone (PTH)", "aliases": ["PTH", "parathormone"]},
+   {"key": "vitamin_d", "label": "Vitamin D (25-OH)", "aliases": ["25-hydroxyvitamin D", "25-OH vitamin D"]},
+   {"key": "prolactin", "label": "Prolactin", "aliases": ["PRL"]},
+   {"key": "gonadotropins", "label": "LH, FSH", "aliases": ["LH", "FSH", "gonadotrophins", "luteinising hormone", "follicle-stimulating hormone", "sex hormones"]},
+   {"key": "oestradiol", "label": "Oestradiol", "aliases": ["estradiol", "E2", "oestrogen", "estrogen", "sex hormones"]},
+   {"key": "progesterone", "label": "Progesterone", "aliases": ["sex hormones"]},
+   {"key": "shbg", "label": "Sex hormone-binding globulin (SHBG)", "aliases": ["SHBG"]},
+   {"key": "igf1", "label": "IGF-1", "aliases": ["insulin-like growth factor 1", "somatomedin C"]},
+   {"key": "growth_hormone", "label": "Growth hormone", "aliases": ["GH"]},
+   {"key": "adh_copeptin", "label": "Copeptin / ADH", "aliases": ["copeptin", "antidiuretic hormone", "vasopressin"]},
+   {"key": "gastrin", "label": "Fasting gut hormones (gastrin, glucagon, VIP)", "aliases": ["gastrin", "glucagon", "VIP"]},
+   {"key": "chromogranin", "label": "Chromogranin A", "aliases": ["CgA"]},
+   {"key": "gad_ica", "label": "GAD, ICA antibodies", "aliases": ["GAD antibodies", "islet cell antibodies", "IA-2"]}
+  ]},
+  {"title": "❤️ Cardiac Markers", "items": [
+   {"key": "troponin", "label": "Troponin", "aliases": ["high-sensitivity troponin", "hs-troponin", "cardiac enzymes"]},
+   {"key": "ntprobnp", "label": "NT-proBNP", "aliases": ["BNP", "natriuretic peptide"]},
+   {"key": "ddimer", "label": "D-dimer", "aliases": []}
+  ]},
+  {"title": "🦠 Immunology, Infection, Tumour Markers", "items": [
+   {"key": "blood_culture", "label": "Blood cultures", "aliases": ["blood culture"]},
+   {"key": "viral_serology", "label": "Hepatitis B, C and HIV serology", "aliases": ["HIV test", "hepatitis serology", "HBsAg", "anti-HCV"]},
+   {"key": "tb_tests", "label": "Tuberculosis tests (IGRA, Mantoux)", "aliases": ["IGRA", "QuantiFERON", "Mantoux test", "tuberculin skin test", "TB test"]},
+   {"key": "autoantibodies", "label": "Autoantibody screen (ANA, ANCA)", "aliases": ["ANA", "ANCA", "rheumatoid factor"]},
+   {"key": "adrenal_antibodies", "label": "Adrenal (21-hydroxylase) antibodies", "aliases": ["21-hydroxylase antibodies", "adrenal antibodies"]},
+   {"key": "protein_electrophoresis", "label": "Serum protein electrophoresis", "aliases": ["SPEP", "myeloma screen", "paraprotein"]},
+   {"key": "tumour_markers", "label": "Tumour markers (CEA, CA 19-9, AFP, CA 125)", "aliases": ["CEA", "CA 19-9", "AFP", "CA 125", "tumor markers"]},
+   {"key": "psa", "label": "Prostate-specific antigen (PSA)", "aliases": ["PSA"]},
+   {"key": "genetic_testing", "label": "Genetic testing", "aliases": ["gene panel", "germline testing", "genetic screening", "karyotype"]}
+  ]},
+  {"title": "📈 Functional Tests", "items": [
+   {"key": "ecg", "label": "ECG", "aliases": ["electrocardiogram", "EKG", "12-lead ECG"]},
+   {"key": "abpm", "label": "24-hour ambulatory blood pressure monitoring", "aliases": ["ABPM", "ambulatory BP", "home blood pressure monitoring"]},
+   {"key": "holter", "label": "24-hour ECG (Holter monitoring)", "aliases": ["Holter", "ambulatory ECG"]},
+   {"key": "exercise_test", "label": "Exercise stress test", "aliases": ["treadmill test", "exercise ECG"]},
+   {"key": "spirometry", "label": "Spirometry", "aliases": ["lung function tests", "pulmonary function tests", "PFT"]},
+   {"key": "sleep_study", "label": "Sleep study (polysomnography)", "aliases": ["polysomnography", "overnight oximetry", "sleep apnoea test"]},
+   {"key": "abpi", "label": "Ankle-brachial pressure index (ABPI)", "aliases": ["ABPI", "ABI", "ankle-brachial index"]},
+   {"key": "nerve_conduction", "label": "Nerve conduction studies", "aliases": ["EMG", "electromyography"]},
+   {"key": "eeg", "label": "EEG", "aliases": ["electroencephalogram"]},
+   {"key": "retinal_screening", "label": "Retinal screening (fundus)", "aliases": ["retinal photography", "fundus photography"]},
+   {"key": "gastroscopy", "label": "Gastroscopy", "aliases": ["OGD", "upper endoscopy", "EGD"]},
+   {"key": "colonoscopy", "label": "Colonoscopy", "aliases": ["lower endoscopy"]},
+   {"key": "avs", "label": "Adrenal vein sampling", "aliases": ["AVS", "adrenal venous sampling"]},
+   {"key": "ipss", "label": "Inferior petrosal sinus sampling", "aliases": ["IPSS", "BIPSS", "petrosal sinus sampling"]},
+   {"key": "adrenal_biopsy", "label": "Adrenal biopsy", "aliases": ["biopsy", "fine needle aspiration", "FNA", "histology"]}
+  ]},
+  {"title": "🩻 Imaging", "items": [
+   {"key": "cxr", "label": "Chest X-ray", "aliases": ["CXR", "chest radiograph"]},
+   {"key": "abdo_xray", "label": "Abdominal X-ray", "aliases": ["AXR", "abdominal radiograph"]},
+   {"key": "spine_xray", "label": "Spine X-ray", "aliases": ["spinal radiograph", "vertebral X-ray"]},
+   {"key": "dxa", "label": "Bone densitometry (DXA)", "aliases": ["DXA", "DEXA", "bone mineral density", "bone density scan"]},
+   {"key": "abdo_us", "label": "Abdominal ultrasound", "aliases": ["abdominal USS", "ultrasound abdomen", "liver ultrasound"]},
+   {"key": "renal_us", "label": "Renal ultrasound", "aliases": ["kidney ultrasound", "USS kidneys", "ultrasound kidneys"]},
+   {"key": "thyroid_us", "label": "Thyroid ultrasound", "aliases": ["neck ultrasound", "ultrasound thyroid"]},
+   {"key": "pelvic_us", "label": "Pelvic ultrasound", "aliases": ["transvaginal ultrasound", "ovarian ultrasound"]},
+   {"key": "testicular_us", "label": "Testicular ultrasound", "aliases": ["scrotal ultrasound"]},
+   {"key": "echo", "label": "Echocardiography", "aliases": ["echocardiogram", "transthoracic echo", "TTE", "echo"]},
+   {"key": "venous_doppler", "label": "Leg vein Doppler ultrasound", "aliases": ["venous Doppler", "DVT scan"]},
+   {"key": "renal_doppler", "label": "Renal artery Doppler ultrasound", "aliases": ["renal Doppler", "renal artery stenosis scan"]},
+   {"key": "brain_ct", "label": "Brain CT", "aliases": ["CT head", "CT brain", "head CT"]},
+   {"key": "abdo_ct", "label": "Abdominal CT", "aliases": ["CT abdomen", "CT abdomen and pelvis"]},
+   {"key": "adrenal_ct", "label": "CT adrenal protocol", "aliases": ["adrenal CT", "CT adrenals", "CT adrenal glands", "non-contrast adrenal CT", "CT adrenal washout"]},
+   {"key": "staging_ct", "label": "Staging CT (chest, abdomen, pelvis)", "aliases": ["CT chest abdomen pelvis", "CT CAP", "CT TAP", "staging scan"]},
+   {"key": "chest_ct", "label": "Chest CT", "aliases": ["CT chest", "CT thorax", "HRCT"]},
+   {"key": "ctpa", "label": "CT pulmonary angiography", "aliases": ["CTPA"]},
+   {"key": "renal_ct_angio", "label": "CT angiography of the renal arteries", "aliases": ["renal angiography", "CT renal angiogram"]},
+   {"key": "brain_mri", "label": "Brain MRI", "aliases": ["MRI head", "MRI brain"]},
+   {"key": "pituitary_mri", "label": "MRI pituitary", "aliases": ["pituitary MRI", "MRI sella"]},
+   {"key": "abdo_mri", "label": "Abdominal MRI", "aliases": ["MRI abdomen"]},
+   {"key": "adrenal_mri", "label": "MRI adrenal", "aliases": ["adrenal MRI", "MRI adrenals", "chemical shift MRI", "MRI adrenal glands"]},
+   {"key": "spine_mri", "label": "Spine MRI", "aliases": ["MRI spine"]},
+   {"key": "mibg", "label": "MIBG scintigraphy", "aliases": ["MIBG scan", "123I-MIBG", "metaiodobenzylguanidine scan"]},
+   {"key": "fdg_pet", "label": "FDG PET-CT", "aliases": ["PET", "PET-CT", "PET scan", "18F-FDG PET"]},
+   {"key": "dotatate_pet", "label": "68Ga-DOTATATE PET-CT", "aliases": ["Ga-68 DOTATATE", "somatostatin receptor imaging", "octreotide scan", "PET", "PET-CT"]},
+   {"key": "metomidate_pet", "label": "11C-metomidate PET-CT", "aliases": ["metomidate PET", "PET", "PET-CT"]},
+   {"key": "bone_scan", "label": "Bone scintigraphy", "aliases": ["bone scan"]},
+   {"key": "thyroid_scan", "label": "Thyroid scintigraphy", "aliases": ["thyroid uptake scan", "radioiodine uptake"]}
+  ]}
+ ]
 }

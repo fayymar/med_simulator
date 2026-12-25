@@ -267,17 +267,16 @@ en: {
   no_positive: 'No points noted', no_negative: 'No mistakes noted',
   no_feedback: 'No feedback yet', load_feedback_failed: 'Failed to load feedback',
   mark_resolved: 'Mark as resolved', resolved: '✓ Resolved', no_phone: 'Anonymous',
-  block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   chat_student: 'Student', chat_patient: 'Patient',
   empty_stage: 'Empty — stage not completed', nothing_ordered: 'Nothing ordered', not_specified: 'Not specified',
-  sec: 'sec', diagnosis_lbl: 'Diagnosis', treatment_lbl: 'Treatment',
+  sec: 'sec', diagnosis_lbl: 'Diagnosis', treatment_lbl: 'Management',
   ended_timeout: ', time ran out', ended_annulled: ', annulled',
   in_progress: 'In progress', in_progress_note: 'The student has not finished yet: the answers appear here when the work is submitted.',
   annulled: 'Annulled', annul_btn: 'Annul this attempt',
   annul_prompt: 'Annul this attempt? It will no longer count, but its answers are kept. An unfinished attempt ends now, and the student can start again. Give the reason (the student will see it):',
-  detail_anamnesis: '💬 History', detail_exam: '🩺 Examination', detail_prelim: '📋 Preliminary Diagnosis',
-  detail_labs: '🧪 Labs', detail_final: '✅ Diagnosis and Treatment',
-  date_locale: 'en-US',
+  detail_anamnesis: '💬 History taking', detail_exam: '🩺 Physical examination', detail_prelim: '📋 Preliminary diagnosis',
+  detail_labs: '🧪 Investigations', detail_final: '✅ Diagnosis and management',
+  date_locale: 'en-GB',
   err_fill_fields: 'Please enter your instructor ID and password', err_logging_in: 'Logging in...', err_login_failed: 'Login failed',
   err_login_generic: 'Failed to log in',
   err_reg_fields: 'Please fill in phone and password (min 6 characters)', err_creating: 'Creating...', err_reg_failed: 'Registration failed',
@@ -587,7 +586,8 @@ function backToStudent(){
 
 function attemptDate(a){
   const date = new Date(a.finished_at || a.started_at).toLocaleDateString(UI_T.date_locale);
-  return date + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
+  const level = a.difficulty ? ` · ${a.difficulty[0].toUpperCase()}${a.difficulty.slice(1)}` : '';
+  return date + level + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
 }
 
 async function annulAttempt(attemptId){
