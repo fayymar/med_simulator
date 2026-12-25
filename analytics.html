@@ -124,7 +124,8 @@ function drawFigures(d){
     d.participants ? card('participants', 'Participants of this exam', 'A student who did not start is not a failed student.',
       h('div', {class:'states'}, Object.entries(d.participants).map(([state, n]) => h('span', {class:`chip ${state}`}, `${EXAM_STATES[state]}: ${n}`)))) : null,
     d.versions_scored > 1 ? h('p', {class:'note', id:'mixed'}, `These scores come from ${d.versions_scored} case versions. Each has its own rubric, so there is no common average. Choose one case below to see its scores by stage, group and level.`) : null,
-    one && d.levels.length > 1 && !filters().level ? h('p', {class:'note'}, 'Several levels are together here. The same rubric is applied more strictly at the higher ones: compare them in “Levels”, or choose one.') : null,
+    one && d.level_rules.length > 1 ? h('p', {class:'note warning', id:'levels-mixed'}, 'The scores below put different rules together: the same answers can score lower at a harder level. Graded: '
+      + `${d.level_rules.map(r => `${r.level}${d.level_rules.some(o => o !== r && o.level === r.level) ? ` (rules ${r.version})` : ''} ${r.graded}`).join(', ')}. Choose one level to compare groups or days.`) : null,
     card('cases', 'Cases', 'Each version of a case has its own rubric.', table([
       ['Case', c => c.version_id ? h('button', {type:'button', class:'pick', onclick: () => change({version: c.version_id, case:''})}, name(c)) : name(c)],
       ['Students', c => number(c.students), 1], ['Finished', c => share(c.finished, c.attempts), 1], ...scoreColumns, ['With critical mistakes', c => c.graded ? share(c.with_critical, c.graded) : '–', 1]], d.cases)),
@@ -136,9 +137,9 @@ function drawFigures(d){
       h('p', {class:'muted', style:'margin:8px 0 0'}, `The whole 25 minutes ran out: ${a.timed_out} of ${a.timed} attempts. With at least one empty answer: ${a.omitted} of ${a.timed}.`)) : null,
     d.groups.length ? card('groups', 'Groups', 'By the groups as they are today. A student in two groups counts in both.', table([
       ['Group', r => r.name], ['Students who began', r => share(r.students, r.enrolled), 1], ['Finished', r => share(r.finished, r.attempts), 1], ...(one ? scoreColumns : [])], d.groups)) : null,
-    d.levels.length ? card('levels', 'Levels', null, table([
+    d.levels.length ? card('levels', 'Levels', one ? 'The same answers can score lower at a harder level, so a lower average there need not mean weaker students.' : null, table([
       ['Level', r => r.name], ['Students', r => number(r.students), 1], ['Finished', r => share(r.finished, r.attempts), 1], ...(one ? scoreColumns : [])], d.levels)) : null,
-    one ? card('criteria', 'Criteria missed most often', `${name(d.version)}. As the AI judged them: a correction by an instructor changes the score of a stage, not a criterion.`, table([
+    one ? card('criteria', 'Criteria missed most often', `${name(d.version)}. As the AI judged them, with the points of the level: a correction by an instructor changes the score of a stage, not a criterion.`, table([
       ['Expected', c => [c.expected, h('div', {class:'muted'}, STAGE[c.stage])]],
       ['Not met', c => [toList(c.not_met, {missed: c.id}, `Show the ${c.not_met} attempts that missed: ${c.expected}`), ' ', h('small', {}, `${percent(c.not_met, c.of)} of ${c.of}`), bar(c.of && 100 * c.not_met / c.of)], 1],
       ['Partly', c => number(c.partial), 1], ['Met', c => number(c.met), 1], ['Critical mistake', c => number(c.critical), 1]], d.criteria)) : null,
@@ -195,7 +196,7 @@ function drawAttempts(d, figures){
       h('select', {'aria-label':'Status of the attempts', style:'width:auto', onchange: e => change({status: e.target.value})}, h('option', {value:''}, 'Any status'), states.map(([id, text]) => h('option', {value: id, selected: id === f.status}, text))),
       button('Download CSV', e => save(e, 'csv')), button('Download Excel', e => save(e, 'xlsx')))),
     only ? h('p', {class:'note'}, only, ' ', button('Show all', () => change({missed:'', omitted:''}), 'link')) : null,
-    h('p', {class:'muted'}, 'The files hold the attempts of this list, all pages, with the scores and times of each stage. The status changes only this list and the files, not the figures above.'),
+    h('p', {class:'muted'}, 'The files hold the attempts of this list, all pages, with the scores and times of each stage. The status changes only this list and the files, not the figures above. To read them in Excel, take the Excel file: CSV is for other programs, and in some countries Excel shows it in one column.'),
     d.total ? table([
       ['Student', r => [h('a', {href:`admin.html#attempt=${r.id}`, 'aria-label':`Open the attempt of ${r.login}, ${date(r.started_at)}`}, r.login || '–'), r.groups.length ? h('div', {class:'muted'}, r.groups.join(', ')) : null]],
       ['Case', r => [name(r), h('div', {class:'muted'}, [LEVEL[r.difficulty], r.exam ? `${r.exam.title}, attempt ${r.exam.run}, case ${r.exam.number}` : null].filter(Boolean).join(' · '))]],

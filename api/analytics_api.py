@@ -82,11 +82,11 @@ class Selection:
 
         only = None  # the students asked about; None: all of them
         if query.get("group"):
-            if as_uuid(query["group"], "group") not in groups:
+            if (chosen := as_uuid(query["group"], "group")) not in groups:
                 raise HTTPException(404, "Group not found")
-            groups = {query["group"]: groups[query["group"]]}
-            only = set(groups[query["group"]]["student_ids"])
-            self.described.append(("Group", groups[query["group"]]["name"]))
+            groups = {chosen: groups[chosen]}
+            only = set(groups[chosen]["student_ids"])
+            self.described.append(("Group", groups[chosen]["name"]))
         if query.get("student"):
             student = await scoped(staff, "students", query["student"], "student", "id,login,organization_id")
             only = {student["id"]} if only is None else only & {student["id"]}

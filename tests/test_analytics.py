@@ -1,6 +1,7 @@
 """Analytics and files, against attempts whose figures are worked out by hand in the comments."""
 import csv
 import io
+import re
 import uuid
 from datetime import datetime
 
@@ -92,6 +93,7 @@ def test_figures_and_what_they_are_made_of(app, staff, lesson):
     assert d["scores"] == {"graded": 3, "average": 63.3, "median": 70, "lowest": 40, "highest": 80, "passed": 2}
     [case] = d["cases"]
     assert (case["version"], case["students"], case["attempts"], case["finished"], case["average"], case["with_critical"]) == (1, 4, 6, 5, 63.3, 1)
+    assert d["level_rules"] == [{"level": "Advanced", "version": 1, "graded": 2}, {"level": "Easy", "version": 1, "graded": 1}]
     assert d["version"]["passing_threshold"] == 60 and d["participants"] is None
 
 
@@ -250,7 +252,8 @@ def test_csv(app, staff, lesson):
     lines = list(csv.DictReader(io.StringIO(read(staff, "csv", tz="Asia/Tashkent").decode("utf-8-sig"))))
     assert len(lines) == 7
     second = next(r for r in lines if r["attempt_id"] == uid(2))
-    assert (second["student_id"], second["groups"], second["mode"], second["level"], second["case_version"]) == ("STU-901", "Group 1", "practice", "Advanced", "1")
+    assert (second["student_id"], second["groups"], second["mode"], second["level"], second["level_rules_version"], second["case_version"]) == (
+        "STU-901", "Group 1", "practice", "Advanced", "1", "1")
     assert (second["score"], second["ai_score"], second["passed"], second["corrected_by_instructor"], second["labs_score"]) == ("70.0", "50", "yes", "yes", "100")
     assert second["started (Asia/Tashkent)"] == "2027-02-02 15:00:00"
     third = next(r for r in lines if r["attempt_id"] == uid(3))
@@ -278,9 +281,27 @@ def test_xlsx_has_real_numbers_and_dates(app, staff, lesson):
 def test_texts_cannot_run_as_formulas(app, staff, lesson, text):
     add(app, 60, lesson[0], 9, 60, case_title=text)
     [line] = csv.DictReader(io.StringIO(read(staff, "csv", **{"from": "2027-02-09"}).decode("utf-8-sig"), newline=""))
-    assert line["case"] == f"'{text}"
+    assert line["case"].startswith("'") and line["case"].replace("'", "") == text
     cell = openpyxl.load_workbook(io.BytesIO(read(staff, "xlsx", **{"from": "2027-02-09"})))["Attempts"]["D2"]
     assert cell.data_type == "s" and cell.value.strip() == text.strip()
+
+
+@pytest.mark.parametrize("text", ["Midterm;=1+1", 'Midterm;"=1+1"', "Midterm; =1+1", "Midterm;\t@SUM(A1)", "=1;=2", "A\n=1", "A;-1;+1"])
+def test_texts_cannot_run_where_semicolons_split_the_line(app, staff, lesson, text):
+    add(app, 60, lesson[0], 9, 60, case_title=text)
+    raw = read(staff, "csv", **{"from": "2027-02-09"}).decode("utf-8-sig")
+    cells = [cell for delimiter in ",;\t" for line in csv.reader(io.StringIO(raw, newline=""), delimiter=delimiter) for cell in line]
+    # The crudest reading too: no quotes at all.
+    cells += re.split(r"[;,\t\r\n]", raw)
+    assert not [c for c in cells if c.strip(" \"\t\r\n").startswith(("=", "+", "-", "@"))]
+
+
+def test_ids_in_capital_letters(app, staff, lesson):
+    group = app.db._insert("groups", {"id": "abcdefab-0000-4000-8000-000000000001", "organization_id": ORG_A, "name": "Letters"})[0]["id"]
+    app.db._insert("group_members", {"group_id": group, "student_id": lesson[0]})
+    assert get(staff, "/attempts", group=group.upper())["total"] == 2 == get(staff, group=group.upper())["attempts"]["started"]
+    version = version_of(app, CASE_IDS[0])
+    assert get(staff, "/attempts", version=version.upper(), case=app.case_id(CASE_IDS[0]).upper())["total"] == 7
 
 
 def test_files_have_no_answers_secrets_or_reasons_and_are_recorded(app, staff, lesson):

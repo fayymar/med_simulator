@@ -197,9 +197,9 @@ def apply_level(outcome: dict, criterion: dict, level: dict) -> dict:
     rule = (level or {}).get("without_reasons")
     if not rule or not outcome["applicable"] or outcome.get("reasons") != "missing":
         return outcome
-    full, points = _exact(criterion["max_points"]), _exact(outcome["points"])
-    low = full * _exact(rule["at_least"]) if outcome["complete_without_reasons"] else Fraction(0)
-    new = max(low, min(points, full * _exact(rule["at_most"])))
+    full, points = exact(criterion["max_points"]), exact(outcome["points"])
+    low = full * exact(rule["at_least"]) if outcome["complete_without_reasons"] else Fraction(0)
+    new = max(low, min(points, full * exact(rule["at_most"])))
     if new == points:
         return outcome
     note = (f"At the level {level['name']} a correct conclusion is enough, so the missing reasons cost no points." if new == full else

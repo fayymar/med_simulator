@@ -26,6 +26,7 @@ def test_from_a_figure_to_its_attempt_and_back(app, page, lesson):  # noqa: F811
     expect(tile(page, "Students who began")).to_contain_text("4 of 5")
     expect(tile(page, "Average score")).to_contain_text("63.3")
     expect(tile(page, "Attempts passed")).to_contain_text("67%")
+    expect(page.locator("#levels-mixed")).to_contain_text("Graded: Advanced 2, Easy 1.")
     expect(page.locator("#trend svg circle")).to_have_count(4)  # two points, each with a larger target
     page.locator("#trend g[tabindex]").first.focus()
     expect(page.locator(".tip")).to_have_text("1 Feb 2027: 80 (graded: 1)")

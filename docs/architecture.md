@@ -257,7 +257,8 @@ the attempts anew, so a correction, an annulment or a publication shows at once.
 
 - **Practice and exams are never mixed.** The mode is always one of the two.
 - **Scores are averaged only inside one case version**, because each version has its own rubric. With several versions together the page
-  shows the numbers of students and attempts, and the scores version by version. Levels may be together, with a notice.
+  shows the numbers of students and attempts, and the scores version by version. Levels, and versions of their rules,
+  may be together, with a warning that says how many scores come from each: the same answers can score lower at a harder level.
 - **Every figure says what it is made of.** Begun: attempts that are not annulled. Finished: submitted, by the student or when the time ran
   out. Graded: with a score. Average, median and "passed" are of the graded ones, by the score in force and the pass mark the attempt began with.
   Annulled, unfinished, waiting, failed and reviewed-in-words attempts have their own counts and are never a 0.
@@ -270,4 +271,4 @@ the attempts anew, so a correction, an annulment or a publication shows at once.
 - **Time** of a stage is without pauses; an exam has none. Attempts from before phase 2 have no stage times and are left out there.
 - **Period**: when the attempt began, by days of the reader's time zone.
 - **Files** hold one line per attempt of the list, with numbers and dates as such; the Excel file also has the figures of cases and criteria.
-  They have anonymous IDs only, and no written answers, tokens, or reasons of the staff. Texts cannot run as formulas. Each download is in `audit_log`.
+  They have anonymous IDs only, and no written answers, tokens, or reasons of the staff. Texts cannot run as formulas, also where Excel splits a CSV line at semicolons. Each download is in `audit_log`.

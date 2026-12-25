@@ -1,6 +1,7 @@
 """The attempts and figures of the analytics page as files. No tokens, no texts written by students, no reasons of the staff."""
 import csv
 import io
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -27,7 +28,7 @@ def yes(value):
 def attempts_table(rows: list, zone: ZoneInfo) -> list:
     """A heading and one line for each attempt. An empty cell means that there is no such value; it is never a 0."""
     table = [["attempt_id", "student_id", "groups", "case", "case_version", "mode", "exam", "exam_attempt", "exam_case_number", "level",
-              "status", f"started ({zone.key})", f"finished ({zone.key})", "time_used_seconds", "time_ran_out", "score", "pass_mark",
+              "level_rules_version", "status", f"started ({zone.key})", f"finished ({zone.key})", "time_used_seconds", "time_ran_out", "score", "pass_mark",
               "passed", "corrected_by_instructor", "ai_score", "critical_mistakes", "answers_missing", "image_descriptions_missing",
               *(f"{stage}_{name}" for stage in STAGES for name in ("score", "seconds", "seconds_allowed", "ended", "answers_missing"))]]
     for r in rows:
@@ -35,7 +36,7 @@ def attempts_table(rows: list, zone: ZoneInfo) -> list:
         complete = bool(stages) and r["state"] != "in_progress"
         table.append([
             r["id"], r["login"], "; ".join(r["groups"]), r["title"], r["version"], r["mode"], exam.get("title"), exam.get("run"),
-            exam.get("number"), LEVELS.get(r["difficulty"]), STATES[r["state"]], local(r["started_at"], zone), local(r["finished_at"], zone),
+            exam.get("number"), LEVELS.get(r["difficulty"]), r["difficulty_version"], STATES[r["state"]], local(r["started_at"], zone), local(r["finished_at"], zone),
             r["duration_seconds"], yes(stages.get(STAGES[-1], {}).get("ended") == "timeout") if complete else None,
             r["score"], r["passing_threshold"], yes(r["passed"]), yes(r["corrected"]) if scored else None, r["total"],
             sum(c["critical"] for c in r["criteria"]) if scored else None,
@@ -68,7 +69,8 @@ NOTES = [
     "Students are anonymous IDs.",
     "One line of the sheet Attempts is one attempt. An empty cell means that there is no such value; it is not a 0.",
     "score is the score in force; ai_score is what the AI gave before any correction by an instructor.",
-    "Scores are comparable only inside one version of one case: every version has its own rubric. Levels differ in strictness.",
+    "Scores are comparable only inside one version of one case: every version has its own rubric. "
+    "The same answers can score lower at a harder level, or by another version of the rules of the levels.",
     "Annulled attempts are listed in Attempts, but do not count in Cases and Criteria.",
     "Criteria shows how the AI judged each criterion. Instructors correct the scores of stages, not single criteria.",
     "Times are without pauses.",
@@ -76,11 +78,19 @@ NOTES = [
 
 
 # ── Files ────────────────────────────────────────────
+# The start of a text, or a place where some spreadsheet would start a new cell, and then what makes a formula.
+FORMULA = re.compile(r"""(^|[;,|\t\r\n])(?=[\s"']*[=+\-@])""")
+
+
 def safe(value):
-    """A text that starts like a formula would run in a spreadsheet, so an apostrophe goes before it."""
+    """A text that starts like a formula would run in a spreadsheet, so an apostrophe goes before it.
+
+    Where the decimal sign is a comma, Excel splits lines at semicolons and does not see the quotes of a cell
+    in the middle of a line. So the apostrophe also goes after every separator inside a text.
+    """
     if isinstance(value, datetime):
         return value.isoformat(sep=" ")
-    return f"'{value}" if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else value
+    return FORMULA.sub(r"\1'", value) if isinstance(value, str) else value
 
 
 def to_csv(table: list) -> bytes:

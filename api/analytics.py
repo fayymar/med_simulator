@@ -25,7 +25,7 @@ STATES = {"in_progress": "In progress", "submitted": "Being evaluated", "failed"
 FINISHED = ("submitted", "failed", "review", "published", "completed")
 
 COLUMNS = ",".join((
-    "id,student_id,case_title,case_version_id,mode,difficulty,status,started_at,finished_at,voided_at,published_at,duration_seconds",
+    "id,student_id,case_title,case_version_id,mode,difficulty,difficulty_version,status,started_at,finished_at,voided_at,published_at,duration_seconds",
     "score,passed,allocation,stage,active_seconds,clock_started_at,stage_log,exam_run_id,exam_case_id",
     *(f"{name}:evaluation->{name}" for name in ("scores", "total", "weights", "passing_threshold", "criteria")),
     *(f"{stage}_tasks:blocks->{stage}->tasks" for stage in STAGES)))
@@ -43,8 +43,8 @@ def facts(a: dict, job_state) -> dict:
         state = "submitted" if state == "processing" else state
     log = a["stage_log"] or {}
     return {
-        **{k: a[k] for k in ("id", "student_id", "mode", "difficulty", "started_at", "finished_at", "duration_seconds", "passed",
-                             "exam_run_id", "exam_case_id", "weights", "passing_threshold", "total")},
+        **{k: a[k] for k in ("id", "student_id", "mode", "difficulty", "difficulty_version", "started_at", "finished_at", "duration_seconds",
+                             "passed", "exam_run_id", "exam_case_id", "weights", "passing_threshold", "total")},
         "title": a["case_title"] or "Case", "version_id": a["case_version_id"], "state": state,
         "score": None if a["score"] is None else float(a["score"]), "scores": a["scores"] or {}, "corrected": False,
         "stages": {s: {**log[s], "allocated": (a["allocation"] or {}).get(s)} for s in STAGES if s in log},
@@ -236,6 +236,9 @@ def summary(rows: list, enrolled: list, groups: dict, zone: ZoneInfo) -> dict:
             "omitted": sum(any(s["missing"] for s in r["stages"].values()) for r in timed),
             "corrected": sum(r["corrected"] for r in scored), "with_critical": sum(map(has_critical, scored))},
         "versions_scored": len(versions),
+        # The same work can score differently at another level, or by another version of the rules of the levels.
+        "level_rules": [{"level": LEVELS.get(level, "No level"), "version": version, "graded": n} for (level, version), n in sorted(
+            Counter((r["difficulty"], r["difficulty_version"]) for r in scored).items(), key=lambda x: (str(x[0][0]), x[0][1] or 0))],
         # The scores below are there only if all of them come from this version.
         "version": first and {k: first[k] for k in ("version_id", "title", "version", "passing_threshold")},
         "scores": score_figures(scored) if one else None,
