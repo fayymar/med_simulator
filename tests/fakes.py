@@ -157,12 +157,22 @@ class FakeSupabase(_Server):
             elif condition == "not.is.null":
                 if row.get(column) is None:
                     return False
-            elif op == "lt":  # used for timestamps, all of them in UTC and in the same format
-                if row.get(column) is None or not actual < value:
+            elif op in ("lt", "gte"):  # used for timestamps
+                if row.get(column) is None or (datetime.fromisoformat(actual) < datetime.fromisoformat(value)) != (op == "lt"):
                     return False
             else:
                 raise AssertionError(f"FakeSupabase: unsupported filter {column}={condition}")
         return True
+
+    @staticmethod
+    def _column(row, wanted):
+        """(name, value) of `column` or `name:column->key->key`, a part of a JSON column."""
+        name, _, path = wanted.rpartition(":")
+        column, *keys = path.split("->")
+        value = row.get(column)
+        for key in keys:
+            value = value.get(key) if isinstance(value, dict) else None
+        return name or path, value
 
     # The functions of api/migrations/006_case_editor.sql, which test_migrations.py runs for real.
     def _create_case_draft(self, a):
@@ -328,6 +338,6 @@ class FakeSupabase(_Server):
                 found = found[: int(special["limit"])]
             columns = special.get("select", "*")
             if columns != "*":
-                found = [{c: r.get(c) for c in columns.split(",")} for r in found]
+                found = [dict(self._column(r, c) for c in columns.split(",")) for r in found]
             return 200, found
         raise AssertionError(f"FakeSupabase: unsupported method {method}")

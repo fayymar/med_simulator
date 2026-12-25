@@ -1,6 +1,6 @@
 # Access, API and data
 
-Status after phase 6 (groups, access to practice, exams). Later phases are marked.
+Status after phase 7 (analytics and files). Later phases are marked.
 
 ## Roles
 
@@ -9,6 +9,7 @@ Status after phase 6 (groups, access to practice, exams). Later phases are marke
 | Cases | teaser; in an own attempt, what it has opened | own organisation; shared cases: view and copy | all, shared ones included |
 | Groups, exams, access to practice | own exams, once assigned | own organisation | all; new ones in the own organisation |
 | Attempts | own | own organisation; can annul and correct scores | all |
+| Analytics, files with attempts | – | own organisation | all, or one organisation |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
 
@@ -76,6 +77,7 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/admin/exams/{id}/assign`, `/cancel` | `{revision}`; `assign` may answer `seen_before` |
 | `POST /api/admin/exams/{id}/participants/{student}` | `{extra_runs, extended_until, reason}`: an exception for one student |
 | `POST /api/admin/exams/{id}/publish` | `{attempt_ids?, early?}`: results become visible |
+| `GET /api/admin/analytics`, `/attempts`, `/export.csv`, `/export.xlsx`, `/options` | Figures; the attempts behind them, 50 a page; files; what can be chosen. Filters: `mode`, `from`, `to`, `tz`, `group`, `student`, `case`, `version`, `level`, `exam`, `attempts=latest`, `organization` (super admin). The list and files also take `status`, `missed` (a criterion) and `omitted` (`stage.task`) |
 | `GET /api/admin/feedback`, `PUT /api/admin/feedback/{id}/status` | |
 
 ## An attempt
@@ -240,3 +242,25 @@ draft ──assign──▶ assigned ──cancel──▶ cancelled      (a dra
 
 Chosen by us, **not yet confirmed by the owner**: a case can be started until the closing time and then gets its full 25 minutes;
 the limit counts goes through the whole exam; there is no common score for several cases, only the score of each.
+
+## Analytics
+
+`analytics.html`, `api/analytics.py` (figures), `api/analytics_api.py` (filters), `api/export.py` (files). Nothing is stored: every request counts
+the attempts anew, so a correction, an annulment or a publication shows at once.
+
+- **Practice and exams are never mixed.** The mode is always one of the two.
+- **Scores are averaged only inside one case version**, because each version has its own rubric. With several versions together the page
+  shows the numbers of students and attempts, and the scores version by version. Levels may be together, with a notice.
+- **Every figure says what it is made of.** Begun: attempts that are not annulled. Finished: submitted, by the student or when the time ran
+  out. Graded: with a score. Average, median and "passed" are of the graded ones, by the score in force and the pass mark the attempt began with.
+  Annulled, unfinished, waiting, failed and reviewed-in-words attempts have their own counts and are never a 0.
+- **Students and attempts are counted apart**: "attempts passed" is of the graded attempts, "students who passed" of the students with a
+  score, at least once. "Latest" keeps one attempt of each student at each case: the last finished one, or the unfinished one if there is no other.
+- **Enrolled**: the active students asked about, and others who have begun; for one exam, its participants. The participants of an exam are
+  also shown by state, as on the page of the exam: not started is not failed.
+- **Groups** are those of today; there is no history of membership. A student in two groups counts in both.
+- **Criteria** are counted by their permanent ID, as the AI judged them. Corrections change the scores of stages, not criteria.
+- **Time** of a stage is without pauses; an exam has none. Attempts from before phase 2 have no stage times and are left out there.
+- **Period**: when the attempt began, by days of the reader's time zone.
+- **Files** hold one line per attempt of the list, with numbers and dates as such; the Excel file also has the figures of cases and criteria.
+  They have anonymous IDs only, and no written answers, tokens, or reasons of the staff. Texts cannot run as formulas. Each download is in `audit_log`.

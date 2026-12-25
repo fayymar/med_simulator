@@ -181,18 +181,18 @@ def read_answer(answer: dict, asked: dict, known: dict, work: Work) -> tuple:
 
 
 # ── Arithmetic ───────────────────────────────────────
-def _round(value: Fraction) -> float:
+def rounded(value: Fraction) -> float:
     """To one decimal, halves up."""
     return float((Decimal(value.numerator) / Decimal(value.denominator)).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
-def _exact(number) -> Fraction:
+def exact(number) -> Fraction:
     return Fraction(str(number))
 
 
 def total(scores: dict, weights: dict, threshold) -> dict:
     """The total from the rounded scores of the stages, so that anybody can check it from what is shown."""
-    value = _round(sum((_exact(scores[s]) * weights[s] for s in STAGES if weights[s]), Fraction(0)) / 100)
+    value = rounded(sum((exact(scores[s]) * weights[s] for s in STAGES if weights[s]), Fraction(0)) / 100)
     return {"total": value, "passed": value >= threshold}
 
 
@@ -215,9 +215,9 @@ def grade(rubric: dict, outcomes: dict, work: Work) -> dict:
     scores = {}
     for stage in STAGES:
         counted = [c for c in criteria if c["stage"] == stage and c["applicable"]]
-        possible = sum((_exact(c["max_points"]) for c in counted), Fraction(0))
+        possible = sum((exact(c["max_points"]) for c in counted), Fraction(0))
         if possible:
-            scores[stage] = _round(100 * sum(_exact(c["points"]) for c in counted) / possible)
+            scores[stage] = rounded(100 * sum(exact(c["points"]) for c in counted) / possible)
         elif rubric["weights"][stage]:
             raise NotGradable(f"No criterion applies at the stage {stage}")
     if sum(rubric["weights"].values()) != 100 or rubric["passing_threshold"] is None:

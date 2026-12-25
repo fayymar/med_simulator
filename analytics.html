@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Analytics — Patient Simulator</title>
+<link rel="stylesheet" href="staff.css">
+<script src="staff.js"></script>
+<style>
+  .filters{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:0 12px; align-items:end;}
+  .filters .wide{grid-column:span 2;} .filters>*{min-width:0;}
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:0 0 12px;}
+  .tile{background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
+  .tile b{display:block; font-size:24px; line-height:1.25; color:var(--blue-900);}
+  .tile span{font-weight:700; font-size:12.5px;}
+  .states{display:flex; flex-wrap:wrap; gap:6px;}
+  .table{overflow-x:auto; margin:8px -4px 0;}
+  table{border-collapse:collapse; width:100%;}
+  th{font-size:12px; color:var(--muted); text-align:left; font-weight:700; vertical-align:bottom;}
+  th,td{padding:7px 8px; border-bottom:1px solid var(--line-soft);} td{vertical-align:top;}
+  tr:last-child td{border-bottom:0;}
+  .n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;} .n small{color:var(--muted);}
+  td.text{min-width:180px;}
+  .bar{display:block; height:8px; min-width:90px; border-radius:4px; background:var(--line-soft); overflow:hidden; margin-top:6px;}
+  .bar i{display:block; height:100%; background:var(--blue); border-radius:0 4px 4px 0;}
+  .pick{border:0; background:none; padding:0; color:var(--blue); font-weight:700; cursor:pointer; text-decoration:underline; text-align:inherit;}
+  .chip.review,.chip.submitted{background:var(--amber-soft); color:var(--amber);} .chip.completed{background:var(--mint); color:var(--green);}
+  .chip.failed{background:var(--danger-soft); color:#7a2424;}
+  button.chip{border:0; cursor:pointer;} button.chip:hover{text-decoration:underline;}
+  .plot{position:relative;} .plot svg{display:block; width:100%; height:210px;} .plot text{font-size:11.5px; fill:var(--muted);}
+  .plot .value{fill:var(--text); font-weight:700;}
+  .tip{position:absolute; pointer-events:none; background:var(--blue-900); color:#fff; border-radius:8px; padding:5px 9px; font-size:12.5px; white-space:nowrap; transform:translate(-50%,-125%);}
+  main[aria-busy=true]>#content{opacity:.5;}
+  @media (max-width:560px){ .filters{grid-template-columns:1fr 1fr;} .tile b{font-size:20px;} header{padding:10px 14px;} }
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Analytics</h1><div class="status" id="status" role="status"></div></div>
+  <div class="row" id="actions"></div>
+</header>
+<main id="main"><section class="card"><div class="filters" id="filters"></div><div class="row" id="shown"></div></section><div id="content"></div></main>
+<dialog id="dialog"></dialog>
+
+<script>
+'use strict';
+const STAGE = {anamnesis:'History', exam:'Physical examination', preliminary_diagnosis:'Preliminary diagnosis', labs:'Investigations', final:'Diagnosis and management'};
+const LEVEL = {easy:'Easy', intermediate:'Intermediate', advanced:'Advanced'};
+const FIGURES = ['mode', 'organization', 'from', 'to', 'group', 'student', 'case', 'version', 'level', 'exam', 'attempts'];  // change the figures
+const LISTED = ['status', 'missed', 'omitted', 'page'];                                                                    // change only the list
+let options = {}, asked = 0, plotted = null;
+
+// The filters are in the address of the page, so that "back" and a reload keep them.
+const filters = () => Object.fromEntries([...new URLSearchParams(location.hash.slice(1))].filter(([k, v]) => v && [...FIGURES, ...LISTED].includes(k)));
+function change(changes){
+  const next = {...filters(), ...changes};
+  if(FIGURES.some(k => k in changes)) for(const k of LISTED) if(!(k in changes) && k !== 'status') delete next[k];
+  if(LISTED.some(k => k in changes) && !('page' in changes)) delete next.page;
+  if(next.exam) next.mode = 'exam';
+  location.hash = new URLSearchParams(Object.entries(next).filter(([, v]) => v)).toString();
+}
+const query = (extra = {}) => new URLSearchParams({...filters(), ...extra, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}).toString();
+
+// ── FILTERS ──────────────────────────────────────────
+function drawFilters(){
+  const f = filters(), several = v => options.versions.filter(o => o.case_id === v.case_id).length > 1;
+  const pick = (label, name, all, list, cls = '') => h('label', {class:`f ${cls}`}, h('span', {}, label), h('select', {'aria-label': label, onchange: e => change({[name]: e.target.value})},
+    all ? h('option', {value:''}, all) : null, list.map(([id, text]) => h('option', {value: id, selected: id === (f[name] || '')}, text))));
+  const cases = [];
+  options.versions.forEach((v, i) => {
+    if(several(v) && options.versions[i - 1]?.case_id !== v.case_id) cases.push([`case=${v.case_id}`, `${v.title}, all versions`]);
+    cases.push([`version=${v.id}`, `${v.title}, version ${v.version}`]);
+  });
+  const chosen = f.version ? `version=${f.version}` : f.case ? `case=${f.case}` : '';
+  $('filters').replaceChildren(
+    h('label', {class:'f'}, h('span', {}, 'Mode'), h('select', {'aria-label':'Mode', onchange: e => change({mode: e.target.value, exam:'', status:''})},
+      [['practice', 'Practice'], ['exam', 'Exam']].map(([id, text]) => h('option', {value: id, selected: id === (f.mode || 'practice')}, text)))),
+    f.mode === 'exam' ? pick('Exam', 'exam', 'All exams', options.exams.map(e => [e.id, `${e.title} (${new Date(e.opens_at).toLocaleDateString('en-GB')})`])) : '',
+    options.organizations.length > 1 ? h('label', {class:'f'}, h('span', {}, 'Organisation'), h('select', {'aria-label':'Organisation', onchange: e => change({organization: e.target.value, group:'', student:'', exam:'', version:'', case:''})},
+      h('option', {value:''}, 'All organisations'), options.organizations.map(o => h('option', {value: o.id, selected: o.id === f.organization}, o.name)))) : '',
+    h('label', {class:'f wide'}, h('span', {}, 'Case'), h('select', {'aria-label':'Case', onchange: e => { const [k, v] = e.target.value.split('='); change({case:'', version:'', ...(k ? {[k]: v} : {})}); }},
+      h('option', {value:''}, 'All cases'), cases.map(([id, text]) => h('option', {value: id, selected: id === chosen}, text)))),
+    pick('Level', 'level', 'All levels', options.levels.map(l => [l.id, l.name])),
+    pick('Group', 'group', 'All groups', options.groups.map(g => [g.id, g.name])),
+    pick('Student', 'student', 'All students', options.students.map(s => [s.id, s.login])),
+    ...[['Begun from', 'from'], ['Begun until', 'to']].map(([label, name]) => h('label', {class:'f'}, h('span', {}, label), h('input', {type:'date', value: f[name] || '', onchange: e => change({[name]: e.target.value})}))),
+    pick('Attempts', 'attempts', '', [['', 'All attempts'], ['latest', 'Latest of each student at each case']]));
+  $('shown').replaceChildren(FIGURES.some(k => f[k] && k !== 'mode') ? button('Clear the filters', () => { location.hash = f.mode ? `mode=${f.mode}` : ''; }, 'link') : '');
+}
+
+// ── PIECES ───────────────────────────────────────────
+const percent = (n, of) => of ? `${Math.round(100 * n / of)}%` : '–';
+const share = (n, of) => [h('span', {}, percent(n, of)), ' ', h('small', {}, `${n} of ${of}`)];
+const number = v => v === null || v === undefined ? '–' : String(v);
+const minutes = s => s === null || s === undefined ? '–' : `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+const name = c => `${c.title}${c.version ? `, version ${c.version}` : ' (earlier attempts)'}`;
+const bar = value => h('span', {class:'bar', 'aria-hidden':'true'}, h('i', {style:`width:${Math.max(0, Math.min(100, value || 0))}%`}));
+const tile = (label, value, note) => h('div', {class:'tile'}, h('span', {}, label), h('b', {}, value), h('div', {class:'muted'}, note));
+const card = (id, title, note, ...content) => h('section', {class:'card', id}, h('h3', {}, title), note ? h('p', {class:'muted'}, note) : null, content);
+// Columns: [heading, cell(row), is a number]. A cell is text or elements.
+const table = (columns, rows) => h('div', {class:'table', tabindex:'0', role:'group', 'aria-label':'Table'}, h('table', {}, h('thead', {}, h('tr', {}, columns.map(([title, , n]) => h('th', {class: n ? 'n' : null, scope:'col'}, title)))),
+  h('tbody', {}, rows.map(r => h('tr', {}, columns.map(([, cell, n]) => h('td', {class: n ? 'n' : 'text'}, cell(r))))))));
+// A count that leads to its attempts.
+const toList = (count, changes, label) => count ? h('button', {type:'button', class:'pick', 'aria-label': label, onclick: () => { change(changes); $('attempts')?.scrollIntoView({behavior:'smooth'}); }}, String(count)) : '0';
+const scoreColumns = [['Graded', r => number(r.graded), 1], ['Average', r => number(r.average), 1], ['Median', r => number(r.median), 1], ['Passed', r => r.graded ? share(r.passed, r.graded) : '–', 1]];
+
+// ── FIGURES ──────────────────────────────────────────
+function drawFigures(d){
+  const a = d.attempts, s = d.students, exam = d.mode === 'exam', one = d.scores;
+  const chip = (state, text) => a[state] ? h('button', {type:'button', class:`chip ${state}`, onclick: () => { change({status: state}); $('attempts').scrollIntoView({behavior:'smooth'}); }}, `${text}: ${a[state]}`) : null;
+  const waiting = [chip('in_progress', 'In progress'), chip('submitted', 'Being evaluated'), chip('failed', 'Evaluation failed'), exam ? chip('review', 'Results not published') : null,
+    exam ? chip('published', 'Results published') : null, chip('voided', 'Annulled, not counted'),
+    a.without_rubric ? h('span', {class:'chip'}, `Reviewed in words, no score: ${a.without_rubric}`) : null].filter(Boolean);
+  const parts = [
+    h('div', {class:'tiles', id:'tiles'},
+      tile('Students who began', `${s.started} of ${s.enrolled}`, `finished at least one attempt: ${s.finished}`),
+      tile('Attempts finished', `${a.finished} of ${a.started}`, `${percent(a.finished, a.started)} of the attempts begun`),
+      tile('Attempts graded', `${a.graded} of ${a.finished}`, a.corrected ? `corrected by an instructor: ${a.corrected}` : 'with a score by a rubric'),
+      ...(one ? [
+        tile('Average score', number(one.average), one.graded ? `median ${one.median}, from ${one.lowest} to ${one.highest}` : 'no scores yet'),
+        tile('Attempts passed', percent(one.passed, one.graded), `${one.passed} of ${one.graded}, pass mark ${d.version.passing_threshold}`),
+        tile('Students who passed', percent(s.passed, s.graded), `${s.passed} of ${s.graded} with a score, at least once`)] : [])),
+    waiting.length ? h('div', {class:'states', style:'margin-bottom:12px'}, waiting) : null,
+    d.participants ? card('participants', 'Participants of this exam', 'A student who did not start is not a failed student.',
+      h('div', {class:'states'}, Object.entries(d.participants).map(([state, n]) => h('span', {class:`chip ${state}`}, `${EXAM_STATES[state]}: ${n}`)))) : null,
+    d.versions_scored > 1 ? h('p', {class:'note', id:'mixed'}, `These scores come from ${d.versions_scored} case versions. Each has its own rubric, so there is no common average. Choose one case below to see its scores by stage, group and level.`) : null,
+    one && d.levels.length > 1 && !filters().level ? h('p', {class:'note'}, 'Several levels are together here. The same rubric is applied more strictly at the higher ones: compare them in “Levels”, or choose one.') : null,
+    card('cases', 'Cases', 'Each version of a case has its own rubric.', table([
+      ['Case', c => c.version_id ? h('button', {type:'button', class:'pick', onclick: () => change({version: c.version_id, case:''})}, name(c)) : name(c)],
+      ['Students', c => number(c.students), 1], ['Finished', c => share(c.finished, c.attempts), 1], ...scoreColumns, ['With critical mistakes', c => c.graded ? share(c.with_critical, c.graded) : '–', 1]], d.cases)),
+    one && d.trend.points.length > 1 ? card('trend', `Average score by ${d.trend.unit}`, `${name(d.version)}. By the ${d.trend.unit} the attempt began.`, plot(d.trend, d.version.passing_threshold),
+      h('details', {}, h('summary', {class:'muted'}, 'As a table'), table([[d.trend.unit === 'week' ? 'Week from' : 'Day', p => dayText(p.start)], ['Graded', p => number(p.graded), 1], ['Average', p => number(p.average), 1]], d.trend.points))) : null,
+    a.timed ? card('stages', 'Stages', `Of the finished attempts. ${exam ? 'Time is the time that passed: an exam cannot be paused.' : 'Time is active time: pauses are not counted.'}${one ? ' Scores include corrections by instructors.' : ''}`, table([
+      ['Stage', r => r.name], ...(one ? [['Average score', r => [number(r.average), bar(r.average)], 1], ['Median', r => number(r.median), 1], ['Graded', r => number(r.graded), 1], ['Weight', r => r.weight === null ? '–' : `${r.weight}%`, 1]] : []),
+      ['Time used', r => [minutes(r.seconds), ' ', h('small', {}, `of ${minutes(r.allocated)}`)], 1], ['Time ran out', r => share(r.timed_out, r.finished), 1], ['Something left empty', r => share(r.omitted, r.finished), 1]], d.stages),
+      h('p', {class:'muted', style:'margin:8px 0 0'}, `The whole 25 minutes ran out: ${a.timed_out} of ${a.timed} attempts. With at least one empty answer: ${a.omitted} of ${a.timed}.`)) : null,
+    d.groups.length ? card('groups', 'Groups', 'By the groups as they are today. A student in two groups counts in both.', table([
+      ['Group', r => r.name], ['Students who began', r => share(r.students, r.enrolled), 1], ['Finished', r => share(r.finished, r.attempts), 1], ...(one ? scoreColumns : [])], d.groups)) : null,
+    d.levels.length ? card('levels', 'Levels', null, table([
+      ['Level', r => r.name], ['Students', r => number(r.students), 1], ['Finished', r => share(r.finished, r.attempts), 1], ...(one ? scoreColumns : [])], d.levels)) : null,
+    one ? card('criteria', 'Criteria missed most often', `${name(d.version)}. As the AI judged them: a correction by an instructor changes the score of a stage, not a criterion.`, table([
+      ['Expected', c => [c.expected, h('div', {class:'muted'}, STAGE[c.stage])]],
+      ['Not met', c => [toList(c.not_met, {missed: c.id}, `Show the ${c.not_met} attempts that missed: ${c.expected}`), ' ', h('small', {}, `${percent(c.not_met, c.of)} of ${c.of}`), bar(c.of && 100 * c.not_met / c.of)], 1],
+      ['Partly', c => number(c.partial), 1], ['Met', c => number(c.met), 1], ['Critical mistake', c => number(c.critical), 1]], d.criteria)) : null,
+    d.omissions.length ? card('omissions', 'Answers left empty', 'Of the finished attempts that had this task. An image has a task only if the student opened it.', table([
+      ['Task', t => [t.label, h('div', {class:'muted'}, STAGE[t.stage])]],
+      ['Left empty', t => [toList(t.missing, {omitted: `${t.stage}.${t.id}`}, `Show the ${t.missing} attempts without: ${t.label}`), ' ', h('small', {}, `${percent(t.missing, t.of)} of ${t.of}`), bar(t.of && 100 * t.missing / t.of)], 1]], d.omissions)) : null,
+  ];
+  return a.started + a.voided ? parts.filter(Boolean) : [parts[0], d.participants ? parts[2] : '', h('p', {class:'note', id:'empty'}, 'There are no attempts for these filters.')];
+}
+const EXAM_STATES = {assigned:'Not open yet', not_started:'Not started', in_progress:'In progress', submitted:'Submitted', processing:'Being evaluated', failed:'Evaluation failed',
+  review:'Ready to publish', published:'Published', expired:'Did not start', incomplete:'Incomplete', voided:'Annulled'};
+const dayText = d => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+
+// ── CHART ────────────────────────────────────────────
+function plot(trend, mark){
+  const box = h('div', {class:'plot'});
+  plotted = {box, trend, mark};
+  requestAnimationFrame(drawPlot);
+  return box;
+}
+function drawPlot(){
+  if(!plotted?.box.isConnected) return;
+  const {box, trend: {points}, mark} = plotted, W = box.clientWidth, H = 210, left = 30, right = 46, top = 14, bottom = 26;
+  const s = (tag, props, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for(const [k, v] of Object.entries(props)) e.setAttribute(k, v); if(text !== undefined) e.textContent = text; return e; };
+  const times = points.map(p => Date.parse(p.start)), first = times[0], last = times[times.length - 1];
+  const x = t => left + 8 + (W - left - right - 8) * (t - first) / (last - first), y = v => top + (H - top - bottom) * (1 - v / 100);
+  const svg = s('svg', {viewBox:`0 0 ${W} ${H}`, role:'group', 'aria-label':'Average score over time'});
+  for(const v of [0, 50, 100]) svg.append(s('line', {x1: left, x2: W - right, y1: y(v), y2: y(v), stroke:'#d8e4ec'}), s('text', {x: left - 6, y: y(v) + 4, 'text-anchor':'end'}, v));
+  svg.append(s('line', {x1: left, x2: W - right, y1: y(mark), y2: y(mark), stroke:'#566878', 'stroke-dasharray':'4 4'}), s('text', {x: left + 4, y: y(mark) - 5}, `Pass mark ${mark}`),
+    s('text', {x: x(first), y: H - 6, 'text-anchor':'start'}, dayText(points[0].start)), s('text', {x: x(last), y: H - 6, 'text-anchor':'end'}, dayText(points[points.length - 1].start)),
+    s('polyline', {points: points.map((p, i) => `${x(times[i])},${y(p.average)}`).join(' '), fill:'none', stroke:'#1a5276', 'stroke-width':2, 'stroke-linejoin':'round'}),
+    s('text', {x: x(last) + 9, y: y(points[points.length - 1].average) + 4, class:'value'}, points[points.length - 1].average));
+  const tip = h('div', {class:'tip', hidden:true});
+  points.forEach((p, i) => {
+    const dot = s('g', {tabindex:0, role:'img', 'aria-label':`${dayText(p.start)}: average ${p.average}, attempts graded: ${p.graded}`});
+    dot.append(s('circle', {cx: x(times[i]), cy: y(p.average), r:14, fill:'transparent'}), s('circle', {cx: x(times[i]), cy: y(p.average), r:4.5, fill:'#1a5276', stroke:'#fff', 'stroke-width':2}));
+    const show = () => { tip.hidden = false; tip.textContent = `${dayText(p.start)}: ${p.average} (graded: ${p.graded})`; const half = tip.offsetWidth / 2;
+      tip.style.left = `${Math.max(half, Math.min(W - half, x(times[i])))}px`; tip.style.top = `${Math.max(38, y(p.average))}px`; };
+    for(const e of ['pointerenter', 'focus']) dot.addEventListener(e, show);
+    for(const e of ['pointerleave', 'blur']) dot.addEventListener(e, () => { tip.hidden = true; });
+    svg.append(dot);
+  });
+  box.replaceChildren(svg, tip);
+}
+addEventListener('resize', drawPlot);
+
+// ── ATTEMPTS ─────────────────────────────────────────
+function drawAttempts(d, figures){
+  const f = filters(), task = figures.omissions.find(t => `${t.stage}.${t.id}` === f.omitted), criterion = figures.criteria?.find(c => c.id === f.missed);
+  const only = f.missed ? `Only attempts that missed: ${criterion?.expected || f.missed}` : f.omitted ? `Only attempts without: ${task?.label || f.omitted}` : '';
+  const states = Object.entries(options.states).filter(([id]) => f.mode === 'exam' ? id !== 'completed' : !['review', 'published'].includes(id));
+  return h('section', {class:'card', id:'attempts'},
+    h('div', {class:'row'}, h('h3', {}, `Attempts: ${d.total}`), h('div', {class:'row'},
+      h('select', {'aria-label':'Status of the attempts', style:'width:auto', onchange: e => change({status: e.target.value})}, h('option', {value:''}, 'Any status'), states.map(([id, text]) => h('option', {value: id, selected: id === f.status}, text))),
+      button('Download CSV', e => save(e, 'csv')), button('Download Excel', e => save(e, 'xlsx')))),
+    only ? h('p', {class:'note'}, only, ' ', button('Show all', () => change({missed:'', omitted:''}), 'link')) : null,
+    h('p', {class:'muted'}, 'The files hold the attempts of this list, all pages, with the scores and times of each stage. The status changes only this list and the files, not the figures above.'),
+    d.total ? table([
+      ['Student', r => [h('a', {href:`admin.html#attempt=${r.id}`, 'aria-label':`Open the attempt of ${r.login}, ${date(r.started_at)}`}, r.login || '–'), r.groups.length ? h('div', {class:'muted'}, r.groups.join(', ')) : null]],
+      ['Case', r => [name(r), h('div', {class:'muted'}, [LEVEL[r.difficulty], r.exam ? `${r.exam.title}, attempt ${r.exam.run}, case ${r.exam.number}` : null].filter(Boolean).join(' · '))]],
+      ['Begun', r => date(r.started_at), 1],
+      ['Status', r => [h('span', {class:`chip ${r.state}`}, options.states[r.state]), r.critical || r.missing ? h('div', {class:'muted'}, [r.critical ? `critical mistakes: ${r.critical}` : '', r.missing ? `empty answers: ${r.missing}` : ''].filter(Boolean).join(', ')) : null]],
+      ['Score', r => r.score === null ? '–' : [String(r.score), h('div', {class:'muted'}, `${r.passed ? 'Passed' : 'Not passed'}${r.corrected ? ', corrected' : ''}`)], 1]], d.attempts) : h('p', {}, 'No attempts.'),
+    d.pages > 1 ? h('div', {class:'row', style:'margin-top:10px'}, turn('← Previous', d.page - 1, d.page <= 1), h('span', {class:'muted'}, `Page ${d.page} of ${d.pages}`), turn('Next →', d.page + 1, d.page >= d.pages)) : null);
+}
+function turn(label, page, off){ const b = button(label, () => change({page: String(page)})); b.disabled = off; return b; }
+
+async function save(event, kind){
+  await run(event, async () => {
+    say('Preparing the file…');
+    let res;
+    try{ res = await fetch(`/api/admin/analytics/export.${kind}?${query()}`); }
+    catch(e){ throw new Error('No connection to the server'); }
+    if(!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `The request failed (${res.status})`);
+    const url = URL.createObjectURL(await res.blob());
+    Object.assign(document.createElement('a'), {href: url, download: `attempts-${filters().mode || 'practice'}-${new Date().toISOString().slice(0, 10)}.${kind}`}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    say('The file is downloaded');
+  });
+}
+
+// ── PAGE ─────────────────────────────────────────────
+let seen = null, figures = null;
+async function show(){
+  const mine = ++asked, f = filters(), key = JSON.stringify(FIGURES.map(k => f[k]));
+  drawFilters();
+  $('main').setAttribute('aria-busy', 'true');
+  say('Loading…');
+  try{
+    const [now, list] = await Promise.all([key === seen ? figures : request(`/analytics?${query()}`), request(`/analytics/attempts?${query()}`)]);
+    if(mine !== asked) return;  // the filters have changed meanwhile
+    if(key === seen) $('attempts').replaceWith(drawAttempts(list, now));
+    else $('content').replaceChildren(...drawFigures(now), drawAttempts(list, now));
+    [seen, figures] = [key, now];
+    say('');
+  }catch(e){
+    if(mine !== asked) return;
+    seen = null;
+    $('content').replaceChildren(h('p', {class:'note error', role:'alert'}, e.message), button('Try again', show));
+    say('');
+  }finally{ if(mine === asked) $('main').removeAttribute('aria-busy'); }
+}
+async function load(){
+  const organization = filters().organization || '';
+  if(options.of !== organization) options = {...await request(`/analytics/options${organization ? `?organization=${organization}` : ''}`), of: organization};
+  await show();
+}
+const start = () => load().catch(e => { $('content').replaceChildren(h('p', {class:'note error', role:'alert'}, e.message), button('Try again', start)); });
+$('actions').replaceChildren(...[['admin.html', '← Students'], ['groups.html', 'Groups'], ['exams.html', 'Exams']].map(([href, text]) => h('a', {href, class:'btn'}, text)));
+addEventListener('hashchange', start);
+start();
+</script>
+</body>
+</html>

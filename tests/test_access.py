@@ -37,6 +37,7 @@ STAFF_ROUTES = [("GET", "/api/admin/me"), ("GET", "/api/admin/students"), ("POST
                 ("GET", "/api/admin/practice"), ("PUT", f"/api/admin/practice/{NOBODY}"),
                 ("GET", "/api/admin/exams"), ("POST", "/api/admin/exams"), ("GET", "/api/admin/exam-options"),
                 ("GET", f"/api/admin/exams/{NOBODY}"), ("PUT", f"/api/admin/exams/{NOBODY}"),
+                *[("GET", f"/api/admin/analytics{path}") for path in ("", "/options", "/attempts", "/export.csv")],
                 *[("POST", f"/api/admin/exams/{NOBODY}/{step}") for step in ("assign", "cancel", "publish", f"participants/{NOBODY}")]]
 OPEN_ROUTES = {("GET", "/health"), ("HEAD", "/health"), ("GET", "/api/db-ping"), ("GET", "/"), ("HEAD", "/"),
                ("GET", "/{page}"), ("HEAD", "/{page}"), ("POST", "/api/login"), ("POST", "/api/change-password"),
