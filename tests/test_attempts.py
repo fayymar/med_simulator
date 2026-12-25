@@ -184,7 +184,8 @@ def test_finish_saves_and_reviews(app, student, staff):
         {"role": "patient", "text": case["greeting"]}, {"role": "student", "text": "QUESTION-MARK"},
         {"role": "patient", "text": "ANSWER-MARK"}]
     assert staff.get(f"/api/admin/attempts/{attempt_id}").json() == {
-        **detail, "student_id": STUDENT_A, "started_at": app.db.tables["attempts"][0]["started_at"]}
+        **detail, "student_id": STUDENT_A, "started_at": app.db.tables["attempts"][0]["started_at"], "revisions": [],
+        "grading": {"state": "done", "tries": 1, "last_error": None, "due_at": app.db.tables["grading_jobs"][0]["due_at"]}}
     [saved] = app.db.tables["attempts"]
     assert saved["organization_id"] == ORG_A
     assert saved["case_version_id"] in {v["id"] for v in app.db.tables["case_versions"]}
@@ -207,15 +208,19 @@ def test_finish_saves_and_reviews(app, student, staff):
 def test_work_is_kept_when_the_review_fails(app, student, reply):
     attempt_id = start(app, student)
     good, app.groq.evaluator_reply = app.groq.evaluator_reply, reply
-    assert finish(student, attempt_id).status_code == 502
+    answer = finish(student, attempt_id)
+    assert (answer.status_code, answer.json()["code"]) == (409, "failed")
+    assert len(app.groq.evaluator_requests) == 3  # every try is used up without anybody asking
     detail = student.get(f"/api/attempts/{attempt_id}").json()
     assert (detail["status"], detail["evaluation"], detail["diagnosis"]) == ("submitted", None, "DIAGNOSIS-MARK")
 
     app.groq.evaluator_reply = good
-    review = student.post(f"/api/attempts/{attempt_id}/review", json={})
+    assert student.post(f"/api/attempts/{attempt_id}/review", json={}).json()["code"] == "failed"
+    review = student.post(f"/api/attempts/{attempt_id}/review", json={"retry": True})
     assert review.json()["evaluation"]["positive_points"]
-    assert student.post(f"/api/attempts/{attempt_id}/review", json={}).json() == review.json()
-    assert len(app.groq.evaluator_requests) == 2
+    for body in ({}, {"retry": True}):
+        assert student.post(f"/api/attempts/{attempt_id}/review", json=body).json() == review.json()
+    assert len(app.groq.evaluator_requests) == 4
 
 
 def test_failed_save_is_not_reported_as_success(app, student):
@@ -297,7 +302,8 @@ def test_history(app, student):
     finish(student, second)
     history = student.get("/api/attempts").json()
     assert [a["id"] for a in history["attempts"]] == [second, first]
-    assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds", "voided_at", "difficulty"}
+    assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds", "voided_at", "difficulty",
+                                             "mode", "published_at", "score", "passed"}
     assert history["stats"] == {"cases_completed": 2, "total_practice_hours": 0.0}
     [going] = history["unfinished"]
     assert going["id"] == unfinished and not going["paused"] and 1490 < going["total_left"] <= 1500

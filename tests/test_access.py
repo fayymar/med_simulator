@@ -23,6 +23,7 @@ STAFF_ROUTES = [("GET", "/api/admin/me"), ("GET", "/api/admin/students"), ("POST
                 ("POST", f"/api/admin/students/{STUDENT_A}/reset-password"),
                 ("GET", f"/api/admin/students/{STUDENT_A}/attempts"), ("GET", f"/api/admin/attempts/{NOBODY}"),
                 ("GET", f"/api/admin/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", f"/api/admin/attempts/{NOBODY}/annul"),
+                ("POST", f"/api/admin/attempts/{NOBODY}/grade"), ("POST", f"/api/admin/attempts/{NOBODY}/review-again"),
                 ("GET", "/api/admin/cases"), ("POST", "/api/admin/cases"), ("POST", "/api/admin/cases/import"),
                 ("GET", "/api/admin/case-editor"), ("GET", "/api/admin/case-template"),
                 *[(method, f"/api/admin/case-versions/{NOBODY}{path}") for method, path in (

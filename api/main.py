@@ -9,7 +9,8 @@ and password), instructors with an ID and password. No personal data is stored.
     staff.py       instructor API                      db.py          Supabase
     editor.py      case editor API                     authoring.py   rules for cases and rubrics
     word.py        reads Word files                    importer.py    turns them into drafts
-    attempts.py    clock, stages and saved work
+    attempts.py    clock, stages and saved work        grading.py     queue of AI evaluations
+    scoring.py     points and scores by a rubric       quotes.py      checks what the AI quotes
 """
 import asyncio
 import logging
@@ -22,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from . import ai, attempts, db, editor, staff, student
+from . import ai, attempts, db, editor, grading, staff, student
 from .web import limiter
 
 log = logging.getLogger("uvicorn.error")
@@ -30,9 +31,11 @@ log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    watcher = asyncio.create_task(attempts.watch())
+    watchers = [asyncio.create_task(attempts.watch()), asyncio.create_task(grading.watch())]
     yield
-    watcher.cancel()
+    for watcher in watchers:
+        watcher.cancel()
+    await grading.stop()
     await db.client.aclose()
     await ai.client.aclose()
 
@@ -105,7 +108,7 @@ app.include_router(editor.router)
 # ── Pages (served by the same service: one address for pages and API) ──
 # Case files and images are not served: they contain the answers.
 SITE_DIR = Path(__file__).resolve().parent.parent
-PAGES = {"index.html", "exam.html", "admin.html", "cases.html"}
+PAGES = {"index.html", "exam.html", "admin.html", "cases.html", "grade.js", "grade.css"}
 
 
 @app.get("/")

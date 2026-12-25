@@ -21,7 +21,7 @@ One Render web service runs from this branch and serves both the pages and the A
 | AI | Groq, model `openai/gpt-oss-120b` (default), or Claude Haiku 5.5: see below |
 
 Roles, API and data: `docs/architecture.md`. Moving an existing installation to this version: `docs/deploy-phase1.md`,
-then `docs/deploy-phase2.md`, `docs/deploy-phase3.md` and `docs/deploy-phase4.md`.
+then `docs/deploy-phase2.md`, `docs/deploy-phase3.md`, `docs/deploy-phase4.md` and `docs/deploy-phase5.md`.
 
 ### Render service settings
 

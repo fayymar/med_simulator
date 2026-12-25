@@ -1,13 +1,13 @@
 # Access, API and data
 
-Status after phase 4 (case editor, versions, rubrics). Later phases are marked.
+Status after phase 5 (scores by rubric, queue of evaluations, corrections). Later phases are marked.
 
 ## Roles
 
 | | Student | Instructor | Super admin |
 |---|---|---|---|
 | Cases | teaser; in an own attempt, what it has opened | own organisation; shared cases: view and copy | all, shared ones included |
-| Attempts | own | own organisation; can annul | all |
+| Attempts | own | own organisation; can annul and correct scores | all |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
 
@@ -46,7 +46,7 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/attempts/{id}/orders` | `{page, stage, keys}` or `{page, stage, text, as_written?}`: results of examinations or investigations, and the tasks of the stage |
 | `GET /api/attempts/{id}/assets/{id}` | An image, once its investigation has been ordered |
 | `POST /api/attempts/{id}/finish` | Only for attempts started before phase 2 |
-| `POST /api/attempts/{id}/review` | AI review of saved work; repeat it if it failed |
+| `POST /api/attempts/{id}/review` | Waits up to 15 seconds for the result: `{evaluation, grade}`, or 409 with the code `pending` (ask again), `failed` or `withheld`. `{retry: true}` puts a failed one into the queue again |
 | `GET /api/attempts`, `GET /api/attempts/{id}` | Own results |
 | `POST /api/feedback` | |
 | `POST /api/admin/login`, `/logout`, `GET /api/admin/me` | |
@@ -61,6 +61,8 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/admin/case-versions/{id}/assets`, `GET`, `DELETE .../assets/{id}` | Images; the body is the file |
 | `POST /api/admin/case-versions/{id}/suggest-criteria` | AI suggestions for the rubric, not saved |
 | `POST /api/admin/attempts/{id}/annul` | `{reason}` |
+| `POST /api/admin/attempts/{id}/grade` | `{number, scores: {stage: 0-100}, comments: {stage: text}, comment, reason}`: a correction; `number` is that of the last one seen |
+| `POST /api/admin/attempts/{id}/review-again` | Puts a failed evaluation into the queue again |
 | `POST /api/admin/student-tokens` | `{student_ids}` (up to 100): issues tokens, the only time they are shown |
 | `POST /api/admin/students/{id}/revoke-token`, `/reset-password` | |
 | `GET /api/admin/feedback`, `PUT /api/admin/feedback/{id}/status` | |
@@ -88,7 +90,7 @@ The rules are in `api/attempts.py`. The server keeps the clock, the stages, the 
   `revision` stops two server processes from overwriting each other, which matters during a release.
 - **Pause** is for `practice`. Every attempt is `practice` until phase 6 adds exams.
 - **Students who never return**: every 30 seconds (`EXPIRY_CHECK_SECONDS`) the server submits attempts whose 25 minutes
-  are over. Their AI review is made when the student opens the attempt; a queue comes in phase 5.
+  are over. The queue evaluates them like all others.
 - **Submitted work** cannot be changed, which the database enforces. An instructor can annul an attempt with a reason: it
   stays readable, does not count, and the student can start again.
 
@@ -149,8 +151,8 @@ note (left out, contradiction, uncertain, not placed) before the content can be 
 
 ## Rubric
 
-`case_versions.rubric`, one per version, the same at every difficulty. Used for scores from phase 5; until then the AI review
-does not read it. Empty for versions published before phase 4.
+`case_versions.rubric`, one per version, the same at every difficulty. See "Grading".
+Empty for versions published before phase 4: their attempts get a review in words, without scores.
 
 - `{weights: {stage: percent}, passing_threshold, criteria}`. To be approved: weights make 100, a pass mark is set (never by
   the program), and every stage with a weight has a criterion that always applies.
@@ -160,10 +162,38 @@ does not read it. Empty for versions published before phase 4.
 - The written tasks stay in `cases.tasks`: five fixed conclusions, one optional question per stage in the case
   (`stages.<stage>.question`), and a description of every opened image. All are required.
 
+## Grading
+
+```
+submitted ─(database trigger)─▶ job: pending ─▶ running ─▶ done, attempt completed
+                                      ▲            ├─ failed, tries left ─▶ pending, after 10 s, 30 s, 2 min, 10 min
+                                      └── retry ── failed after 5 tries        (annulled attempts: cancelled)
+```
+
+- **Queue** (`api/grading.py`, table `grading_jobs`): the job is made by the database in the same step that submits the work. A
+  server takes up to `GRADERS` (8) jobs at once, whether or not the student is waiting. If it stops, it gives them back; if it dies,
+  they are taken again after 5.5 minutes. The last two tries use the other AI provider, if it has a key; `evaluation.model` says
+  which one answered. When all fail, the work stays and there is no score; the student or an instructor can ask again.
+- **Without the AI** (`api/scoring.py`): an unanswered question, a missing order and an undescribed image get 0 points, and a
+  criterion that only asks for orders is counted. An image that was not opened costs points once: if another criterion of the stage
+  requires the investigation that shows it, the image's own criterion does not apply; otherwise it gets 0.
+- **With the AI** (`api/evaluation.py`): it gets the facts of the case, the level, the figures the student saw, the student's work
+  as data, and only the criteria still open. For each it returns points, reasons and quotes. **Points count only with a quote that
+  is word for word in the right answer.** Also refused: points outside the range, a part of the points where the rubric describes
+  none, "does not apply" for a criterion without a condition, a criterion judged twice or not at all. Refused criteria are asked
+  about once more; if they are still wrong, the try has failed. A failure never becomes a 0.
+- **Score of a stage** = 100 × points / possible points of the criteria that apply, to one decimal, halves up. **Total** = sum of
+  (score × weight) / 100, from these rounded scores, rounded in the same way. **Passed** if the total is at least the pass mark.
+  A critical mistake (a `critical` criterion with 0 points) is shown and changes nothing.
+- **Kept**: `attempts.evaluation` is what the AI said, with the weights, the pass mark and the criteria used; the database does not let
+  anybody change it. A correction (`grade_revisions`, also unchangeable) holds the scores before and after, comments for the
+  student, and who and why for the staff. `attempts.score` and `passed` are the grade in force.
+- The model may judge the same work differently another time: only the arithmetic is exact.
+
 ## Contracts for later phases
 
 Tables are added by the phase that uses them. Agreed shape, so that content can be prepared now:
 
-- **Grading queue** (phase 5): one job per submitted attempt with state, number of tries and time of the next one;
-  the AI evaluation is never overwritten, instructor corrections are separate rows.
+- **Results of exams** (phase 6): `attempts.published_at` exists, and the API already withholds the result of an `exam` from its
+  student while it is empty. What is missing is the way to publish; a correction clears the column, so it must be done again.
 - **Groups and exam sessions** (phase 6): groups and members by anonymous ID; exam with window, cases, order, limit.

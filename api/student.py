@@ -5,9 +5,8 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import ai, attempts, auth, cases, catalogue, config, db
+from . import ai, attempts, auth, cases, catalogue, config, db, grading
 from .attempts import ANSWER_MAX_CHARS, TOTAL_SECONDS, Refused, lock
-from .evaluation import EVALUATOR_SYSTEM, evaluator_prompt
 from .web import Throttle, as_text, as_uuid, limiter, read_json
 
 router = APIRouter(prefix="/api")
@@ -22,7 +21,7 @@ NO_REPLY = "Sorry, I didn't catch that..."
 
 chat_throttle = Throttle(limit=60, seconds=60)       # per attempt
 start_throttle = Throttle(limit=config.STARTS_PER_HOUR, seconds=3600)  # per student
-review_throttle = Throttle(limit=10, seconds=600)    # per attempt
+review_throttle = Throttle(limit=10, seconds=600)    # per attempt: asking for a failed review again
 order_throttle = Throttle(limit=60, seconds=60)      # per attempt
 save_throttle = Throttle(limit=300, seconds=60)       # per attempt
 
@@ -469,46 +468,59 @@ async def finish(attempt_id: str, request: Request):
 
 @router.post("/attempts/{attempt_id}/review")
 async def review(attempt_id: str, request: Request):
-    """The AI review of finished work. Can be asked for again until it succeeds."""
-    attempt_id = as_uuid(attempt_id, "attempt")
-    async with lock(attempt_id):
-        attempt = await own_attempt(request, attempt_id)
-        if attempt["status"] == "in_progress":
-            raise HTTPException(409, "This attempt is not finished yet")
-        if attempt["status"] == "completed":
-            return {"evaluation": attempt["evaluation"]}
+    """The result of finished work. The queue makes it; this waits a little, and the page asks again while it is `pending`.
+
+    With `{retry: true}` an evaluation that has failed for good is put into the queue again.
+    """
+    attempt = await own_attempt(request, attempt_id)
+    data = await read_json(request)
+    if attempt["status"] == "in_progress":
+        raise HTTPException(409, "This attempt is not finished yet")
+    if attempt["status"] == "submitted":
         if attempt.get("voided_at"):
             raise HTTPException(409, "This attempt was annulled by an instructor")
-        review_throttle.check(attempt["id"])
-        case = await cases.load(attempt["case_version_id"])
-        try:
-            if not ai.evaluator_ready():
-                raise ai.ReviewFailed
-            evaluation = await ai.review([
-                {"role": "system", "content": EVALUATOR_SYSTEM},
-                {"role": "user", "content": evaluator_prompt(
-                    cases.evaluator_context(case), attempt["blocks"], cases.level(attempt))}])
-        except ai.ReviewFailed:
-            raise HTTPException(502, "Your answers are saved, but the review is not ready. Please try again later.")
-        await db.update("attempts", {"evaluation": evaluation, "status": "completed"},
-                        id=db.eq(attempt["id"]), status="eq.submitted")
-    return {"evaluation": evaluation}
+        if data.get("retry") is True:
+            review_throttle.check(attempt["id"])
+            await grading.retry(attempt["id"])
+        state = await grading.wait(attempt["id"])
+        attempt = await own_attempt(request, attempt_id)
+        if attempt["status"] == "submitted":
+            if state == "failed":
+                raise Refused("failed", "Your answers are saved, but the review could not be made. Please try again later.")
+            raise Refused("pending", "Your answers are saved. The review is still being prepared.")
+    if grading.withheld(attempt):
+        raise Refused("withheld", "Your answers are saved. You will see the result when your instructor publishes it.")
+    return {k: v for k, v in (await result(attempt)).items() if k in ("evaluation", "grade")}
 
 
 # ── Own results ──────────────────────────────────────
-RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,treatment_plan,blocks,evaluation,voided_at,void_reason,difficulty"
+RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,treatment_plan,blocks,evaluation,voided_at,void_reason,difficulty,mode,published_at"
 
 
 @router.get("/attempts")
 async def history(request: Request):
     student = await auth.require_student(request)
-    finished = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds,voided_at,difficulty",
+    finished = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds,voided_at,difficulty,"
+                               "mode,published_at,score,passed",
                                student_id=db.eq(student["id"]), status="in.(submitted,completed)",
                                order="finished_at.desc")
+    for a in finished:
+        if grading.withheld(a):
+            a.update(status="submitted", score=None, passed=None)
     counted = [a for a in finished if not a["voided_at"]]
     total_seconds = sum(a.get("duration_seconds") or 0 for a in counted)
     return {"attempts": finished, "unfinished": await unfinished_attempts(student),
             "stats": {"cases_completed": len(counted), "total_practice_hours": round(total_seconds / 3600, 1)}}
+
+
+async def result(attempt: dict) -> dict:
+    """The finished work with the grade in force. Who corrected it and why, and the AI's notes, are for the staff only."""
+    corrections = await grading.revisions(attempt["id"]) if attempt.get("score") is not None else []
+    shown = {k: attempt.get(k) for k in RESULT_FIELDS.split(",")}
+    if (shown["evaluation"] or {}).get("criteria"):
+        shown["evaluation"] = {**shown["evaluation"], "criteria": [
+            {k: v for k, v in c.items() if k != "rationale"} for c in shown["evaluation"]["criteria"]]}
+    return {**shown, "grade": grading.in_force(attempt, corrections)}
 
 
 async def unfinished_attempts(student: dict) -> list:
@@ -530,7 +542,10 @@ async def attempt_detail(attempt_id: str, request: Request):
     attempt = await own_attempt(request, attempt_id)
     if attempt["status"] == "in_progress":
         raise HTTPException(404, "Attempt not found")
-    return {k: attempt.get(k) for k in RESULT_FIELDS.split(",")}
+    if grading.withheld(attempt):
+        attempt.update(status="submitted", evaluation=None)
+        return {**{k: attempt.get(k) for k in RESULT_FIELDS.split(",")}, "grade": None}
+    return await result(attempt)
 
 
 # ── Feedback ─────────────────────────────────────────

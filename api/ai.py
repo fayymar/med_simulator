@@ -25,8 +25,18 @@ def patient_ready() -> bool:
     return bool(_key(config.PATIENT_AI))
 
 
-def evaluator_ready() -> bool:
-    return bool(_key(config.EVALUATOR_AI))
+def evaluator_ready(provider: str = None) -> bool:
+    return bool(_key(provider or config.EVALUATOR_AI))
+
+
+def evaluator_model(provider: str) -> str:
+    return config.HAIKU_MODEL if provider == "haiku" else config.GROQ_MODEL
+
+
+def other_evaluator() -> str:
+    """The provider to fall back on when the chosen one keeps failing; the chosen one if the other has no key."""
+    other = "groq" if config.EVALUATOR_AI == "haiku" else "haiku"
+    return other if _key(other) else config.EVALUATOR_AI
 
 
 async def _ask_groq(payload: dict, timeout: int) -> str:
@@ -99,10 +109,11 @@ EVALUATION_SCHEMA = {
 }
 
 
-async def structured(messages: list, schema: dict, *, max_tokens: int = 16000, timeout: int = 60) -> dict:
+async def structured(messages: list, schema: dict, *, max_tokens: int = 16000, timeout: int = 60,
+                     provider: str = None) -> dict:
     """An answer from the evaluator's model as an object. Its fields are not checked here."""
     try:
-        if config.EVALUATOR_AI == "haiku":
+        if (provider or config.EVALUATOR_AI) == "haiku":
             text = await _ask_haiku(messages, effort="medium", max_tokens=max_tokens, timeout=timeout, schema=schema)
         else:
             text = await _ask_groq({
@@ -112,17 +123,19 @@ async def structured(messages: list, schema: dict, *, max_tokens: int = 16000, t
                 "temperature": 0.3,
             }, timeout=timeout)
         data = json.loads(text)
-    except (ConnectionLost, ValueError) as e:
-        raise ReviewFailed from e
+    except ConnectionLost as e:
+        raise ReviewFailed("No connection to the AI service") from e
+    except ValueError as e:
+        raise ReviewFailed("The AI gave no usable answer" if text else "The AI service refused or did not finish") from e
     if not isinstance(data, dict):
-        raise ReviewFailed
+        raise ReviewFailed("The AI gave no usable answer")
     return data
 
 
-async def review(messages: list) -> dict:
+async def review(messages: list, provider: str = None) -> dict:
     """The evaluator's review, checked to have the expected shape."""
-    data = await structured(messages, EVALUATION_SCHEMA)
+    data = await structured(messages, EVALUATION_SCHEMA, provider=provider)
     points = {name: data.get(name) for name in ("positive_points", "negative_points")}
     if not all(isinstance(p, list) and all(isinstance(t, str) for t in p) for p in points.values()):
-        raise ReviewFailed
+        raise ReviewFailed("The AI gave no usable answer")
     return points

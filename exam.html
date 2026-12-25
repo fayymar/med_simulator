@@ -5,6 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Patient Simulator</title>
+<link rel="stylesheet" href="grade.css">
+<script src="grade.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -432,6 +434,7 @@
       <div class="results-icon">📋</div>
       <div class="results-title" id="res-title"></div>
     </div>
+    <div id="res-grade"></div>
 
     <div class="points-section">
       <div class="points-title good" id="res-positive-title"></div>
@@ -442,6 +445,7 @@
       <div class="points-title bad" id="res-negative-title"></div>
       <div class="points-list" id="res-negative"></div>
     </div>
+    <div id="res-more"></div>
 
     <div class="results-btns">
       <button class="primary-btn" id="res-back-btn" onclick="backToCabinet()"></button>
@@ -872,6 +876,7 @@ en: {
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
   back_to_cabinet: '← Back to dashboard',
+  review_wait_title: 'Your work is saved', review_wait: 'The review is being prepared. You can wait here or find it later on your dashboard.',
   submit_title: 'Submitting your work', submit_desc: 'Your answers are being saved and reviewed. This may take a few seconds.',
   fb_modal_title: 'Feedback', fb_modal_desc: 'Noticed a bug or have an idea? Write it here.',
   fb_placeholder: 'Describe what you noticed...', fb_sent: 'Thank you! Sent.', fb_cancel: 'Cancel',
@@ -1605,18 +1610,29 @@ async function showReview(late) {
   stopClock();
   forgetDraft();
   cover({ icon: '⏱', title: L.submit_title, text: L.submit_desc });
-  let evaluation;
-  try {
-    ({ evaluation } = await api(`/attempts/${ATTEMPT_ID}/review`, {}));
-  } catch (e) {
-    evaluation = { positive_points: [], negative_points: [L.review_failed] };
+  let review, lost = 0;
+  while (!review) {
+    try {
+      review = await api(`/attempts/${ATTEMPT_ID}/review`, {});
+    } catch (e) {
+      if (e.code === 'pending' || (!e.status && ++lost < 5)) {
+        cover({ icon: '⏱', title: L.review_wait_title, text: L.review_wait, button: L.back_to_cabinet, action: backToCabinet });
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      } else {
+        const message = e.code === 'withheld' ? e.message : L.review_failed;
+        review = { evaluation: { positive_points: [], negative_points: [message] }, grade: null };
+      }
+    }
   }
   uncover();
-  if (late) evaluation = { ...evaluation, negative_points: [L.draft_late, ...evaluation.negative_points] };
-  showResults(evaluation);
+  const ev = review.evaluation;
+  showResults({ ...review, evaluation: late ? { ...ev, negative_points: [L.draft_late, ...ev.negative_points] } : ev });
 }
 
-function showResults(ev) {
+function showResults(review) {
+  const ev = review.evaluation;
+  document.getElementById('res-grade').innerHTML = Grade.summary(review);
+  document.getElementById('res-more').innerHTML = Grade.details(review);
   document.getElementById('res-positive').innerHTML = (ev.positive_points || []).length
     ? ev.positive_points.map(p => `<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
     : `<div class="point-item good">${L.no_positive}</div>`;

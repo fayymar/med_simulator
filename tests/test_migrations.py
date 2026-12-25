@@ -12,7 +12,8 @@ from fakes import FakeSupabase
 
 MIGRATIONS = ROOT / "api" / "migrations"
 FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql",
-         "004_attempt_workflow.sql", "005_difficulty_and_requests.sql", "006_case_editor.sql"]
+         "004_attempt_workflow.sql", "005_difficulty_and_requests.sql", "006_case_editor.sql",
+         "007_grading.sql"]
 BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
     Path(p).parent for p in [shutil.which("initdb")] if p]
 
@@ -314,3 +315,53 @@ def test_only_the_backend_may_call_the_functions(sql, case):
     for role in ("anon", "authenticated"):
         with pytest.raises(Refused, match="permission denied"):
             sql(f"SET ROLE {role}; " + CREATE.format(case="NULL", origin="NULL"))
+
+
+# ── Phase 5 ──────────────────────────────────────────
+def test_phase_5_keeps_attempts_and_the_previous_version_working(sql):
+    migrate(sql, *FILES[:6])
+    sql(OLD_DATA + OLD_ATTEMPT + """INSERT INTO medsim_en.cases (slug) VALUES ('c');
+        INSERT INTO medsim_en.case_versions (case_id, version, content, content_sha256) SELECT id, 1, '{}', 'x' FROM medsim_en.cases;""")
+    submit = ATTEMPT.format("'{}'") + "UPDATE medsim_en.attempts SET status = 'submitted' WHERE status = 'in_progress';"
+    sql(submit)  # its review never succeeded
+    before = sql("SELECT id, status, blocks, evaluation FROM medsim_en.attempts ORDER BY id")
+    migrate(sql, FILES[6], FILES[6])
+    assert sql("SELECT id, status, blocks, evaluation FROM medsim_en.attempts ORDER BY id") == before
+    assert sql("SELECT state, tries FROM medsim_en.grading_jobs") == ["pending|0"]  # the finished one needs none
+    # The previous version goes on submitting and reviewing.
+    sql(AS_BACKEND + submit + "UPDATE medsim_en.attempts SET status = 'completed', evaluation = '{}' WHERE status = 'submitted'")
+    assert sql("SELECT count(*), count(DISTINCT attempt_id) FROM medsim_en.grading_jobs") == ["2|2"]
+
+
+def test_a_job_comes_with_the_submitted_work_only(sql, case):
+    sql(OLD_DATA + ATTEMPT.format("'{}'"))
+    sql(AS_BACKEND + "UPDATE medsim_en.attempts SET answers = '{}'")
+    assert sql("SELECT count(*) FROM medsim_en.grading_jobs") == ["0"]
+    sql(AS_BACKEND + "UPDATE medsim_en.attempts SET status = 'submitted', voided_at = NOW()")
+    assert sql("SELECT count(*) FROM medsim_en.grading_jobs") == ["0"]
+
+
+def test_corrections_and_the_original_evaluation(sql, case):
+    sql(OLD_DATA + ATTEMPT.format("'{}'") + "UPDATE medsim_en.attempts SET status = 'submitted'")
+    revise = AS_BACKEND + """SELECT medsim_en.revise_grade(a.id, {}, s.id, '{{"total": 70}}', '{{"total": 85.2, "passed": true}}',
+        '{{}}', '', 'reason') FROM medsim_en.attempts a, medsim_en.admins s"""
+    with pytest.raises(Refused, match="has changed"):  # there is no grade yet
+        sql(revise.format(1))
+    sql(AS_BACKEND + "UPDATE medsim_en.attempts SET status = 'completed', evaluation = '{\"a\": 1}', score = 70, passed = false, published_at = NOW()")
+    for change in ("evaluation = '{}'", "evaluation = NULL"):
+        with pytest.raises(Refused, match="cannot be changed"):
+            sql(AS_BACKEND + f"UPDATE medsim_en.attempts SET {change}")
+    with pytest.raises(Refused, match="check constraint"):
+        sql("UPDATE medsim_en.attempts SET score = 100.1")
+    with pytest.raises(Refused, match="has changed"):
+        sql(revise.format(2))
+    sql(revise.format(1))
+    assert sql("SELECT score, passed, published_at IS NULL FROM medsim_en.attempts") == ["85.2|t|t"]
+    with pytest.raises(Refused, match="has changed"):  # two instructors at once
+        sql(revise.format(1))
+    for change in ("UPDATE medsim_en.grade_revisions SET reason = 'x'", "DELETE FROM medsim_en.grade_revisions"):
+        with pytest.raises(Refused, match="not allowed"):
+            sql(AS_BACKEND + change)
+    sql("UPDATE medsim_en.attempts SET voided_at = NOW()")
+    with pytest.raises(Refused, match="has changed"):
+        sql(revise.format(2))

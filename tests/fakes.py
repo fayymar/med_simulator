@@ -61,7 +61,8 @@ class FakeGroq(_Server):
     """Records every request exactly as the backend sent it and replays scripted replies.
 
     A scripted reply is a string (the answer), or a (status, body) pair where
-    body is a dict or raw bytes, or DROP, for provider failures.
+    body is a dict or raw bytes, or DROP, for provider failures. It may also be a
+    function that makes one of these from the body of the request.
     """
 
     def __init__(self):
@@ -84,6 +85,8 @@ class FakeGroq(_Server):
         else:
             self.patient_requests.append(record)
             reply = self.patient_replies.pop(0) if self.patient_replies else "I don't know, doctor."
+        if callable(reply):
+            reply = reply(body)
         if isinstance(reply, tuple) or reply is DROP:
             return reply
         return 200, {"choices": [{"message": {"role": "assistant", "content": reply}}]}
@@ -100,12 +103,14 @@ class FakeSupabase(_Server):
         "case_assets": [("case_version_id", "source_path")],
         "attempt_messages": [("attempt_id", "seq"), ("attempt_id", "client_id")],
         "attempt_orders": [("attempt_id", "stage", "item_key")],
+        "grading_jobs": [("attempt_id",)], "grade_revisions": [("attempt_id", "number")],
     }
     DEFAULTS = {
         "attempts": {"status": "completed", "case_version_id": None, "evaluation": None, "blocks": {}, "mode": "practice",
                      "allocation": None, "stage": None, "active_seconds": 0, "clock_started_at": None, "expires_at": None,
                      "stage_log": {}, "answers": {}, "page_id": None, "revision": 0, "finished_at": None,
-                     "voided_at": None, "voided_by": None, "void_reason": None, "difficulty": None, "difficulty_version": None},
+                     "voided_at": None, "voided_by": None, "void_reason": None, "difficulty": None, "difficulty_version": None,
+                     "score": None, "passed": None, "published_at": None},
         "feedback": {"status": "new", "organization_id": None},
         "student_tokens": {"revoked_at": None, "last_used_at": None},
         "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
@@ -116,6 +121,7 @@ class FakeSupabase(_Server):
                           "rubric_approved_by": None, "published_at": None, "published_by": None},
         "attempt_messages": {"client_id": None},
         "attempt_orders": {"requested_as": None},
+        "grading_jobs": {"state": "pending", "tries": 0, "last_error": None},
     }
 
     def __init__(self):
@@ -198,6 +204,17 @@ class FakeSupabase(_Server):
             t["cases"][:] = [c for c in t["cases"] if c["id"] != v["case_id"]]
         return v["id"]
 
+    # The function of api/migrations/007_grading.sql.
+    def _revise_grade(self, a):
+        attempt = next(x for x in self.tables["attempts"] if x["id"] == a["p_attempt"])
+        done = [r for r in self.tables["grade_revisions"] if r["attempt_id"] == attempt["id"]]
+        if attempt["status"] != "completed" or attempt["score"] is None or attempt["voided_at"] or a["p_number"] != len(done) + 1:
+            return None
+        self._insert("grade_revisions", {"attempt_id": attempt["id"], "number": a["p_number"], "admin_id": a["p_admin"],
+                                         **{k: a[f"p_{k}"] for k in ("before", "after", "comments", "comment", "reason")}})
+        attempt.update(score=a["p_after"]["total"], passed=a["p_after"]["passed"], published_at=None)
+        return attempt["id"]
+
     def _insert(self, table, rows, ignore_duplicates=False):
         """The rows added, or None if one of them breaks a unique constraint."""
         added = []
@@ -241,7 +258,11 @@ class FakeSupabase(_Server):
             if table in self.fail_updates_of:
                 return 500, {"message": "update failed"}
             for row in found:
+                queued = table == "attempts" and row["status"] == "in_progress"
                 row.update(json.loads(raw))
+                if queued and row["status"] == "submitted" and not row["voided_at"]:  # the trigger of 007_grading.sql
+                    self._insert("grading_jobs", {"attempt_id": row["id"], "due_at": datetime.now(timezone.utc).isoformat()},
+                                 ignore_duplicates=True)
             return 200, found
         if method == "DELETE":
             self.tables[table][:] = [r for r in rows if not any(r is f for f in found)]

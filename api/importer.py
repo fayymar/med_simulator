@@ -11,6 +11,7 @@ from . import ai, cases
 from .authoring import FLAGS, STAGE_NAMES, in_range, blank_content
 from .catalogue import ITEMS, LABELS, exact
 from .cases import HISTORY, STAGES
+from .quotes import inside, plain, said
 
 MAX_CHARS = 60_000
 
@@ -63,37 +64,14 @@ def _catalogue_text() -> str:
 
 
 # ── Does the document really say this? ───────────────
-_SAME = str.maketrans({"–": "-", "—": "-", "‑": "-", "−": "-", "’": "'", "‘": "'", "“": '"', "”": '"', "\u00a0": " ",
-                       "|": " ", "\u202f": " ", "\u2009": " "})
-
-
-def _plain(text: str) -> str:
-    return " ".join(text.translate(_SAME).lower().split())
-
-
-def _inside(part: str, whole: str) -> bool:
-    """`part` is in `whole` and does not begin or end in the middle of a word or a number: 5.2 is not in 15.2."""
-    part = _plain(part)
-    if not part:
-        return True
-    before = r"(?<!\w)(?<!\d[.,])" if part[0].isalnum() else ""
-    after = r"(?!\w)(?![.,]\d)" if part[-1].isalnum() else ""
-    return re.search(before + re.escape(part) + after, whole) is not None
-
-
-def _said(text: str, whole: str) -> bool:
-    """Every sentence of the text is in the passages, word for word."""
-    return _inside(text, whole) or all(_inside(s.rstrip(".;"), whole) for s in re.split(r"(?<=[.;!?])\s+|\n+", text.strip()))
-
-
 _NEGATION = re.compile(r"\b(no|not|never|denies|denied|without|absent|nor|neither|\w+n't)\b")
 
 
 def _lost_negation(text: str, blocks: list) -> bool:
     """"Chest pain" copied from "no chest pain": word for word, and yet the opposite."""
     for sentence in re.split(r"(?<=[.;!?])\s+|\n+", text.strip()):
-        part = _plain(sentence.rstrip(".;"))
-        for block in map(_plain, blocks):
+        part = plain(sentence.rstrip(".;"))
+        for block in map(plain, blocks):
             at = block.find(part)
             if part and at > 0 and _NEGATION.search(re.split(r"[.;!?]\s", block[:at])[-1]):
                 return True
@@ -132,7 +110,7 @@ class _Draft:
     def cited(self, entry: dict) -> tuple:
         """The known blocks an entry points at, and their text ready for comparing."""
         ids = [i for i in dict.fromkeys(_words(entry.get("sources"))) if i in self.blocks]
-        return ids, _plain(" ".join(self.blocks[i]["text"] for i in ids))
+        return ids, plain(" ".join(self.blocks[i]["text"] for i in ids))
 
     def keep(self, path: str, ids: list):
         self.sources.setdefault(path, []).extend(i for i in ids if i not in self.sources.get(path, ()))
@@ -147,10 +125,10 @@ class _Draft:
             name = FIELDS[field]
             if field == "patient.gender":
                 value = value.lower()
-                said = value in _GENDER_WORDS and _GENDER_WORDS[value] & set(re.findall(r"[a-z]+", passage))
+                found = value in _GENDER_WORDS and _GENDER_WORDS[value] & set(re.findall(r"[a-z]+", passage))
             else:
-                said = ids and _said(value, passage)
-            if not said:
+                found = ids and said(value, passage)
+            if not found:
                 self.flag("left_out", f"{name}: the text the AI gave is not in the document word for word, so it was left out.", ids)
                 continue
             if field == "patient.age" and not (re.fullmatch(r"\d{1,3}", value) and int(value) <= 120):
@@ -195,11 +173,11 @@ class _Draft:
             ids, passage = self.cited(row)
             item, value, reference = (_text(row.get(f)).strip() for f in ("item", "value", "range"))
             label = item or name or _text(key)
-            if not ids or not value or not _said(value, passage) or not _said(reference, passage):
+            if not ids or not value or not said(value, passage) or not said(reference, passage):
                 self.flag("left_out", f"{label[:200]}: the value the AI gave is not in the document word for word, so it was "
                                       "left out.", ids)
                 continue
-            if item.lower() != "findings" and not _inside(item, passage):
+            if item.lower() != "findings" and not inside(item, passage):
                 self.flag("uncertain", f"“{item[:200]}” is not a name used in this place of the document. Check it.", ids)
             if self.negated(value, ids):
                 self.flag("uncertain", f"{label[:200]}: a “no” or “not” before the copied text may have been left out. Compare "
@@ -221,11 +199,11 @@ class _Draft:
             self.flag("uncertain", f"{STAGE_NAMES[stage]}: “{name or key}” {why}. Add by hand if needed: {listed}", all_ids)
             self.used.update(all_ids)
             return
-        whole = _plain(" ".join(b["text"] for b in self.blocks.values()))
-        self.content[stage][key] = {**({"name": name} if name and stage == "labs" and _inside(name, whole) else {}), "rows": rows}
+        whole = plain(" ".join(b["text"] for b in self.blocks.values()))
+        self.content[stage][key] = {**({"name": name} if name and stage == "labs" and inside(name, whole) else {}), "rows": rows}
         if images:
             self.content[stage][key]["images"] = [
-                {"src": self.images[i], "caption": caption if caption and _inside(caption, whole) else LABELS[stage][key]}
+                {"src": self.images[i], "caption": caption if caption and inside(caption, whole) else LABELS[stage][key]}
                 for i, caption in dict(images).items()]
         self.keep(f"{stage}.{key}", all_ids + [i for i, _ in images])
 
@@ -248,7 +226,7 @@ class _Draft:
         run = []
         # The first row of a table with only the names of its columns says nothing about the case.
         self.used |= {i for i, b in self.blocks.items() if b["kind"] == "row"
-                      and {_plain(cell) for cell in b["text"].split("|")} <= _COLUMNS}
+                      and {plain(cell) for cell in b["text"].split("|")} <= _COLUMNS}
         for block in [*self.blocks.values(), None]:
             if block and block["kind"] != "image" and block["id"] not in self.used:
                 run.append(block)
@@ -334,10 +312,10 @@ async def suggest_criteria(content: dict, assets: dict) -> dict:
         {"role": "system", "content": CRITERIA_SYSTEM},
         {"role": "user", "content": f"JSON SCHEMA:\n{json.dumps(CRITERIA_SCHEMA)}\n\nQUESTIONS:\n{questions}\n\nCASE:\n{case_text}"}],
         CRITERIA_SCHEMA, max_tokens=16000, timeout=180)
-    good, left_out, whole = [], 0, _plain(case_text)
+    good, left_out, whole = [], 0, plain(case_text)
     for c in _records(answer.get("criteria"))[:60]:
         stage, evidence, expected = c.get("stage"), _text(c.get("evidence")).strip(), _text(c.get("expected")).strip()
-        if stage not in STAGES or not expected or not evidence or not _said(evidence, whole):
+        if stage not in STAGES or not expected or not evidence or not said(evidence, whole):
             left_out += 1
             continue
         points = c.get("max_points")

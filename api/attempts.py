@@ -169,9 +169,9 @@ async def submission(attempt: dict, case: dict) -> dict:
             "treatment_plan": blocks["final"]["treatment_plan"], "duration_seconds": round(attempt["active_seconds"])}
 
 
-async def save(attempt: dict, case: dict):
-    """Writes the whole state at once. Nothing is written if somebody else has changed it meanwhile."""
-    values = {name: attempt.get(name) for name in MUTABLE}
+async def save(attempt: dict, case: dict, **more):
+    """Writes the whole state at once, with `more` columns if given. Nothing is written if somebody else has changed it meanwhile."""
+    values = {**{name: attempt.get(name) for name in MUTABLE}, **more}
     values["revision"] = attempt["revision"] + 1
     values["expires_at"] = (parse(attempt["clock_started_at"]) + timedelta(
         seconds=TOTAL_SECONDS - attempt["active_seconds"])).isoformat() if attempt["clock_started_at"] else None
