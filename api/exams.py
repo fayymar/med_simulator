@@ -131,23 +131,41 @@ async def places(attempts: list) -> dict:
 
 
 # ── Practice ─────────────────────────────────────────
-async def locked_cases(student_id: str) -> set:
-    """Cases of the exams that are open for this student now. Practising them would show the expected answers."""
+async def with_copies(case_ids) -> dict:
+    """{case ID: those of `case_ids` that show the same patient}: each case itself, its copies and what it was copied from."""
+    families = {}
+    for c in await db.select_in("cases", "id", set(case_ids), "id,family_id"):
+        families.setdefault(c["family_id"], []).append(c["id"])
+    return {c["id"]: families[c["family_id"]] for c in await db.select_in("cases", "family_id", families, "id,family_id")}
+
+
+async def locked_cases(student_id: str, besides: str = None) -> set:
+    """Cases of the exams that are open for this student now, and their copies: practising them shows the expected answers."""
     locked = set()
     for session, exam_cases, planned in await of_student(student_id):
-        if session["locks_practice"] and (planned["is_open"] or planned["current"]):
+        if session["id"] != besides and session["locks_practice"] and (planned["is_open"] or planned["current"]):
             locked |= {c["case_id"] for c in exam_cases}
-    return locked
+    return set(await with_copies(locked))
 
 
 async def refuse_during_exam(attempt: dict):
-    """An exam of the same case closes also the practice begun before and its result."""
-    if attempt.get("mode") != "practice" or not attempt.get("case_version_id"):
+    """An exam of the same case closes also the practice begun before and the results of practice and of earlier exams.
+
+    What the open exam itself has published stays readable: the instructor confirmed that. But not once it is annulled,
+    because the student may then take the case again. Work at an exam in progress is never stopped.
+    """
+    own = None
+    if attempt.get("exam_run_id"):
+        if attempt["status"] == "in_progress":
+            return
+        if not attempt["voided_at"]:
+            own = (await db.select_one("exam_runs", "session_id", id=db.eq(attempt["exam_run_id"])))["session_id"]
+    if not attempt.get("case_version_id"):
         return
-    if locked := await locked_cases(attempt["student_id"]):
+    if locked := await locked_cases(attempt["student_id"], besides=own):
         version = await db.select_one("case_versions", "case_id", id=db.eq(attempt["case_version_id"]))
         if version["case_id"] in locked:
-            raise work.Refused("exam_open", "This practice is closed while you have an exam open.")
+            raise work.Refused("exam_open", "This case is closed while you have an exam open.")
 
 
 async def practice_cases(student: dict) -> list:
@@ -169,17 +187,18 @@ async def practice_cases(student: dict) -> list:
 
 # ── Who has seen the cases ───────────────────────────
 async def seen_before(session_id, student_ids: list, case_ids: list) -> list:
-    """Earlier attempts of these students at these cases, at any level and version, apart from this exam's own."""
+    """Earlier attempts of these students at these cases or their copies, at any level and version, apart from this exam's own."""
     if not student_ids or not case_ids:
         return []
-    versions = {v["id"]: v["case_id"] for v in await db.select_in("case_versions", "case_id", case_ids, columns="id,case_id")}
+    same = await with_copies(case_ids)
+    versions = {v["id"]: same[v["case_id"]] for v in await db.select_in("case_versions", "case_id", same, columns="id,case_id")}
     rows = await db.select_in("attempts", "student_id", student_ids, case_version_id=db.is_in(versions), columns=
                               "id,student_id,case_version_id,mode,difficulty,status,started_at,published_at,exam_run_id")
     own = {r["id"] for r in await db.select_all("exam_runs", "id", session_id=db.eq(session_id))} if session_id else set()
     found = {}
     for a in sorted(rows, key=lambda a: a["started_at"]):
-        if a["exam_run_id"] not in own:
-            entry = found.setdefault((a["student_id"], versions[a["case_version_id"]]), {"attempts": 0, "saw_answers": False})
+        for case_id in versions[a["case_version_id"]] if a["exam_run_id"] not in own else ():
+            entry = found.setdefault((a["student_id"], case_id), {"attempts": 0, "saw_answers": False})
             # A finished practice shows the expected answers, an exam only after its publication.
             saw = a["status"] == "completed" and (a["mode"] == "practice" or bool(a["published_at"]))
             entry.update(attempts=entry["attempts"] + 1, saw_answers=entry["saw_answers"] or saw,

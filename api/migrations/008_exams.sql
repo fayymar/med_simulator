@@ -51,6 +51,57 @@ BEGIN
   RETURN added;
 END $$;
 
+-- ── Copies of cases ──────────────────────────────────
+-- A copy shows the same patient and the same answers as its original. All of them have one family_id, so that an exam
+-- on one closes practice of the others too. A case that is not a copy begins a family of its own.
+ALTER TABLE medsim_en.cases ADD COLUMN IF NOT EXISTS family_id UUID NOT NULL DEFAULT gen_random_uuid();
+CREATE INDEX IF NOT EXISTS cases_family_id_idx ON medsim_en.cases(family_id);
+
+-- Copies made since phase 4 are known from the log: `case` is the slug of the copy, `copied_from` a version.
+-- In the order they were made, because a copy can be copied again.
+DO $$
+DECLARE
+  made RECORD;
+BEGIN
+  FOR made IN SELECT details ->> 'case' AS slug, (details ->> 'copied_from')::UUID AS origin FROM medsim_en.audit_log
+      WHERE action = 'case_draft_created' AND details ->> 'copied_from' IS NOT NULL ORDER BY id LOOP
+    UPDATE medsim_en.cases c SET family_id = o.family_id
+      FROM medsim_en.case_versions v JOIN medsim_en.cases o ON o.id = v.case_id
+      WHERE c.slug = made.slug AND v.id = made.origin AND c.family_id <> o.family_id;
+  END LOOP;
+END $$;
+
+-- As in 006, and now a new case made from a version joins the family of its case.
+CREATE OR REPLACE FUNCTION medsim_en.create_case_draft(
+  p_case_id UUID, p_organization_id UUID, p_slug TEXT, p_from UUID, p_admin UUID,
+  p_title TEXT, p_specialty TEXT, p_teaser TEXT, p_content JSON, p_sha256 TEXT, p_rubric JSON, p_report JSON)
+RETURNS UUID LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+  target UUID := p_case_id;
+  draft UUID;
+BEGIN
+  IF target IS NULL THEN
+    INSERT INTO medsim_en.cases (organization_id, slug, sort_order, family_id)
+      VALUES (p_organization_id, p_slug, (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM medsim_en.cases),
+              COALESCE((SELECT c.family_id FROM medsim_en.cases c JOIN medsim_en.case_versions v ON v.case_id = c.id
+                        WHERE v.id = p_from), gen_random_uuid()))
+      RETURNING id INTO target;
+  ELSE
+    PERFORM 1 FROM medsim_en.cases WHERE id = target FOR UPDATE;
+    IF EXISTS (SELECT 1 FROM medsim_en.case_versions WHERE case_id = target AND status = 'draft') THEN
+      RAISE EXCEPTION 'This case already has a draft' USING ERRCODE = 'PT409';
+    END IF;
+  END IF;
+  INSERT INTO medsim_en.case_versions (case_id, version, status, title, specialty, teaser, content, content_sha256,
+                                       rubric, import_report, updated_at, updated_by)
+    VALUES (target, (SELECT COALESCE(MAX(version), 0) + 1 FROM medsim_en.case_versions WHERE case_id = target), 'draft',
+            p_title, p_specialty, p_teaser, p_content, p_sha256, p_rubric, p_report, NOW(), p_admin)
+    RETURNING id INTO draft;
+  INSERT INTO medsim_en.case_assets (case_version_id, source_path, mime_type, sha256, data_base64)
+    SELECT draft, source_path, mime_type, sha256, data_base64 FROM medsim_en.case_assets WHERE case_version_id = p_from;
+  RETURN draft;
+END $$;
+
 -- ── Practice ─────────────────────────────────────────
 -- Which cases an organisation opens for practice. Without a row a case is open to everyone at every level.
 CREATE TABLE IF NOT EXISTS medsim_en.practice_access (

@@ -622,11 +622,11 @@ async def attempt_detail(attempt_id: str, request: Request):
     attempt = await own_attempt(request, attempt_id)
     if attempt["status"] == "in_progress":
         raise HTTPException(404, "Attempt not found")
-    await exams.refuse_during_exam(attempt)
     if grading.withheld(attempt):
         place = (await exams.places([attempt])).get(attempt["id"])
         attempt.update(status="submitted", evaluation=None, case_title=hidden_title(place))
         return {**{k: attempt.get(k) for k in RESULT_FIELDS.split(",")}, "grade": None}
+    await exams.refuse_during_exam(attempt)
     return await result(attempt)
 
 

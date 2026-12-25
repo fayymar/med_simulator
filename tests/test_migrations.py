@@ -381,6 +381,23 @@ def test_phase_6_keeps_attempts_and_the_previous_version_working(sql):
     sql(AS_BACKEND + "UPDATE medsim_en.attempts SET status = 'submitted' WHERE status = 'in_progress'; " + ATTEMPT.format("'{}'"))
 
 
+def test_copies_belong_to_the_family_of_their_original(sql, case):
+    """Also those made before phase 6, which are known from the log only."""
+    version = "(SELECT v.id FROM medsim_en.case_versions v JOIN medsim_en.cases c ON c.id = v.case_id WHERE c.slug = '{}')"
+    families = "SELECT string_agg(slug, ',' ORDER BY slug) FROM medsim_en.cases GROUP BY family_id ORDER BY 1"
+    sql(AS_BACKEND + CREATE.format(case="NULL", origin=version.format("c")))
+    assert sql(families) == ["c,new"]
+    sql("UPDATE medsim_en.cases SET family_id = gen_random_uuid()")
+    for slug in ("copy", "word-file"):
+        sql(AS_BACKEND + CREATE.format(case="NULL", origin="NULL").replace("'new'", f"'{slug}'"))
+    assert len(sql(families)) == 4
+    for slug, copied in (("new", version.format("c")), ("copy", version.format("new")), ("word-file", "NULL")):
+        sql(f"""INSERT INTO medsim_en.audit_log (action, details)
+            VALUES ('case_draft_created', jsonb_build_object('case', '{slug}', 'copied_from', {copied}))""")
+    migrate(sql, FILES[7], FILES[7])
+    assert sql(families) == ["c,copy,new", "word-file"]
+
+
 @pytest.fixture
 def exam(sql, case):
     """A student, an instructor and a function that saves an exam as the backend does."""
