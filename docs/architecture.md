@@ -1,12 +1,13 @@
 # Access, API and data
 
-Status after phase 5 (scores by rubric, queue of evaluations, corrections). Later phases are marked.
+Status after phase 6 (groups, access to practice, exams). Later phases are marked.
 
 ## Roles
 
 | | Student | Instructor | Super admin |
 |---|---|---|---|
 | Cases | teaser; in an own attempt, what it has opened | own organisation; shared cases: view and copy | all, shared ones included |
+| Groups, exams, access to practice | own exams, once assigned | own organisation | all; new ones in the own organisation |
 | Attempts | own | own organisation; can annul and correct scores | all |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
@@ -48,6 +49,8 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/attempts/{id}/finish` | Only for attempts started before phase 2 |
 | `POST /api/attempts/{id}/review` | Waits up to 15 seconds for the result: `{evaluation, grade}`, or 409 with the code `pending` (ask again), `failed` or `withheld`. `{retry: true}` puts a failed one into the queue again |
 | `GET /api/attempts`, `GET /api/attempts/{id}` | Own results |
+| `GET /api/exams`, `GET /api/exams/{id}` | Own exams: state, window, what comes next (`{run, number}`) |
+| `POST /api/exams/{id}/start` | `{run, number, minutes, page}`: starts the next case, or goes on with the running one; returns the state of the attempt |
 | `POST /api/feedback` | |
 | `POST /api/admin/login`, `/logout`, `GET /api/admin/me` | |
 | `GET /api/admin/students`, `/students/{id}/attempts`, `/attempts/{id}`, `/attempts/{id}/assets/{id}` | |
@@ -65,6 +68,14 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/admin/attempts/{id}/review-again` | Puts a failed evaluation into the queue again |
 | `POST /api/admin/student-tokens` | `{student_ids}` (up to 100): issues tokens, the only time they are shown |
 | `POST /api/admin/students/{id}/revoke-token`, `/reset-password` | |
+| `GET`, `POST /api/admin/groups`, `DELETE /api/admin/groups/{id}`, `POST .../{id}/members` | `{name}`; `{add, remove}` |
+| `POST /api/admin/students/import` | `{csv, commit}`: a preview, or the import |
+| `POST /api/admin/students/create` | `{count, prefix, group}`: the next free IDs |
+| `GET /api/admin/practice`, `PUT /api/admin/practice/{case}` | `{access, group_ids, student_ids, levels}` |
+| `GET`, `POST /api/admin/exams`, `GET`, `PUT /api/admin/exams/{id}`, `GET /api/admin/exam-options` | The whole exam with its `revision` |
+| `POST /api/admin/exams/{id}/assign`, `/cancel` | `{revision}`; `assign` may answer `seen_before` |
+| `POST /api/admin/exams/{id}/participants/{student}` | `{extra_runs, extended_until, reason}`: an exception for one student |
+| `POST /api/admin/exams/{id}/publish` | `{attempt_ids?, early?}`: results become visible |
 | `GET /api/admin/feedback`, `PUT /api/admin/feedback/{id}/status` | |
 
 ## An attempt
@@ -88,7 +99,7 @@ The rules are in `api/attempts.py`. The server keeps the clock, the stages, the 
   hidden. Until the server confirms, the text is also in `localStorage`, and it is removed on sign-out.
 - **One page at a time.** The page that opened the attempt last may change it (`page_id`); others get `elsewhere`.
   `revision` stops two server processes from overwriting each other, which matters during a release.
-- **Pause** is for `practice`. Every attempt is `practice` until phase 6 adds exams.
+- **Pause** is for `practice` only.
 - **Students who never return**: every 30 seconds (`EXPIRY_CHECK_SECONDS`) the server submits attempts whose 25 minutes
   are over. The queue evaluates them like all others.
 - **Submitted work** cannot be changed, which the database enforces. An instructor can annul an attempt with a reason: it
@@ -190,10 +201,42 @@ submitted ─(database trigger)─▶ job: pending ─▶ running ─▶ done, a
   student, and who and why for the staff. `attempts.score` and `passed` are the grade in force.
 - The model may judge the same work differently another time: only the arithmetic is exact.
 
-## Contracts for later phases
+## Groups and IDs
 
-Tables are added by the phase that uses them. Agreed shape, so that content can be prepared now:
+A student is an anonymous ID; names never enter the site. A CSV file has the columns `student_id` and `group`, and any other column
+is refused. With an error in one line nothing is saved. An import only adds: it takes nobody out of a group and issues no tokens, so
+the same file can be sent again. Tokens are issued on the page "Groups" or "Students" and are in one downloaded file, once.
 
-- **Results of exams** (phase 6): `attempts.published_at` exists, and the API already withholds the result of an `exam` from its
-  student while it is empty. What is missing is the way to publish; a correction clears the column, so it must be done again.
-- **Groups and exam sessions** (phase 6): groups and members by anonymous ID; exam with window, cases, order, limit.
+## Practice
+
+Without a row in `practice_access` a case is open to every student of the organisation at every level. An instructor can open it to
+some groups and students only, close it, or choose the levels. An attempt already begun goes on.
+
+## Exams
+
+```
+exam_sessions (window, order, limit) ─┬─ exam_cases (version and level pinned)
+                                      └─ exam_participants ── exam_runs (one go through all cases) ── attempts, mode = exam
+draft ──assign──▶ assigned ──cancel──▶ cancelled      (a draft can be deleted)
+```
+
+- **States** of a case or participant are not stored: `exams.plan` works them out from the window, the runs and the attempts: assigned,
+  not_started, in_progress, submitted, processing, failed, review, published, expired, incomplete, voided. A student sees
+  `submitted` for everything between the work and the publication.
+- **Starting.** The server gives the next case; the page only confirms which one it has shown. Unique indexes allow one valid attempt
+  per case of a run and one running case, whatever the browser sends. A random order is drawn when a run begins and stored.
+- **Changing.** Once somebody has begun, the cases, their order, the opening time and the limit stay (`save_exam` checks this again
+  in the database), and those who have begun cannot be taken off. Groups are copied into the exam when they are added.
+- **Technical failure.** Annul the attempt: the case can be taken again in the same run. Or allow one student more attempts or a
+  later end; both need a reason and go into `audit_log`.
+- **Seen before.** Assigning, and adding students or cases later, stops with a list of students who have taken one of the cases before,
+  at any level or version, until the instructor confirms that very list. Attempts from before phase 1 have no case version and
+  cannot be found.
+- **Practice during the exam.** From the opening until the closing time, and while they work on a case, participants cannot start,
+  reopen or read practice of these cases (`locks_practice`). A practice that is open in a tab at that moment can be finished, but
+  its result is shown only afterwards.
+- **Results.** Hidden, with the title of the case, which names the diagnosis, until an instructor publishes one or all of them.
+  While somebody can still start a case this needs a second confirmation. A correction hides the result until it is published again.
+
+Chosen by us, **not yet confirmed by the owner**: a case can be started until the closing time and then gets its full 25 minutes;
+the limit counts goes through the whole exam; there is no common score for several cases, only the score of each.

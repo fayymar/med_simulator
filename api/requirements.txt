@@ -6,3 +6,4 @@ slowapi==0.1.9
 anthropic==2.25.0
 defusedxml==0.7.1
 pillow==13.0.0
+tzdata==2026.6

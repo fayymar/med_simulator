@@ -5,7 +5,7 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import attempts as work, auth, cases, config, db, grading, scoring
+from . import attempts as work, auth, cases, config, db, exams, grading, scoring
 from .authoring import STAGE_NAMES
 from .student import RESULT_FIELDS, asset_response
 from .web import as_text, as_uuid, limiter, read_json
@@ -61,12 +61,12 @@ async def scoped(staff: dict, table: str, row_id, name: str, columns: str = "*")
 async def students(request: Request):
     staff = await auth.require_staff(request)
     rows = await db.select("students", "id,login,must_change_password", order="login", **scope(staff))
-    attempts = await db.select("attempts", "id,student_id,status", status="in.(submitted,completed)", voided_at="is.null",
+    attempts = await db.select_all("attempts", "id,student_id,status", status="in.(submitted,completed)", voided_at="is.null",
                                **scope(staff))
     failed = {j["attempt_id"] for j in await db.select("grading_jobs", "attempt_id", state="eq.failed")}
-    tokens = await db.select("student_tokens", "student_id,issued_at,expires_at,last_used_at,revoked_at",
-                             order="issued_at")
-    latest = {t["student_id"]: t for t in tokens}
+    tokens = await db.select_all("student_tokens", "student_id,issued_at,expires_at,last_used_at,revoked_at")
+    latest = {t["student_id"]: t for t in sorted(tokens, key=lambda t: t["issued_at"])}
+    groups = await group_names([s["id"] for s in rows])
     counts = Counter(a["student_id"] for a in attempts)
     failures = Counter(a["student_id"] for a in attempts if a["status"] == "submitted" and a["id"] in failed)
     return [{
@@ -76,7 +76,18 @@ async def students(request: Request):
         "cases_completed": counts[s["id"]],
         "reviews_failed": failures[s["id"]],
         "token": token_status(latest.get(s["id"])),
+        "groups": groups.get(s["id"], []),
     } for s in rows]
+
+
+async def group_names(student_ids: list) -> dict:
+    """{student ID: [names of the groups]}"""
+    members = await db.select_in("group_members", "student_id", student_ids)
+    names = {g["id"]: g["name"] for g in await db.select_in("groups", "id", {m["group_id"] for m in members}, "id,name")}
+    result = {}
+    for m in sorted(members, key=lambda m: names[m["group_id"]]):
+        result.setdefault(m["student_id"], []).append(names[m["group_id"]])
+    return result
 
 
 def token_status(token) -> dict:
@@ -120,7 +131,9 @@ async def issue_tokens(request: Request, response: Response):
     await db.insert("student_tokens", [{
         "student_id": s["id"], "token_hash": auth.digest(auth.normalize_token(token)), "issued_by": staff["id"],
         "issued_at": now.isoformat(), "expires_at": expires_at} for s, token in issued])
-    return {"expires_at": expires_at, "tokens": [{"login": s["login"], "token": token} for s, token in issued]}
+    groups = await group_names(ids)
+    return {"expires_at": expires_at, "tokens": [
+        {"login": s["login"], "groups": groups.get(s["id"], []), "token": token} for s, token in issued]}
 
 
 @router.post("/students/{student_id}/revoke-token")
@@ -155,10 +168,12 @@ async def student_attempts(student_id: str, request: Request):
     staff = await auth.require_staff(request)
     student = await scoped(staff, "students", student_id, "student", "id,organization_id")
     rows = await db.select("attempts", "id,case_title,status,started_at,finished_at,duration_seconds,voided_at,"
-                           "difficulty,allocation,score,passed",
+                           "difficulty,allocation,score,passed,mode,published_at,exam_run_id,exam_case_id",
                            student_id=db.eq(student["id"]), order="started_at.desc", **scope(staff))
+    places = await exams.places(rows)
     # Unfinished attempts from before phase 2 have no clock and never end: they are not shown.
-    return [{k: v for k, v in a.items() if k != "allocation"} for a in rows
+    return [{**{k: v for k, v in a.items() if k not in ("allocation", "exam_run_id", "exam_case_id")},
+             "exam": places.get(a["id"])} for a in rows
             if a["status"] != "in_progress" or work.has_clock(a)]
 
 
@@ -170,6 +185,7 @@ async def attempt_detail(attempt_id: str, request: Request):
     ids = {c["admin_id"] for c in corrections}
     logins = {a["id"]: a["login"] for a in await db.select("admins", "id,login", id=db.is_in(ids))} if ids else {}
     return {**{k: attempt.get(k) for k in (*RESULT_FIELDS.split(","), "started_at", "student_id")},
+            "exam": (await exams.places([attempt])).get(attempt["id"]),
             "grade": grading.in_force(attempt, corrections),
             "revisions": [{**{k: c[k] for k in ("number", "created_at", "before", "after", "comments", "comment", "reason")},
                            "by": logins.get(c["admin_id"], "")} for c in corrections],

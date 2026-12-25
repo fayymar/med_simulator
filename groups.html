@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Groups — Patient Simulator</title>
+<link rel="stylesheet" href="staff.css">
+<script src="staff.js"></script>
+<style>
+  .members{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;}
+  .member{border:1px solid var(--line); border-radius:20px; padding:2px 4px 2px 11px; background:#fff;}
+  .member button{border:0; background:none; cursor:pointer; color:var(--muted); padding:0 7px;}
+  table{border-collapse:collapse; width:100%;} th,td{text-align:left; padding:4px 10px 4px 0; border-top:1px solid var(--line-soft);}
+  details{margin:0 0 10px;} summary{cursor:pointer; color:var(--muted);}
+  .rows{max-height:45vh; overflow:auto; margin-bottom:10px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Groups</h1><div class="status" id="status" role="status"></div></div>
+  <div class="row" id="actions"></div>
+</header>
+<main id="main"></main>
+<dialog id="dialog"></dialog>
+
+<script>
+'use strict';
+let students = [], groups = [];
+
+async function show(){
+  [students, groups] = await Promise.all([request('/students'), request('/groups')]);
+  $('actions').replaceChildren(h('a', {href:'admin.html', class:'btn'}, '← Students'), h('a', {href:'exams.html', class:'btn'}, 'Exams'),
+    button('Import from CSV', importDialog), button('Create IDs', createDialog), button('New group', newGroup, 'main'));
+  $('main').replaceChildren(
+    h('p', {class:'muted'}, 'Students are known here only by anonymous IDs. Keep the list of names yourself, outside this site, and do not put names into the names of groups.'),
+    ...groups.map(groupCard), ...(groups.length ? [] : [h('p', {}, 'There are no groups yet.')]));
+}
+const redo = (e, step, done) => run(e, async () => { await step(); await show(); say(done); });
+
+function groupCard(g){
+  const members = students.filter(s => g.student_ids.includes(s.id));
+  const without = members.filter(s => !s.token);
+  const change = (body, e) => redo(e, () => send(`/groups/${g.id}/members`, body), 'Saved');
+  return h('section', {class:'card', 'data-group': g.name},
+    h('div', {class:'row'}, h('h3', {}, g.name), h('span', {class:'chip'}, `Students: ${members.length}`)),
+    h('div', {class:'members'}, members.map(s => h('span', {class:'member'}, s.login,
+      h('button', {type:'button', 'aria-label':`Take ${s.login} out of the group`, onclick: e => change({remove:[s.id]}, e)}, '✕')))),
+    h('details', {}, h('summary', {}, 'Add students'), idsField('IDs to add', students, (found, e) => change({add: found.map(s => s.id)}))),
+    h('div', {class:'row'},
+      without.length ? button(`Issue access tokens to those without one (${without.length})`, e => issue(e, g, without, false)) : null,
+      members.length > without.length ? button('Issue new tokens to all', e => issue(e, g, members, true)) : null,
+      button('Delete the group', async e => { const b = {currentTarget: e.currentTarget};
+        if(await ask('Delete this group?', 'The students, their attempts and exams stay.', 'Delete', {danger:true}))
+          redo(b, () => request(`/groups/${g.id}`, {method:'DELETE'}), 'Deleted'); }, 'danger')));
+}
+
+async function newGroup(){
+  const name = await ask('New group', 'A short code, for example "Group 12". Latin letters, digits, spaces and . _ / -', 'Create', {field:'Name'});
+  if(name) redo(null, () => send('/groups', {name}), 'Created');
+}
+
+async function issue(e, g, chosen, again){
+  const b = {currentTarget: e.currentTarget};
+  if(!await ask(`Issue ${chosen.length} access tokens?`, `${again ? 'The tokens these students have now' : 'The passwords of these students'} will stop working at once, and they will be signed out. `
+    + 'A file with the new tokens is downloaded: it is the only copy, keep it safe.', 'Issue', {danger: again})) return;
+  run(b, async () => {
+    const issued = [];
+    try{
+      for(let i = 0; i < chosen.length; i += 100){
+        const r = await send('/student-tokens', {student_ids: chosen.slice(i, i + 100).map(s => s.id)});
+        issued.push(...r.tokens.map(t => ({...t, groups: [g.name], expires_at: r.expires_at})));
+      }
+    }finally{ // even after a failure: these tokens are already in force
+      if(issued.length){
+        downloadTokens(issued);
+        dialog(h('h2', {}, 'Access tokens'), h('p', {}, `Tokens issued: ${issued.length}. They cannot be shown again: make sure that the file is saved.`),
+          h('div', {class:'row'}, button('Download the file again', () => downloadTokens(issued)), button('Close', () => $('dialog').close(), 'main')));
+      }
+    }
+    await show();
+  });
+}
+
+function createDialog(){
+  const count = h('input', {type:'number', min:1, max:200, value:10}), prefix = h('input', {value:'STU', maxlength:5}), group = h('input', {maxlength:40});
+  const message = h('p', {class:'status bad', role:'alert'});
+  const field = (label, input, note) => h('label', {class:'f'}, h('span', {}, label), input, note ? h('small', {}, note) : null);
+  dialog(h('h2', {}, 'Create anonymous IDs'), h('p', {}, 'The next free numbers are used. The students can sign in after you issue their access tokens.'),
+    field('How many', count, 'Up to 200'), field('Beginning of the ID', prefix), field('Group (optional)', group, 'A new one is made if needed'), message,
+    h('div', {class:'row'}, button('Create', async e => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      try{
+        const made = (await send('/students/create', {count: Number(count.value), prefix: prefix.value, group: group.value.trim()})).students;
+        $('dialog').close();
+        await show();
+        say(`Created: ${made[0]}${made.length > 1 ? ` to ${made.at(-1)}` : ''}`);
+      }catch(error){ message.textContent = error.message; b.disabled = false; }
+    }, 'main'), button('Cancel', () => $('dialog').close())));
+}
+
+function importDialog(){
+  const file = h('input', {type:'file', accept:'.csv', 'aria-label':'CSV file', onchange: preview});
+  const result = h('div', {role:'status'}), save = button('Import', commit, 'main');
+  let csv = '';
+  save.disabled = true;
+  async function preview(){
+    save.disabled = true;
+    if(!file.files[0]) return;
+    csv = await file.files[0].text();
+    try{
+      const r = await send('/students/import', {csv});
+      const groupsNew = r.new_groups.length ? ` New groups: ${r.new_groups.join(', ')}.` : '';
+      result.replaceChildren(
+        h('p', {class:`note ${r.errors ? 'error' : 'good'}`}, r.errors ? `Lines with errors: ${r.errors}. Correct the file: nothing is saved until every line is right.`
+          : `${r.rows.length} lines, ${r.new_students} new IDs.${groupsNew}`),
+        h('div', {class:'rows'}, h('table', {}, h('tr', {}, ['Line', 'ID', 'Group', ''].map(t => h('th', {}, t))),
+          (r.errors ? r.rows.filter(x => x.error) : r.rows).map(x => h('tr', {}, h('td', {}, x.line), h('td', {}, x.student_id), h('td', {}, x.group || ''),
+            h('td', {}, x.error || (x.new_student ? 'new ID' : x.changes ? 'joins the group' : 'no change')))))));
+      save.disabled = !!r.errors;
+    }catch(e){ result.replaceChildren(h('p', {class:'note error'}, e.message)); }
+  }
+  async function commit(){
+    save.disabled = true;
+    try{
+      const r = await send('/students/import', {csv, commit: true});
+      $('dialog').close();
+      await show();
+      say(`Imported. New IDs: ${r.new_students}`);
+    }catch(e){ result.replaceChildren(h('p', {class:'note error'}, e.message)); }
+  }
+  dialog(h('h2', {}, 'Import IDs and groups'),
+    h('p', {}, 'The first line is student_id,group. A student in two groups has two lines. No names, e-mails or phone numbers: other columns are refused.'),
+    h('p', {}, button('Download a template', () => downloadCsv('students-template.csv', [['student_id', 'group'], ['STU-101', 'Group 1'], ['STU-102', 'Group 1']]))),
+    h('p', {}, file), result,
+    h('p', {class:'muted'}, 'An import only adds. It takes nobody out of a group and does not change access tokens.'),
+    h('div', {class:'row'}, save, button('Close', () => $('dialog').close())));
+}
+
+show().catch(e => $('main').replaceChildren(h('p', {class:'note error'}, e.message)));
+</script>
+</body>
+</html>

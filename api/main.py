@@ -10,6 +10,8 @@ and password), instructors with an ID and password. No personal data is stored.
     editor.py      case editor API                     authoring.py   rules for cases and rubrics
     word.py        reads Word files                    importer.py    turns them into drafts
     attempts.py    clock, stages and saved work        grading.py     queue of AI evaluations
+    roster.py      groups, new IDs, CSV files          exams.py       rules of exams and practice
+    exam_api.py    staff API of exams and practice
     scoring.py     points and scores by a rubric       quotes.py      checks what the AI quotes
 """
 import asyncio
@@ -23,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from . import ai, attempts, db, editor, grading, staff, student
+from . import ai, attempts, db, editor, exam_api, grading, roster, staff, student
 from .web import limiter
 
 log = logging.getLogger("uvicorn.error")
@@ -104,11 +106,13 @@ async def db_ping():
 app.include_router(student.router)
 app.include_router(staff.router)
 app.include_router(editor.router)
+app.include_router(roster.router)
+app.include_router(exam_api.router)
 
 # ── Pages (served by the same service: one address for pages and API) ──
 # Case files and images are not served: they contain the answers.
 SITE_DIR = Path(__file__).resolve().parent.parent
-PAGES = {"index.html", "exam.html", "admin.html", "cases.html", "grade.js", "grade.css"}
+PAGES = {"index.html", "exam.html", "admin.html", "cases.html", "exams.html", "groups.html", "grade.js", "grade.css", "staff.js", "staff.css"}
 
 
 @app.get("/")

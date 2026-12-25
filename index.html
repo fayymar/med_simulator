@@ -596,6 +596,11 @@
       <div class="metric"><span data-key="m_time">Practice time</span><b id="cab-time">—</b></div>
     </div>
 
+    <div class="case-picker" id="cab-exams" style="display:none; margin-top:8px;">
+      <h3>Exams</h3>
+      <div id="cab-exams-list"></div>
+    </div>
+
     <button class="primary-btn green cabinet-start-btn" onclick="startCase()" data-key="cab_start">Start new case →</button>
 
     <div class="case-picker" id="case-picker" style="display:none;">
@@ -860,6 +865,10 @@ async function showCabinet(login) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showFb); else showFb();
   document.getElementById('cab-history-list').innerHTML = '<div class="cab-loading" data-key="cab_loading">Loading...</div>';
 
+  showExams().catch(() => {
+    document.getElementById('cab-exams').style.display = 'block';
+    document.getElementById('cab-exams-list').innerHTML = '<div class="cab-empty">Failed to load your exams. Please reload the page.</div>';
+  });
   try {
     const data = await api('/attempts');
     const stats = data.stats || {};
@@ -870,9 +879,9 @@ async function showCabinet(login) {
 
     const listEl = document.getElementById('cab-history-list');
     const unfinished = (data.unfinished || []).map(a => `
-        <div class="cab-attempt unfinished" onclick="location.href='exam.html?attempt=${a.id}'" style="cursor:pointer;">
+        <div class="cab-attempt unfinished" onclick="location.href='exam.html?${a.exam ? `exam=${a.exam.exam_id}` : `attempt=${a.id}`}'" style="cursor:pointer;">
           <div class="cab-attempt-info">
-            <div class="cab-attempt-title">${escapeHtml(a.teaser)}</div>
+            <div class="cab-attempt-title">${escapeHtml(a.exam ? `${a.exam.title}, case ${a.exam.number} of ${a.exam.of}` : a.teaser)}</div>
             <div class="cab-attempt-date">${a.paused ? 'Paused' : 'In progress, the clock is running'} · ${Math.ceil(a.total_left / 60)} min left</div>
           </div>
           <div class="case-card-go">Continue →</div>
@@ -884,9 +893,9 @@ async function showCabinet(login) {
         <div class="cab-attempt" onclick="openReviewScreen('${a.id}')" style="cursor:pointer;">
           <div class="cab-attempt-info">
             <div class="cab-attempt-title">${escapeHtml(a.case_title || 'Case')}</div>
-            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${levelName(a)}${a.voided_at ? ' · Annulled' : ''}</div>
+            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${levelName(a)}${a.exam ? ` · Exam: ${escapeHtml(a.exam.title)}` : ''}${a.voided_at ? ' · Annulled' : ''}</div>
           </div>
-          <div class="cab-attempt-score">${a.voided_at ? '' : a.status === 'submitted' ? 'Result not ready' : Grade.short(a)}</div>
+          <div class="cab-attempt-score">${a.voided_at ? '' : a.status === 'submitted' ? (a.exam ? 'Not published yet' : 'Result not ready') : Grade.short(a)}</div>
         </div>
       `).join('');
     }
@@ -894,6 +903,28 @@ async function showCabinet(login) {
     document.getElementById('cab-history-list').innerHTML = `<div class="cab-empty">${T.en.cab_error}</div>`;
   }
 
+}
+
+// ── EXAMS ─────────────────────────────────────────────
+const EXAM_STATES = { assigned: 'Not open yet', not_started: 'Open', in_progress: 'In progress', submitted: 'Submitted. The results are not published yet', published: 'Results published',
+  expired: 'Closed. You did not take it', incomplete: 'Closed. Not all cases were taken' };
+const examTime = (iso, timeZone) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone });
+
+async function showExams() {
+  const exams = await api('/exams');
+  document.getElementById('cab-exams').style.display = exams.length ? 'block' : 'none';
+  document.getElementById('cab-exams-list').innerHTML = exams.map(e => {
+    const go = e.current ? 'Continue →' : e.next ? (e.next.number > 1 ? 'Next case →' : 'Open →') : '';
+    return `
+      <div class="case-card" ${go ? `onclick="location.href='exam.html?exam=${e.id}'"` : 'style="cursor:default"'}>
+        <div>
+          <div class="case-card-spec">${escapeHtml(e.cancelled ? 'Cancelled' : EXAM_STATES[e.state])}</div>
+          <div class="case-card-teaser">${escapeHtml(e.title)}</div>
+          <div class="cab-attempt-date">${examTime(e.opens_at, e.timezone)} – ${examTime(e.closes_at, e.timezone)} (${escapeHtml(e.timezone)}) · cases: ${e.cases}, ${e.minutes_per_case} min each</div>
+        </div>
+        <div class="case-card-go">${go}</div>
+      </div>`;
+  }).join('');
 }
 
 // ── REVIEW PAST ATTEMPT ───────────────────────────────
@@ -910,7 +941,7 @@ async function openReviewScreen(attemptId) {
     renderReview(a);
     if (a.status === 'submitted' && !a.voided_at) await waitForReview(a);
   } catch (e) {
-    document.getElementById('review-loading').textContent = 'Could not load the attempt';
+    document.getElementById('review-loading').textContent = e.code === 'exam_open' ? e.message : 'Could not load the attempt';
   }
 }
 

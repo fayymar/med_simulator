@@ -5,7 +5,7 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import ai, attempts, auth, cases, catalogue, config, db, grading
+from . import ai, attempts, auth, cases, catalogue, config, db, exams, grading
 from .attempts import ANSWER_MAX_CHARS, TOTAL_SECONDS, Refused, lock
 from .web import Throttle, as_text, as_uuid, limiter, read_json
 
@@ -93,23 +93,25 @@ async def me(request: Request):
 @router.get("/cases")
 async def list_cases(request: Request):
     student = await auth.require_student(request)
-    return [{k: c[k] for k in ("id", "specialty", "teaser")} for c in await cases.list_for(student["organization_id"])]
+    return [{k: c[k] for k in ("id", "specialty", "teaser")} for c in await exams.practice_cases(student)]
 
 
-async def open_version(student: dict, case_id) -> str:
-    """The published version of a case this student may take."""
-    for c in await cases.list_for(student["organization_id"]):
+async def open_case(student: dict, case_id) -> dict:
+    """The case, if this student may practise it: its published version and the levels allowed."""
+    for c in await exams.practice_cases(student):
         if c["id"] == str(case_id):
-            return c["version_id"]
+            return c
     raise HTTPException(404, "Case not found")
 
 
 @router.get("/cases/{case_id}")
 async def case_intro(case_id: str, request: Request):
     student = await auth.require_student(request)
-    version_id = await open_version(student, case_id)
+    found = await open_case(student, case_id)
     unfinished = await unfinished_attempt(student, case_id)
-    return {**cases.intro(await cases.load(version_id)), "unfinished": unfinished and unfinished["id"]}
+    intro = cases.intro(await cases.load(found["version_id"]))
+    return {**intro, "levels": [l for l in intro["levels"] if l["id"] in found["levels"]],
+            "unfinished": unfinished and unfinished["id"]}
 
 
 # ── Working on an attempt ────────────────────────────
@@ -126,7 +128,7 @@ async def own_attempt(request: Request, attempt_id: str) -> dict:
 async def unfinished_attempt(student: dict, case_id: str):
     """The case may have been published anew since: the attempt goes on with the version it began with."""
     versions = await db.select("case_versions", "id", case_id=db.eq(case_id))
-    return await db.select_one("attempts", student_id=db.eq(student["id"]), status="eq.in_progress",
+    return await db.select_one("attempts", student_id=db.eq(student["id"]), status="eq.in_progress", mode="eq.practice",
                                case_version_id=db.is_in([v["id"] for v in versions]), allocation="not.is.null",
                                order="started_at.desc")
 
@@ -177,21 +179,27 @@ async def start_attempt(request: Request):
     allocation, page_id = split_of_time(data["minutes"]), as_uuid(data.get("page"), "page")
     if not isinstance(data["difficulty"], str) or data["difficulty"] not in cases.DIFFICULTY[cases.DIFFICULTY_VERSION]:
         raise HTTPException(400, "Choose a difficulty level")
-    version_id = await open_version(student, data.get("case_id"))
-    case = await cases.load(version_id)
+    found = await open_case(student, data.get("case_id"))
     async with lock(f"start {student['id']}"):
         if unfinished := await unfinished_attempt(student, data["case_id"]):
             opened = await open_attempt(unfinished["id"], page_id)
             if opened["clock"]["status"] == "in_progress":
                 return opened
+        if data["difficulty"] not in found["levels"]:
+            raise HTTPException(400, "This difficulty level is not open to you")
         start_throttle.check(student["id"])
-        now = auth.now()
-        [attempt] = await db.insert("attempts", {
-            "student_id": student["id"], "organization_id": student["organization_id"], "case_version_id": version_id,
-            "case_title": case["case_title"], "status": "in_progress", "mode": "practice", "page_id": page_id,
-            "difficulty": data["difficulty"], "difficulty_version": int(cases.DIFFICULTY_VERSION),
-            "allocation": allocation, "stage": cases.STAGES[0], "started_at": now.isoformat(),
-            "clock_started_at": now.isoformat(), "expires_at": (now + timedelta(seconds=TOTAL_SECONDS)).isoformat()})
+        return await begin(student, found["version_id"], allocation, page_id, mode="practice",
+                           difficulty=data["difficulty"], difficulty_version=int(cases.DIFFICULTY_VERSION))
+
+
+async def begin(student: dict, version_id: str, allocation: dict, page_id: str, **values) -> dict:
+    """Makes the attempt and starts its clock."""
+    case, now = await cases.load(version_id), auth.now()
+    [attempt] = await db.insert("attempts", {
+        "student_id": student["id"], "organization_id": student["organization_id"], "case_version_id": version_id,
+        "case_title": case["case_title"], "status": "in_progress", "page_id": page_id,
+        "allocation": allocation, "stage": cases.STAGES[0], "started_at": now.isoformat(),
+        "clock_started_at": now.isoformat(), "expires_at": (now + timedelta(seconds=TOTAL_SECONDS)).isoformat(), **values})
     return await attempts.state(attempt, case)
 
 
@@ -215,6 +223,8 @@ async def open_attempt(attempt_id: str, page_id: str) -> dict:
 async def reopen(attempt_id: str, request: Request):
     """Everything needed to go on after a reload, a lost connection or on another device."""
     attempt = await own_attempt(request, attempt_id)
+    if attempt["status"] == "in_progress":
+        await exams.refuse_during_exam(attempt)
     return await open_attempt(attempt["id"], as_uuid((await read_json(request)).get("page"), "page"))
 
 
@@ -274,6 +284,8 @@ async def set_paused(attempt_id: str, request: Request, paused: bool) -> dict:
     async with lock(attempt_id):
         attempt, case = await ready(request, attempt_id, data, at)  # paused or not
         require_clock(attempt)
+        if not paused:
+            await exams.refuse_during_exam(attempt)
         if attempt["mode"] != "practice":
             raise Refused("no_pause", "An exam cannot be paused")
         if paused == bool(attempt["clock_started_at"]):  # otherwise it is so already
@@ -476,6 +488,8 @@ async def review(attempt_id: str, request: Request):
     data = await read_json(request)
     if attempt["status"] == "in_progress":
         raise HTTPException(409, "This attempt is not finished yet")
+    refuse_withheld(attempt)  # an exam: there is nothing to wait for
+    await exams.refuse_during_exam(attempt)
     if attempt["status"] == "submitted":
         if attempt.get("voided_at"):
             raise HTTPException(409, "This attempt was annulled by an instructor")
@@ -488,9 +502,66 @@ async def review(attempt_id: str, request: Request):
             if state == "failed":
                 raise Refused("failed", "Your answers are saved, but the review could not be made. Please try again later.")
             raise Refused("pending", "Your answers are saved. The review is still being prepared.")
+    refuse_withheld(attempt)  # an instructor may have corrected it meanwhile
+    return {k: v for k, v in (await result(attempt)).items() if k in ("evaluation", "grade")}
+
+
+def refuse_withheld(attempt: dict):
     if grading.withheld(attempt):
         raise Refused("withheld", "Your answers are saved. You will see the result when your instructor publishes it.")
-    return {k: v for k, v in (await result(attempt)).items() if k in ("evaluation", "grade")}
+
+
+# ── Exams ────────────────────────────────────────────
+@router.get("/exams")
+async def my_exams(request: Request):
+    student = await auth.require_student(request)
+    return [exams.for_student(*exam) for exam in await exams.of_student(student["id"])]
+
+
+async def own_exam(student: dict, exam_id: str) -> tuple:
+    found = await exams.of_student(student["id"], as_uuid(exam_id, "exam"))
+    if not found:
+        raise HTTPException(404, "Exam not found")
+    return found[0]
+
+
+@router.get("/exams/{exam_id}")
+async def exam_intro(exam_id: str, request: Request):
+    """The exam and the suggested split of the 25 minutes. Which patient comes is seen only after the start."""
+    student = await auth.require_student(request)
+    return {**exams.for_student(*await own_exam(student, exam_id)), "minutes": cases.DEFAULT_MINUTES}
+
+
+@router.post("/exams/{exam_id}/start")
+async def start_exam_case(exam_id: str, request: Request):
+    """`{run, number, minutes, page}`: starts the case the student has been shown as the next one.
+
+    If one is running, goes on with it. Sent twice, it makes one attempt: the database allows no second one.
+    """
+    student = await auth.require_student(request)
+    data = await read_json(request)
+    allocation, page_id = split_of_time(data.get("minutes")), as_uuid(data.get("page"), "page")
+    async with lock(f"start {student['id']}"):
+        session, exam_cases, planned = await own_exam(student, exam_id)
+        # Also when its time is up: this submits the work.
+        for attempt in (c["attempt"] for r in planned["runs"] for c in r["cases"] if c["attempt"]):
+            if attempt["status"] == "in_progress":
+                opened = await open_attempt(attempt["id"], page_id)
+                if opened["clock"]["status"] == "in_progress":
+                    return opened
+        upcoming = planned["next"]
+        if not upcoming:
+            raise Refused("exam_closed", "No case can be started in this exam now")
+        if (data.get("run"), data.get("number")) != (upcoming["run"], upcoming["number"]):
+            raise Refused("exam_moved_on", "This exam has moved on. Please look at it again.")
+        start_throttle.check(student["id"])
+        if not upcoming["run_id"]:
+            [run] = await db.insert("exam_runs", {"session_id": session["id"], "student_id": student["id"],
+                                                  "number": upcoming["run"], "case_order": exams.new_order(session, exam_cases)})
+            upcoming.update(run_id=run["id"], exam_case_id=run["case_order"][0])
+        chosen = next(c for c in exam_cases if c["id"] == upcoming["exam_case_id"])
+        return await begin(student, chosen["case_version_id"], allocation, page_id, mode="exam", exam_run_id=upcoming["run_id"],
+                           exam_case_id=chosen["id"], difficulty=chosen["difficulty"], difficulty_version=chosen["difficulty_version"])
 
 
 # ── Own results ──────────────────────────────────────
@@ -501,16 +572,24 @@ RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,tre
 async def history(request: Request):
     student = await auth.require_student(request)
     finished = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds,voided_at,difficulty,"
-                               "mode,published_at,score,passed",
+                               "mode,published_at,score,passed,exam_run_id,exam_case_id",
                                student_id=db.eq(student["id"]), status="in.(submitted,completed)",
                                order="finished_at.desc")
+    places = await exams.places(finished)
     for a in finished:
+        a["exam"] = places.get(a["id"])
         if grading.withheld(a):
-            a.update(status="submitted", score=None, passed=None)
+            a.update(status="submitted", score=None, passed=None, case_title=hidden_title(a["exam"]))
+        del a["exam_run_id"], a["exam_case_id"]
     counted = [a for a in finished if not a["voided_at"]]
     total_seconds = sum(a.get("duration_seconds") or 0 for a in counted)
     return {"attempts": finished, "unfinished": await unfinished_attempts(student),
             "stats": {"cases_completed": len(counted), "total_practice_hours": round(total_seconds / 3600, 1)}}
+
+
+def hidden_title(place) -> str:
+    """The title of a case names the diagnosis, so it is part of the result."""
+    return f"{place['title']}, case {place['number']}" if place else "Exam case"
 
 
 async def result(attempt: dict) -> dict:
@@ -533,7 +612,8 @@ async def unfinished_attempts(student: dict) -> list:
         return []
     teasers = {v["id"]: v["teaser"] for v in await db.select(
         "case_versions", "id,teaser", id=db.is_in({a["case_version_id"] for a, _ in clocks}))}
-    return [{"id": a["id"], "teaser": teasers[a["case_version_id"]], "paused": c["paused"],
+    places = await exams.places([a for a, _ in clocks])
+    return [{"id": a["id"], "exam": places.get(a["id"]), "teaser": teasers[a["case_version_id"]], "paused": c["paused"],
              "total_left": c["total_left"]} for a, c in clocks]
 
 
@@ -542,8 +622,10 @@ async def attempt_detail(attempt_id: str, request: Request):
     attempt = await own_attempt(request, attempt_id)
     if attempt["status"] == "in_progress":
         raise HTTPException(404, "Attempt not found")
+    await exams.refuse_during_exam(attempt)
     if grading.withheld(attempt):
-        attempt.update(status="submitted", evaluation=None)
+        place = (await exams.places([attempt])).get(attempt["id"])
+        attempt.update(status="submitted", evaluation=None, case_title=hidden_title(place))
         return {**{k: attempt.get(k) for k in RESULT_FIELDS.split(",")}, "grade": None}
     return await result(attempt)
 

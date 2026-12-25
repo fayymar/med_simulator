@@ -104,13 +104,16 @@ class FakeSupabase(_Server):
         "attempt_messages": [("attempt_id", "seq"), ("attempt_id", "client_id")],
         "attempt_orders": [("attempt_id", "stage", "item_key")],
         "grading_jobs": [("attempt_id",)], "grade_revisions": [("attempt_id", "number")],
+        "groups": [("organization_id", "name")], "group_members": [("group_id", "student_id")],
+        "practice_access": [("organization_id", "case_id")], "exam_sessions": [], "exam_cases": [("session_id", "position"), ("session_id", "case_id")],
+        "exam_participants": [("session_id", "student_id")], "exam_runs": [("session_id", "student_id", "number")],
     }
     DEFAULTS = {
         "attempts": {"status": "completed", "case_version_id": None, "evaluation": None, "blocks": {}, "mode": "practice",
                      "allocation": None, "stage": None, "active_seconds": 0, "clock_started_at": None, "expires_at": None,
                      "stage_log": {}, "answers": {}, "page_id": None, "revision": 0, "finished_at": None,
                      "voided_at": None, "voided_by": None, "void_reason": None, "difficulty": None, "difficulty_version": None,
-                     "score": None, "passed": None, "published_at": None},
+                     "score": None, "passed": None, "published_at": None, "exam_run_id": None, "exam_case_id": None},
         "feedback": {"status": "new", "organization_id": None},
         "student_tokens": {"revoked_at": None, "last_used_at": None},
         "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
@@ -122,6 +125,8 @@ class FakeSupabase(_Server):
         "attempt_messages": {"client_id": None},
         "attempt_orders": {"requested_as": None},
         "grading_jobs": {"state": "pending", "tries": 0, "last_error": None},
+        "exam_sessions": {"status": "draft", "revision": 0},
+        "exam_participants": {"extra_runs": 0, "extended_until": None},
     }
 
     def __init__(self):
@@ -215,6 +220,48 @@ class FakeSupabase(_Server):
         attempt.update(score=a["p_after"]["total"], passed=a["p_after"]["passed"], published_at=None)
         return attempt["id"]
 
+    # The functions and unique indexes of api/migrations/008_exams.sql.
+    def _import_students(self, a):
+        t, org, added = self.tables, a["p_organization"], 0
+        for r in a["p_rows"]:
+            account = next((s for s in t["students"] if s["login"] == r["login"]), None)
+            if account and account["organization_id"] != org:
+                return None
+            if not account:
+                [account] = self._insert("students", {"organization_id": org, "login": r["login"], "is_active": True})
+                added += 1
+            if r["group"]:
+                self._insert("groups", {"organization_id": org, "name": r["group"]}, True)
+                group = next(g for g in t["groups"] if (g["organization_id"], g["name"]) == (org, r["group"]))
+                self._insert("group_members", {"group_id": group["id"], "student_id": account["id"]}, True)
+        return added
+
+    def _save_exam(self, a):
+        t = self.tables
+        if not a["p_id"]:
+            [session] = self._insert("exam_sessions", {"organization_id": a["p_organization"], "created_by": a["p_admin"]})
+        else:
+            session = next(s for s in t["exam_sessions"] if s["id"] == a["p_id"])
+            if session["revision"] != a["p_revision"] or session["status"] == "cancelled":
+                return None
+            session["revision"] += 1
+        session.update(a["p_values"])
+        pinned = ("case_version_id", "difficulty", "difficulty_version")
+        old = [c for c in t["exam_cases"] if c["session_id"] == session["id"]]
+        if [{k: c[k] for k in pinned} for c in old] != a["p_cases"]:
+            t["exam_cases"][:] = [c for c in t["exam_cases"] if c not in old]
+            for position, c in enumerate(a["p_cases"], 1):
+                case_id = next(v["case_id"] for v in t["case_versions"] if v["id"] == c["case_version_id"])
+                self._insert("exam_cases", {**c, "session_id": session["id"], "position": position, "case_id": case_id})
+        t["exam_participants"][:] = [p for p in t["exam_participants"]
+                                     if p["session_id"] != session["id"] or p["student_id"] in a["p_students"]]
+        self._insert("exam_participants", [{"session_id": session["id"], "student_id": s} for s in a["p_students"]], True)
+        return session["id"]
+
+    def _breaks_exam_rules(self, new):
+        same_run = [x for x in self.tables["attempts"] if x["exam_run_id"] and x["exam_run_id"] == new["exam_run_id"]]
+        return any(x["status"] == "in_progress" or (x["exam_case_id"] == new["exam_case_id"] and not x["voided_at"]) for x in same_run)
+
     def _insert(self, table, rows, ignore_duplicates=False):
         """The rows added, or None if one of them breaks a unique constraint."""
         added = []
@@ -222,10 +269,14 @@ class FakeSupabase(_Server):
             now = datetime.now(timezone.utc).isoformat()
             row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
             row = {"id": row_id, "created_at": now, **copy.deepcopy(self.DEFAULTS.get(table, {})), **new}
+            if table == "exam_runs":
+                row["started_at"] = now
             if any(all(row.get(c) is not None and row.get(c) == old.get(c) for c in columns)
                    for columns in self.UNIQUE[table] for old in self.tables[table] + added):
                 if ignore_duplicates:
                     continue
+                return None
+            if table == "attempts" and self._breaks_exam_rules(row):
                 return None
             added.append(row)
         self.tables[table].extend(added)
@@ -235,13 +286,13 @@ class FakeSupabase(_Server):
         parts = urlsplit(path)
         if function := re.fullmatch(r"/rest/v1/rpc/(\w+)", parts.path):
             answer = getattr(self, f"_{function.group(1)}")(json.loads(raw))
-            return (200, answer) if answer else (409, {"message": "refused"})
+            return (200, answer) if answer is not None else (409, {"message": "refused"})
         table = re.fullmatch(r"/rest/v1/(\w+)", parts.path).group(1)
         headers = {k.lower(): v for k, v in headers.items()}
         self.schemas_used.add(headers.get("accept-profile"))
         self.schemas_used.add(headers.get("content-profile"))
         params = parse_qsl(parts.query)
-        special = {k: v for k, v in params if k in ("select", "order", "limit", "on_conflict")}
+        special = {k: v for k, v in params if k in ("select", "order", "limit", "offset", "on_conflict")}
         filters = [(k, v) for k, v in params if k not in special]
         rows = self.tables[table]
 
@@ -269,8 +320,10 @@ class FakeSupabase(_Server):
             return 200, found
         if method == "GET":
             if "order" in special:
-                column, _, direction = special["order"].partition(".")
-                found.sort(key=lambda r: (isinstance(r.get(column), int) and r[column], str(r.get(column))), reverse=direction == "desc")
+                for part in reversed(special["order"].split(",")):
+                    column, _, direction = part.partition(".")
+                    found.sort(key=lambda r: (isinstance(r.get(column), int) and r[column], str(r.get(column))), reverse=direction == "desc")
+            found = found[int(special.get("offset", 0)):]
             if "limit" in special:
                 found = found[: int(special["limit"])]
             columns = special.get("select", "*")
