@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import expect
 
 from conftest import CASE_IDS, ROOT
 from exam_ui import ask, start_case
@@ -138,6 +139,7 @@ def test_conversation_limit(app, page):
     for n in range(1, 40):
         ask(page, f"Question {n}?")
     assert [len(r["body"]["messages"]) for r in app.groq.patient_requests] == [2 * n + 1 for n in range(1, 40)]
+    expect(page.locator("#chatbody-anamnesis .msg.system")).to_contain_text("cannot answer more questions")
     ask(page, "Question 40?")
     assert len(app.groq.patient_requests) == 39
     assert page.locator("#chatbody-anamnesis .msg.patient").last.inner_text().endswith("Sorry, I didn't catch that...")

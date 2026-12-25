@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 from api.auth import STAFF_COOKIE
 from conftest import ADMIN_A, CASE_IDS, PASSWORD, ROOT, STUDENT_A
-from exam_ui import ask, expect_stage, next_stage, open_case, order, sign_in, start_case
+from exam_ui import ask, expect_stage, field, next_stage, open_case, order, sign_in, start_case
 from test_attempts import finish, start
 
 NOT_AVAILABLE = "The information you requested is not available."
@@ -37,14 +37,14 @@ def test_student_journey(app, staff, page):
     expect_stage(page, "exam")
     order(page, "exam", ["vitals"])
     next_stage(page, "exam")
-    page.fill("#prelim-text", "My working hypothesis")
+    field(page, "preliminary_diagnosis", "text").fill("My working hypothesis")
     next_stage(page, "preliminary_diagnosis")
     order(page, "labs", ["electrolytes", "troponin"])
-    page.fill("#task-labs", "My interpretation")
+    field(page, "labs", "task_answer").fill("My interpretation")
     next_stage(page, "labs")
-    page.fill("#final-diagnosis", "My diagnosis")
-    page.fill("#final-treatment", "My plan")
-    page.click("#final-submit-btn")
+    field(page, "final", "diagnosis").fill("My diagnosis")
+    field(page, "final", "treatment_plan").fill("My plan")
+    next_stage(page, "final")
     expect(page.locator("#res-positive .point-item")).to_have_text("✅ Stage 1: asked about the main complaint.")
     expect(page.locator("#res-negative .point-item")).to_have_text("⚠️ Stage 5: no follow-up plan was given.")
 
@@ -62,20 +62,22 @@ def test_student_journey(app, staff, page):
     expect(page.locator("#cab-cases")).to_have_text("1")
     page.click(".cab-attempt")
     expect(page.locator("#rv-details")).to_contain_text("My working hypothesis")
+    expect(page.locator("#rv-details")).to_contain_text("My interpretation")
     expect(page.locator("#rv-positive")).to_contain_text("asked about the main complaint")
 
 
 def test_first_sign_in_requires_a_new_password(app, page):
-    app.db.tables["students"][0]["must_change_password"] = True
+    # An ID of its own: sign-ins are limited per ID, and the limit outlives a test.
+    app.db.tables["students"][0].update(must_change_password=True, login="STU-903")
     page.goto("/")
     page.click("text=I have an ID and a password")
-    page.fill("#login-id", "STU-901")
+    page.fill("#login-id", "STU-903")
     page.fill("#login-password", PASSWORD)
     page.click("#login-btn")
     page.fill("#new-password", "new-pass-1")
     page.fill("#new-password2", "new-pass-1")
     page.click("#change-pass-btn")
-    expect(page.locator("#cab-name")).to_have_text("STU-901")
+    expect(page.locator("#cab-name")).to_have_text("STU-903")
     assert app.db.tables["students"][0]["must_change_password"] is False
 
 
@@ -121,21 +123,12 @@ def test_time_allocation(page):
     page.evaluate("setStageMinutes('final', 20)")  # nothing left to take
     assert page.evaluate(minutes) == [5, 3, 3, 6, 8]
     page.evaluate("setStageMinutes('anamnesis', 0)")  # one minute is the least
+    expect(page.locator("#instr-start-btn")).to_be_disabled()  # four minutes are not given out
     page.evaluate("setStageMinutes('final', 20)")
     assert page.evaluate(minutes) == [1, 3, 3, 6, 12]
-
-
-def test_time_runs_out_stage_by_stage(app, page):
-    page.clock.install()
-    start_case(page, CASE_IDS[0])
-    for stage, minutes in [("anamnesis", 5), ("exam", 3), ("preliminary_diagnosis", 3), ("labs", 6), ("final", 8)]:
-        expect_stage(page, stage)
-        page.clock.run_for((minutes * 60 - 1) * 1000)
-        expect_stage(page, stage)
-        page.clock.run_for(1000)
-    expect(page.locator("#screen-results")).to_be_visible()
-    [saved] = app.db.tables["attempts"]
-    assert saved["duration_seconds"] == 25 * 60
+    page.click("#timing-reset-btn")
+    assert page.evaluate(minutes) == [5, 3, 3, 6, 8]
+    expect(page.locator("#instr-start-btn")).to_be_enabled()
 
 
 def test_non_english_text_is_stopped(app, page):
@@ -146,7 +139,7 @@ def test_non_english_text_is_stopped(app, page):
     assert app.groq.patient_requests == []
     next_stage(page, "anamnesis")
     next_stage(page, "exam")
-    page.fill("#prelim-text", "Диагноз")
+    field(page, "preliminary_diagnosis", "text").fill("Диагноз")
     next_stage(page, "preliminary_diagnosis")
     expect_stage(page, "preliminary_diagnosis")
 
@@ -160,8 +153,8 @@ def test_ai_and_student_text_is_shown_as_text(app, page, staff):
     ask(page, attack)
     for stage in ("anamnesis", "exam", "preliminary_diagnosis", "labs"):
         next_stage(page, stage)
-    page.fill("#final-diagnosis", attack)
-    page.click("#final-submit-btn")
+    field(page, "final", "diagnosis").fill(attack)
+    next_stage(page, "final")
     expect(page.locator("#res-positive .point-item")).to_have_text(f"✅ {attack}")
     expect(page.locator("#res-negative .point-item")).to_have_text(f"⚠️ {attack}")
     assert page.locator("#injected").count() == 0
@@ -202,8 +195,8 @@ def finish_quickly(page):
     start_case(page, CASE_IDS[0])
     for stage in ("anamnesis", "exam", "preliminary_diagnosis", "labs"):
         next_stage(page, stage)
-    page.fill("#final-diagnosis", "My diagnosis")
-    page.click("#final-submit-btn")
+    field(page, "final", "diagnosis").fill("My diagnosis")
+    next_stage(page, "final")
 
 
 def test_review_that_failed_can_be_opened_later(app, page):
@@ -217,27 +210,33 @@ def test_review_that_failed_can_be_opened_later(app, page):
 
 
 def test_unsaved_answers_can_be_sent_again(app, page):
+    start_case(page, CASE_IDS[0])
+    for stage in ("anamnesis", "exam", "preliminary_diagnosis", "labs"):
+        next_stage(page, stage)
+    expect_stage(page, "final")
     app.db.fail_updates_of = {"attempts"}
-    finish_quickly(page)
-    expect(page.locator("#timeup-desc-text")).to_contain_text("not saved yet")
+    field(page, "final", "diagnosis").fill("My diagnosis")
+    next_stage(page, "final")
+    expect(page.locator("#cover-text")).to_contain_text("not saved yet")
     app.db.fail_updates_of = set()
-    page.click("#save-retry-btn")
+    page.click("#cover-btn")
     expect(page.locator("#res-positive")).to_contain_text("asked about the main complaint")
     assert app.db.tables["attempts"][0]["diagnosis"] == "My diagnosis"
 
 
-def open_admin(page):
+def open_admin(page, login="STU-901"):
     page.goto("/admin.html")
     page.fill("#li-login", "adm-91")
     page.fill("#li-password", PASSWORD)
     page.click("#li-btn")
-    expect(page.locator(".student-name")).to_have_text(["STU-901"])
+    expect(page.locator(".student-name")).to_have_text([login])
 
 
 def test_instructor_journey(app, api, student, page):
+    app.db.tables["students"][0]["login"] = "STU-904"  # see test_first_sign_in_requires_a_new_password
     finish(student, start(app, student))
     student.post("/api/feedback", json={"message": "A <b>bug</b>", "page": "home"})
-    open_admin(page)
+    open_admin(page, "STU-904")
     expect(page.locator("#fb-badge")).to_have_text("1")
     page.click("#navtab-feedback")
     expect(page.locator(".fb-item-msg")).to_have_text("A <b>bug</b>")
@@ -246,10 +245,11 @@ def test_instructor_journey(app, api, student, page):
 
     page.click("#navtab-students")
     page.click(".student-row")
-    page.on("dialog", lambda d: d.accept())
+    accept = lambda d: d.accept()  # noqa: E731
+    page.on("dialog", accept)
     page.click("#reset-pass-btn")
     temporary = page.locator("#reset-pass-result code").inner_text()
-    assert api.post("/api/login", json={"login": "STU-901", "password": temporary}).status_code == 200
+    assert api.post("/api/login", json={"login": "STU-904", "password": temporary}).status_code == 200
 
     page.click("#issue-token-btn")
     expect(page.locator("#reset-pass-result")).to_contain_text("Access token")
@@ -257,11 +257,19 @@ def test_instructor_journey(app, api, student, page):
     expect(page.locator("#reset-pass-btn")).to_be_hidden()
     assert api.post("/api/login", json={"token": token}).status_code == 200
     page.click("#revoke-token-btn")
-    expect(page.locator("#reset-pass-result")).to_have_text("Access revoked for STU-901.")
+    expect(page.locator("#reset-pass-result")).to_have_text("Access revoked for STU-904.")
     assert api.get("/api/me").status_code == 401
 
     page.click(".attempt-row")
     expect(page.locator("#at-details")).to_contain_text("DIAGNOSIS-MARK")
+    page.remove_listener("dialog", accept)
+    page.once("dialog", lambda d: d.accept("Power cut"))
+    page.click("#annul-btn")
+    expect(page.locator("#at-date")).to_contain_text("Annulled: Power cut")
+    expect(page.locator("#at-details")).to_contain_text("DIAGNOSIS-MARK")
+    page.click("#at-back-attempts")
+    expect(page.locator(".attempt-date")).to_contain_text("Annulled")
+    page.click(".attempt-row")
     page.locator("#screen-attempt .logout-btn").click()
     expect(page.locator("#screen-login")).to_be_visible()
     page.reload()

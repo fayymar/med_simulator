@@ -1,12 +1,12 @@
 """What a student can do: sign in, open cases, work on an attempt, read own results."""
-import asyncio
 import base64
-from weakref import WeakValueDictionary
+from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import ai, auth, cases, config, db
+from . import ai, attempts, auth, cases, config, db
+from .attempts import ANSWER_MAX_CHARS, TOTAL_SECONDS, Refused, lock
 from .evaluation import EVALUATOR_SYSTEM, evaluator_prompt
 from .web import Throttle, as_text, as_uuid, limiter, read_json
 
@@ -16,8 +16,6 @@ CHAT_MAX_MESSAGES = 80          # system prompt + about 40 questions and answers
 CHAT_MAX_TOTAL_CHARS = 40000
 CHAT_MAX_QUESTION_CHARS = 6000
 CHAT_MAX_STORED = 300           # after this the attempt accepts no more questions
-ANSWER_MAX_CHARS = 20000
-TOTAL_SECONDS = 25 * 60
 # Said for the patient when the model gives no answer. It stays in the dialogue the
 # model sees next, as it always has: see `provider_failures` in the golden tests.
 NO_REPLY = "Sorry, I didn't catch that..."
@@ -26,12 +24,7 @@ chat_throttle = Throttle(limit=60, seconds=60)       # per attempt
 start_throttle = Throttle(limit=config.STARTS_PER_HOUR, seconds=3600)  # per student
 review_throttle = Throttle(limit=10, seconds=600)    # per attempt
 
-# One change at a time per attempt: two tabs must not mix up a dialogue.
-_locks = WeakValueDictionary()
-
-
-def attempt_lock(attempt_id: str) -> asyncio.Lock:
-    return _locks.setdefault(as_uuid(attempt_id, "attempt"), asyncio.Lock())
+save_throttle = Throttle(limit=300, seconds=60)       # per attempt
 
 
 # ── Sign-in ──────────────────────────────────────────
@@ -115,7 +108,9 @@ async def open_version(student: dict, case_id) -> str:
 @router.get("/cases/{case_id}")
 async def case_intro(case_id: str, request: Request):
     student = await auth.require_student(request)
-    return cases.intro(await cases.load(await open_version(student, case_id)))
+    version_id = await open_version(student, case_id)
+    unfinished = await unfinished_attempt(student, version_id)
+    return {**cases.intro(await cases.load(version_id)), "unfinished": unfinished and unfinished["id"]}
 
 
 # ── Working on an attempt ────────────────────────────
@@ -129,23 +124,171 @@ async def own_attempt(request: Request, attempt_id: str) -> dict:
     return attempt
 
 
-async def open_attempt(request: Request, attempt_id: str) -> tuple:
+async def unfinished_attempt(student: dict, version_id: str):
+    return await db.select_one("attempts", student_id=db.eq(student["id"]), case_version_id=db.eq(version_id),
+                               status="eq.in_progress", allocation="not.is.null")
+
+
+async def ready(request: Request, attempt_id: str, data: dict, at, stage: str = None, strict: bool = True) -> tuple:
+    """The student's unfinished attempt, brought up to date, and its case. Call it holding the attempt's lock.
+
+    `at` is when the request arrived: waiting for the lock must not cost the student time.
+    With `stage`, the attempt must be in that stage and not paused. `strict` refuses requests that
+    arrive when the time of the stage has run out; only its last answers are let in a little later.
+    """
     attempt = await own_attempt(request, attempt_id)
     if attempt["status"] != "in_progress":
-        raise HTTPException(409, "This attempt is already finished")
-    return attempt, await cases.load(attempt["case_version_id"])
+        raise Refused("finished", "This attempt is already finished")
+    case = await cases.load(attempt["case_version_id"])
+    if not attempts.has_clock(attempt):  # started before phase 2, on a page that knows nothing of the clock
+        return attempt, case
+    if attempts.settle(attempt, case, at):
+        await attempts.save(attempt, case)
+        if attempt["status"] != "in_progress":
+            raise Refused("finished", "The time for this case is up")
+    if attempt["page_id"] != as_uuid(data.get("page"), "page"):
+        raise Refused("elsewhere", "This case is open in another tab or on another device.")
+    if (stage and attempt["stage"] != stage) or (strict and attempts.used(attempt, at) >= attempts.boundary(attempt)):
+        raise Refused("stage", "This stage is closed")
+    if stage and not attempt["clock_started_at"]:
+        raise Refused("paused", "The case is paused")
+    return attempt, case
+
+
+def split_of_time(minutes) -> dict:
+    """The student's split in seconds: whole minutes, at least one for each stage, 25 in total."""
+    if not isinstance(minutes, dict) or set(minutes) != set(cases.STAGES) \
+            or not all(type(m) is int and m >= 1 for m in minutes.values()) \
+            or sum(minutes.values()) != cases.TOTAL_MINUTES:
+        raise HTTPException(400, f"Split exactly {cases.TOTAL_MINUTES} minutes between the stages, at least 1 minute each")
+    return {stage: minutes[stage] * 60 for stage in cases.STAGES}
 
 
 @router.post("/attempts")
 async def start_attempt(request: Request):
+    """Starts a case. If the student has it unfinished, goes on with that attempt instead."""
     student = await auth.require_student(request)
-    start_throttle.check(student["id"])
-    version_id = await open_version(student, (await read_json(request)).get("case_id"))
+    data = await read_json(request)
+    if "minutes" not in data:  # a page opened before phase 2
+        raise Refused("reload", "The site has been updated. Please reload the page.")
+    allocation, page_id = split_of_time(data["minutes"]), as_uuid(data.get("page"), "page")
+    version_id = await open_version(student, data.get("case_id"))
     case = await cases.load(version_id)
-    [attempt] = await db.insert("attempts", {
-        "student_id": student["id"], "organization_id": student["organization_id"], "case_version_id": version_id,
-        "case_title": case["case_title"], "status": "in_progress", "started_at": auth.now().isoformat()})
-    return {"attempt_id": attempt["id"], **cases.opening(case, attempt["id"])}
+    async with lock(f"start {student['id']}"):
+        if unfinished := await unfinished_attempt(student, version_id):
+            opened = await open_attempt(unfinished["id"], page_id)
+            if opened["clock"]["status"] == "in_progress":
+                return opened
+        start_throttle.check(student["id"])
+        now = auth.now()
+        [attempt] = await db.insert("attempts", {
+            "student_id": student["id"], "organization_id": student["organization_id"], "case_version_id": version_id,
+            "case_title": case["case_title"], "status": "in_progress", "mode": "practice", "page_id": page_id,
+            "allocation": allocation, "stage": cases.STAGES[0], "started_at": now.isoformat(),
+            "clock_started_at": now.isoformat(), "expires_at": (now + timedelta(seconds=TOTAL_SECONDS)).isoformat()})
+    return await attempts.state(attempt, case)
+
+
+async def open_attempt(attempt_id: str, page_id: str) -> dict:
+    """Gives the attempt to this page; other pages can no longer change it. The caller has checked the owner."""
+    async with lock(attempt_id):
+        attempt = await db.select_one("attempts", id=db.eq(attempt_id))
+        if attempt["status"] != "in_progress":
+            return await attempts.state(attempt, {})
+        if not attempts.has_clock(attempt):
+            raise Refused("old", "This attempt was started on an earlier version of the site and cannot be continued.")
+        case = await cases.load(attempt["case_version_id"])
+        attempts.settle(attempt, case, auth.now())
+        attempt["page_id"] = page_id
+        await attempts.save(attempt, case)
+    return await attempts.state(attempt, case)
+
+
+@router.post("/attempts/{attempt_id}/open")
+async def reopen(attempt_id: str, request: Request):
+    """Everything needed to go on after a reload, a lost connection or on another device."""
+    attempt = await own_attempt(request, attempt_id)
+    return await open_attempt(attempt["id"], as_uuid((await read_json(request)).get("page"), "page"))
+
+
+@router.post("/attempts/{attempt_id}/answers")
+async def save_answers(attempt_id: str, request: Request):
+    """Autosave: `{stage, answers: {task: text}}`. With no answers it only tells the time left."""
+    at, data, attempt_id = auth.now(), await read_json(request), as_uuid(attempt_id, "attempt")
+    async with lock(attempt_id):
+        attempt, case = await ready(request, attempt_id, data, at, data.get("stage"), strict=False)
+        require_clock(attempt)
+        save_throttle.check(attempt_id)
+        if data.get("answers"):
+            if not data.get("stage"):
+                raise HTTPException(400, "Invalid answers")
+            attempts.put_answers(attempt, case, data["answers"])
+            await attempts.save(attempt, case)
+    return {"clock": attempts.clock(attempt)}
+
+
+def require_clock(attempt: dict):
+    if not attempts.has_clock(attempt):
+        raise Refused("old", "This attempt was started on an earlier version of the site.")
+
+
+@router.post("/attempts/{attempt_id}/advance")
+async def advance(attempt_id: str, request: Request):
+    """Closes a stage, with its last answers, and returns the new state. Sending it again does nothing more."""
+    at, data, attempt_id = auth.now(), await read_json(request), as_uuid(attempt_id, "attempt")
+    stage = data.get("stage")
+    if stage not in cases.STAGES:
+        raise HTTPException(400, "Unknown stage")
+    async with lock(attempt_id):
+        try:
+            attempt, case = await ready(request, attempt_id, data, at, stage, strict=False)
+            require_clock(attempt)
+            attempts.put_answers(attempt, case, data.get("answers") or {})
+            used, end = attempts.used(attempt, at), attempts.boundary(attempt)
+            missing = attempts.missing(attempt, case)
+            if used >= end:
+                attempts.close_stage(attempt, case, end, "timeout")
+                attempts.settle(attempt, case, at)
+            elif not missing:
+                attempts.close_stage(attempt, case, used, "completed")
+            await attempts.save(attempt, case)
+            if attempt["stage"] == stage:
+                raise Refused("missing", "Please complete every answer before you move on", 422, missing=missing)
+        except Refused as refusal:
+            if refusal.body["code"] not in ("finished", "stage"):
+                raise
+            attempt = await own_attempt(request, attempt_id)  # closed already: show where the attempt is now
+            case = await cases.load(attempt["case_version_id"])
+    return await attempts.state(attempt, case)
+
+
+async def set_paused(attempt_id: str, request: Request, paused: bool) -> dict:
+    at, data, attempt_id = auth.now(), await read_json(request), as_uuid(attempt_id, "attempt")
+    async with lock(attempt_id):
+        attempt, case = await ready(request, attempt_id, data, at)  # paused or not
+        require_clock(attempt)
+        if attempt["mode"] != "practice":
+            raise Refused("no_pause", "An exam cannot be paused")
+        if paused == bool(attempt["clock_started_at"]):  # otherwise it is so already
+            if paused:
+                if data.get("stage") == attempt["stage"]:
+                    attempts.put_answers(attempt, case, data.get("answers") or {})
+                attempt.update(active_seconds=attempts.used(attempt, at), clock_started_at=None)
+            else:
+                attempt["clock_started_at"] = auth.now().isoformat()
+            await attempts.save(attempt, case)
+    return {"clock": attempts.clock(attempt)}
+
+
+@router.post("/attempts/{attempt_id}/pause")
+async def pause(attempt_id: str, request: Request):
+    """Practice only. Takes the last answers too: nothing can be saved while the clock is stopped."""
+    return await set_paused(attempt_id, request, True)
+
+
+@router.post("/attempts/{attempt_id}/resume")
+async def resume(attempt_id: str, request: Request):
+    return await set_paused(attempt_id, request, False)
 
 
 def new_questions(data: dict) -> list:
@@ -169,9 +312,12 @@ async def chat(attempt_id: str, request: Request):
     """
     if not ai.patient_ready():
         raise HTTPException(500, "The AI service is not configured")
-    questions = new_questions(await read_json(request))
-    async with attempt_lock(attempt_id):
-        attempt, case = await open_attempt(request, attempt_id)
+    at, data, attempt_id = auth.now(), await read_json(request), as_uuid(attempt_id, "attempt")
+    questions = new_questions(data)
+    # The dialogue has its own lock: answers are saved while the patient is thinking.
+    async with lock(f"chat {attempt_id}"):
+        async with lock(attempt_id):
+            attempt, case = await ready(request, attempt_id, data, at, "anamnesis")
         chat_throttle.check(attempt["id"])
         turns = await db.select("attempt_messages", "seq,role,content,client_id", attempt_id=db.eq(attempt["id"]),
                                 order="seq")
@@ -187,14 +333,24 @@ async def chat(attempt_id: str, request: Request):
             turns += await db.insert("attempt_messages", [{
                 "attempt_id": attempt["id"], "seq": len(turns), "role": "patient", "content": reply}])
     first = next(i for i, t in enumerate(turns) if t["client_id"] == questions[0]["client_id"])
-    return {"turns": [{"role": t["role"], "text": t["content"]} for t in turns[first:]]}
+    return {"turns": [{"role": t["role"], "text": t["content"]} for t in turns[first:]],
+            "limit_reached": too_long(patient_messages(case, turns + [{"role": "student", "content": ""}]))}
 
 
-async def patient_answer(case: dict, turns: list) -> str:
+def patient_messages(case: dict, turns: list) -> list:
     messages = [{"role": "system", "content": cases.patient_prompt(case)},
                 {"role": "assistant", "content": case["greeting"]}]
     messages += [{"role": "user" if t["role"] == "student" else "assistant", "content": t["content"]} for t in turns]
-    if len(messages) > CHAT_MAX_MESSAGES or sum(len(m["content"]) for m in messages) > CHAT_MAX_TOTAL_CHARS:
+    return messages
+
+
+def too_long(messages: list) -> bool:
+    return len(messages) > CHAT_MAX_MESSAGES or sum(len(m["content"]) for m in messages) > CHAT_MAX_TOTAL_CHARS
+
+
+async def patient_answer(case: dict, turns: list) -> str:
+    messages = patient_messages(case, turns)
+    if too_long(messages):
         return NO_REPLY
     try:
         return await ai.patient_reply(messages) or NO_REPLY
@@ -205,14 +361,14 @@ async def patient_answer(case: dict, turns: list) -> str:
 @router.post("/attempts/{attempt_id}/orders")
 async def order(attempt_id: str, request: Request):
     """Orders examinations or investigations and returns their results from the case."""
-    data = await read_json(request)
+    at, data, attempt_id = auth.now(), await read_json(request), as_uuid(attempt_id, "attempt")
     stage, keys = data.get("stage"), data.get("keys")
     if not isinstance(stage, str) or stage not in cases.LABELS or not isinstance(keys, list) or not keys \
             or not all(isinstance(k, str) and k in cases.LABELS[stage] for k in keys):
         raise HTTPException(400, "Unknown examination or investigation")
     keys = list(dict.fromkeys(keys))
-    async with attempt_lock(attempt_id):
-        attempt, case = await open_attempt(request, attempt_id)
+    async with lock(attempt_id):
+        attempt, case = await ready(request, attempt_id, data, at, stage)
         results = [cases.result(case, attempt["id"], stage, key) for key in keys]
         await db.insert("attempt_orders", [{
             "attempt_id": attempt["id"], "stage": stage, "item_key": r["key"], "label": r["label"],
@@ -244,8 +400,8 @@ def seconds(answers: dict) -> int:
 
 @router.post("/attempts/{attempt_id}/finish")
 async def finish(attempt_id: str, request: Request):
-    """Saves the finished work. The AI review is a separate step, so its failure loses nothing."""
-    data = await read_json(request)
+    """Submits an attempt that was started before phase 2, from the page it was started on."""
+    data, attempt_id = await read_json(request), as_uuid(attempt_id, "attempt")
     sent = {}
     for stage in cases.STAGES:
         sent[stage] = data.get(stage) or {}
@@ -255,22 +411,19 @@ async def finish(attempt_id: str, request: Request):
     def text(stage: str, field: str) -> str:
         return as_text(sent[stage].get(field), "answer", ANSWER_MAX_CHARS)
 
-    async with attempt_lock(attempt_id):
+    async with lock(attempt_id):
         attempt = await own_attempt(request, attempt_id)
         if attempt["status"] != "in_progress":  # sent twice: the first one counts
             return {"ok": True}
+        if attempts.has_clock(attempt):
+            raise Refused("reload", "The site has been updated. Please reload the page.")
         case = await cases.load(attempt["case_version_id"])
-        turns = await db.select("attempt_messages", "role,content", attempt_id=db.eq(attempt["id"]), order="seq")
-        orders = await db.select("attempt_orders", "stage,label", attempt_id=db.eq(attempt["id"]), order="id")
-
-        blocks = {stage: {"duration_seconds": seconds(sent[stage])} for stage in cases.STAGES}
+        blocks = await attempts.record(attempt, case)
+        for stage in cases.STAGES:
+            blocks[stage]["duration_seconds"] = seconds(sent[stage])
         for stage, s in (case.get("stages") or {}).items():
             if s.get("question"):
                 blocks[stage].update(task_question=s["question"], task_answer=text(stage, "task_answer"))
-        blocks["anamnesis"]["transcript"] = [{"role": "patient", "text": case["greeting"]}] + [
-            {"role": t["role"], "text": t["content"]} for t in turns]
-        for stage in cases.LABELS:
-            blocks[stage]["ordered"] = [o["label"] for o in orders if o["stage"] == stage]
         blocks["preliminary_diagnosis"]["text"] = text("preliminary_diagnosis", "text")
         for field in ("diagnosis", "treatment_plan"):
             blocks["final"][field] = text("final", field)
@@ -286,12 +439,15 @@ async def finish(attempt_id: str, request: Request):
 @router.post("/attempts/{attempt_id}/review")
 async def review(attempt_id: str, request: Request):
     """The AI review of finished work. Can be asked for again until it succeeds."""
-    async with attempt_lock(attempt_id):
+    attempt_id = as_uuid(attempt_id, "attempt")
+    async with lock(attempt_id):
         attempt = await own_attempt(request, attempt_id)
         if attempt["status"] == "in_progress":
             raise HTTPException(409, "This attempt is not finished yet")
         if attempt["status"] == "completed":
             return {"evaluation": attempt["evaluation"]}
+        if attempt.get("voided_at"):
+            raise HTTPException(409, "This attempt was annulled by an instructor")
         review_throttle.check(attempt["id"])
         case = await cases.load(attempt["case_version_id"])
         try:
@@ -308,18 +464,33 @@ async def review(attempt_id: str, request: Request):
 
 
 # ── Own results ──────────────────────────────────────
-RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,treatment_plan,blocks,evaluation"
+RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,treatment_plan,blocks,evaluation,voided_at,void_reason"
 
 
 @router.get("/attempts")
 async def history(request: Request):
     student = await auth.require_student(request)
-    attempts = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds",
+    finished = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds,voided_at",
                                student_id=db.eq(student["id"]), status="in.(submitted,completed)",
                                order="finished_at.desc")
-    total_seconds = sum(a.get("duration_seconds") or 0 for a in attempts)
-    return {"attempts": attempts,
-            "stats": {"cases_completed": len(attempts), "total_practice_hours": round(total_seconds / 3600, 1)}}
+    counted = [a for a in finished if not a["voided_at"]]
+    total_seconds = sum(a.get("duration_seconds") or 0 for a in counted)
+    return {"attempts": finished, "unfinished": await unfinished_attempts(student),
+            "stats": {"cases_completed": len(counted), "total_practice_hours": round(total_seconds / 3600, 1)}}
+
+
+async def unfinished_attempts(student: dict) -> list:
+    """Attempts to go on with. No case titles: they name the diagnosis."""
+    rows = await db.select("attempts", student_id=db.eq(student["id"]), status="eq.in_progress",
+                           allocation="not.is.null", order="started_at.desc")
+    clocks = [(a, attempts.clock(a)) for a in rows]
+    clocks = [(a, c) for a, c in clocks if c["total_left"] > 0]
+    if not clocks:
+        return []
+    teasers = {v["id"]: v["teaser"] for v in await db.select(
+        "case_versions", "id,teaser", id=db.is_in({a["case_version_id"] for a, _ in clocks}))}
+    return [{"id": a["id"], "teaser": teasers[a["case_version_id"]], "paused": c["paused"],
+             "total_left": c["total_left"]} for a, c in clocks]
 
 
 @router.get("/attempts/{attempt_id}")

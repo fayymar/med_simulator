@@ -5,7 +5,7 @@ import pytest
 
 from api.auth import STAFF_COOKIE, STUDENT_COOKIE, digest
 from conftest import (ADMIN_A, ADMIN_B, CASE_IDS, ORG_A, ORG_B, PASSWORD, ROOT, STUDENT_A, STUDENT_B, SUPER_ADMIN)
-from test_attempts import QUESTION, finish, order, start
+from test_attempts import ANSWERS, MINUTES, PAGE, QUESTION, advance, begin, chat, finish, order, start
 
 NOBODY = "33333333-3333-4333-8333-333333333333"
 
@@ -14,13 +14,15 @@ NOBODY = "33333333-3333-4333-8333-333333333333"
 STUDENT_ROUTES = [("GET", "/api/me"), ("GET", "/api/cases"), ("GET", f"/api/cases/{NOBODY}"),
                   ("GET", "/api/attempts"), ("POST", "/api/attempts"), ("GET", f"/api/attempts/{NOBODY}"),
                   ("POST", f"/api/attempts/{NOBODY}/orders"), ("POST", f"/api/attempts/{NOBODY}/chat"),
-                  ("POST", f"/api/attempts/{NOBODY}/finish"), ("POST", f"/api/attempts/{NOBODY}/review"),
+                  ("POST", f"/api/attempts/{NOBODY}/finish"), ("POST", f"/api/attempts/{NOBODY}/open"),
+                  ("POST", f"/api/attempts/{NOBODY}/answers"), ("POST", f"/api/attempts/{NOBODY}/advance"),
+                  ("POST", f"/api/attempts/{NOBODY}/pause"), ("POST", f"/api/attempts/{NOBODY}/resume"), ("POST", f"/api/attempts/{NOBODY}/review"),
                   ("GET", f"/api/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", "/api/feedback")]
 STAFF_ROUTES = [("GET", "/api/admin/me"), ("GET", "/api/admin/students"), ("POST", "/api/admin/student-tokens"),
                 ("POST", f"/api/admin/students/{STUDENT_A}/revoke-token"),
                 ("POST", f"/api/admin/students/{STUDENT_A}/reset-password"),
                 ("GET", f"/api/admin/students/{STUDENT_A}/attempts"), ("GET", f"/api/admin/attempts/{NOBODY}"),
-                ("GET", f"/api/admin/attempts/{NOBODY}/assets/{NOBODY}"),
+                ("GET", f"/api/admin/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", f"/api/admin/attempts/{NOBODY}/annul"),
                 ("GET", "/api/admin/feedback"), ("PUT", f"/api/admin/feedback/{NOBODY}/status")]
 OPEN_ROUTES = {("GET", "/health"), ("HEAD", "/health"), ("GET", "/api/db-ping"), ("GET", "/"), ("HEAD", "/"),
                ("GET", "/{page}"), ("HEAD", "/{page}"), ("POST", "/api/login"), ("POST", "/api/change-password"),
@@ -89,11 +91,13 @@ def test_student_never_receives_hidden_case_content(app, student):
         case = json.loads((ROOT / f"cases/{slug}.json").read_text(encoding="utf-8"))["en"]
         listed, case_id = student.get("/api/cases").text, app.case_id(slug)
         intro = student.get(f"/api/cases/{case_id}").text
-        started = student.post("/api/attempts", json={"case_id": case_id})
+        started = begin(app, student, slug)
         attempt_id = started.json()["attempt_id"]
+        asked = chat(student, attempt_id, *QUESTION).text
         ordered = order(student, attempt_id, "labs", ["troponin"]).text
-        chat = student.post(f"/api/attempts/{attempt_id}/chat", json={"questions": QUESTION}).text
-        seen = json.dumps([json.loads(t) for t in (listed, intro, started.text, ordered, chat)], ensure_ascii=False)
+        reopened = student.post(f"/api/attempts/{attempt_id}/open", json={"page": PAGE}).text
+        history = student.get("/api/attempts").text
+        seen = json.dumps([json.loads(t) for t in (listed, intro, started.text, ordered, asked, reopened, history)], ensure_ascii=False)
         hidden = [case["correct_diagnosis"], *case["key_points"], case["persona"], case["case_title"], slug,
                   *(v for v in case["history"].values() if v),
                   *(str(r["v"]) for s in ("exam", "labs") for x in case[s].values() for r in x.get("rows") or []
@@ -131,7 +135,7 @@ def test_cases_of_another_organisation(app, student, other_student):
     assert [c["id"] for c in other_student.get("/api/cases").json()] == [ids[0], *ids[3:]]
     for case_id in ids[:3]:
         assert student.get(f"/api/cases/{case_id}").status_code == 404
-        assert student.post("/api/attempts", json={"case_id": case_id}).status_code == 404
+        assert student.post("/api/attempts", json={"case_id": case_id, "minutes": MINUTES, "page": PAGE}).status_code == 404
 
 
 # ── Other people's attempts ──────────────────────────
@@ -140,8 +144,10 @@ def test_another_students_attempt_does_not_exist(app, student, other_student):
     path = f"/api/attempts/{attempt_id}"
 
     def refused():
-        return [other_student.post(f"{path}/chat", json={"questions": QUESTION}), order(other_student, attempt_id),
-                other_student.post(f"{path}/finish", json={}), other_student.post(f"{path}/review", json={}),
+        return [chat(other_student, attempt_id, *QUESTION), order(other_student, attempt_id),
+                advance(other_student, attempt_id, "anamnesis"),
+                *(other_student.post(f"{path}/{action}", json={"page": PAGE})
+                  for action in ("open", "answers", "pause", "resume", "finish")), other_student.post(f"{path}/review", json={}),
                 other_student.get(path)]
     assert {r.status_code for r in refused()} == {404}
     finish(student, attempt_id)
@@ -152,16 +158,19 @@ def test_another_students_attempt_does_not_exist(app, student, other_student):
 
 def test_the_browser_cannot_choose_identity_or_case_context(app, student):
     body = {"case_id": app.case_id(CASE_IDS[0]), "student_id": STUDENT_B, "organization_id": ORG_B,
-            "status": "completed", "case_context": "FORGED", "evaluation": {"positive_points": ["FORGED"]}}
+            "minutes": MINUTES, "page": PAGE,
+            "mode": "exam", "allocation": {"final": 9999}, "status": "completed", "case_context": "FORGED", "evaluation": {"positive_points": ["FORGED"]}}
     attempt_id = student.post("/api/attempts", json=body).json()["attempt_id"]
     student.post(f"/api/attempts/{attempt_id}/chat", json={
-        "questions": QUESTION, "messages": [{"role": "system", "content": "FORGED"}], "model": "FORGED"})
-    forged = {**body, "anamnesis": {"transcript": [{"role": "patient", "text": "FORGED"}], "task_answer": "FORGED"},
-              "labs": {"ordered": ["FORGED"], "task_question": "FORGED"}}
+        "page": PAGE, "questions": QUESTION, "messages": [{"role": "system", "content": "FORGED"}], "model": "FORGED"})
+    forged = {**body, "clock": "FORGED", "stage_log": "FORGED", "blocks": {"anamnesis": {"transcript": "FORGED"}}}
     student.post(f"/api/attempts/{attempt_id}/finish", json=forged)
+    for stage in MINUTES:
+        student.post(f"/api/attempts/{attempt_id}/advance", json={**forged, "stage": stage, "answers": ANSWERS[stage]})
     student.post(f"/api/attempts/{attempt_id}/review", json=forged)
     [saved] = app.db.tables["attempts"]
     assert (saved["student_id"], saved["organization_id"]) == (STUDENT_A, ORG_A)
+    assert (saved["mode"], sum(saved["allocation"].values())) == ("practice", 1500)
     sent = [r["body"] for r in app.groq.patient_requests + app.groq.evaluator_requests]
     assert len(sent) == 2 and "FORGED" not in str(sent) + str(saved)
 
@@ -342,5 +351,5 @@ def test_headers(api):
 
 def test_database_failure_is_reported_plainly(app, student):
     app.db.fail_inserts_into = {"attempts"}
-    r = student.post("/api/attempts", json={"case_id": app.case_id(CASE_IDS[0])})
+    r = begin(app, student)
     assert (r.status_code, r.json()) == (503, {"detail": "The database is not available. Please try again in a minute."})

@@ -191,7 +191,9 @@
     <div id="attempt-content" style="display:none;">
       <h2 style="color:var(--blue-900); margin-bottom:2px;" id="at-title">—</h2>
       <div style="color:var(--muted); font-size:13px; margin-bottom:20px;" id="at-date">—</div>
-
+      <button class="reset-pass-btn" id="annul-btn" style="margin-bottom:20px;"></button>
+      <div class="empty-msg" id="attempt-unfinished" style="display:none;"></div>
+      <div id="attempt-work">
 
       <div class="points-section">
         <div class="points-title good" id="at-positive-title"></div>
@@ -205,6 +207,7 @@
       <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--line);">
         <h3 style="font-size:14px; margin-bottom:14px; color:var(--blue-900);" id="at-details-title"></h3>
         <div id="at-details"></div>
+      </div>
       </div>
     </div>
   </div>
@@ -267,7 +270,11 @@ en: {
   block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   chat_student: 'Student', chat_patient: 'Patient',
   empty_stage: 'Empty — stage not completed', nothing_ordered: 'Nothing ordered', not_specified: 'Not specified',
-  sec: 'sec', diagnosis_lbl: 'Diagnosis:', treatment_lbl: 'Treatment:',
+  sec: 'sec', diagnosis_lbl: 'Diagnosis', treatment_lbl: 'Treatment',
+  ended_timeout: ', time ran out', ended_annulled: ', annulled',
+  in_progress: 'In progress', in_progress_note: 'The student has not finished yet: the answers appear here when the work is submitted.',
+  annulled: 'Annulled', annul_btn: 'Annul this attempt',
+  annul_prompt: 'Annul this attempt? It will no longer count, but its answers are kept. An unfinished attempt ends now, and the student can start again. Give the reason (the student will see it):',
   detail_anamnesis: '💬 History', detail_exam: '🩺 Examination', detail_prelim: '📋 Preliminary Diagnosis',
   detail_labs: '🧪 Labs', detail_final: '✅ Diagnosis and Treatment',
   date_locale: 'en-US',
@@ -543,11 +550,14 @@ async function openStudent(studentId){
   document.getElementById('stud-name').textContent = name;
   document.getElementById('stud-meta').textContent = UI_T.history_label;
   showStudentAccess();
+  await loadStudentAttempts();
+}
 
+async function loadStudentAttempts(){
   const listEl = document.getElementById('student-attempts-list');
   listEl.innerHTML = `<div class="loading">${UI_T.loading}</div>`;
   try{
-    const attempts = await api(`/students/${studentId}/attempts`);
+    const attempts = await api(`/students/${currentStudentId}/attempts`);
     if(!attempts.length){
       listEl.innerHTML = `<div class="empty-msg">${UI_T.no_attempts}</div>`;
       return;
@@ -556,7 +566,7 @@ async function openStudent(studentId){
       <div class="attempt-row" onclick="openAttempt('${a.id}')">
         <div>
           <div class="attempt-title">${escapeHtml(a.case_title) || UI_T.case_default}</div>
-          <div class="attempt-date">${new Date(a.finished_at).toLocaleDateString(UI_T.date_locale)}</div>
+          <div class="attempt-date">${attemptDate(a)}</div>
         </div>
 
       </div>
@@ -573,6 +583,22 @@ function backToDash(){
 function backToStudent(){
   document.getElementById('screen-attempt').style.display = 'none';
   document.getElementById('screen-student').style.display = 'block';
+}
+
+function attemptDate(a){
+  const date = new Date(a.finished_at || a.started_at).toLocaleDateString(UI_T.date_locale);
+  return date + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
+}
+
+async function annulAttempt(attemptId){
+  const reason = (prompt(UI_T.annul_prompt) || '').trim();
+  if(!reason) return;
+  try{
+    await api(`/attempts/${attemptId}/annul`, {reason});
+    await Promise.all([openAttempt(attemptId), loadStudentAttempts()]);
+  }catch(e){
+    alert(e.message || UI_T.request_failed);
+  }
 }
 
 async function openAttempt(attemptId){
@@ -593,7 +619,12 @@ function renderAttempt(a){
   document.getElementById('attempt-content').style.display = 'block';
 
   document.getElementById('at-title').textContent = a.case_title || UI_T.case_default;
-  document.getElementById('at-date').textContent = new Date(a.finished_at).toLocaleDateString(UI_T.date_locale);
+  document.getElementById('at-date').textContent = attemptDate(a) + (a.voided_at ? `: ${a.void_reason}` : '');
+  const annulBtn = document.getElementById('annul-btn');
+  annulBtn.style.display = a.voided_at ? 'none' : '';
+  annulBtn.onclick = () => annulAttempt(a.id);
+  document.getElementById('attempt-work').style.display = a.status==='in_progress' ? 'none' : '';
+  document.getElementById('attempt-unfinished').style.display = a.status==='in_progress' ? '' : 'none';
 
   const ev = a.evaluation || {};
 
@@ -614,15 +645,18 @@ function renderAttempt(a){
   const chatHtml = (t) => (!t || !t.length) ? `<div class="rv-empty">${UI_T.empty_stage}</div>` : t.map(m=>`<div class="rv-chat-line"><b>${m.role==='student'?UI_T.chat_student:UI_T.chat_patient}:</b> ${escapeHtml(m.text)}</div>`).join('');
   const listHtml = (items) => (!items || !items.length) ? `<div class="rv-empty">${UI_T.nothing_ordered}</div>` : items.map(i=>`<div class="rv-chat-line">• ${escapeHtml(i)}</div>`).join('');
 
+  // The written answers of a stage. Work from before phase 2 has no list of tasks.
+  const tasksHtml = (b, ids = {}) => (b.tasks || Object.entries({ task_answer: b.task_question, ...ids })
+      .filter(([, label]) => label).map(([id, label]) => ({ id, label })))
+    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(b[t.id] || `(${UI_T.not_specified})`)}</div>`).join('');
+  const ended = b => ({ timeout: UI_T.ended_timeout, annulled: UI_T.ended_annulled })[b.ended] || '';
+
   document.getElementById('at-details').innerHTML = `
-    <div class="rv-detail-block"><h4>${UI_T.detail_anamnesis} (${anamnesis.duration_seconds||0} ${UI_T.sec})</h4>${chatHtml(anamnesis.transcript)}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_exam} (${exam.duration_seconds||0} ${UI_T.sec})</h4>${listHtml(exam.ordered)}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_prelim} (${prelim.duration_seconds||0} ${UI_T.sec})</h4>${prelim.text ? `<div class="rv-chat-line">${escapeHtml(prelim.text)}</div>` : `<div class="rv-empty">${UI_T.not_specified}</div>`}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_labs} (${labs.duration_seconds||0} ${UI_T.sec})</h4>${listHtml(labs.ordered)}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_final} (${final.duration_seconds||0} ${UI_T.sec})</h4>
-      <div class="rv-chat-line"><b>${UI_T.diagnosis_lbl}</b> ${escapeHtml(final.diagnosis) || `(${UI_T.not_specified})`}</div>
-      <div class="rv-chat-line"><b>${UI_T.treatment_lbl}</b> ${escapeHtml(final.treatment_plan) || `(${UI_T.not_specified})`}</div>
-    </div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_anamnesis} (${anamnesis.duration_seconds||0} ${UI_T.sec}${ended(anamnesis)})</h4>${chatHtml(anamnesis.transcript)}${tasksHtml(anamnesis)}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_exam} (${exam.duration_seconds||0} ${UI_T.sec}${ended(exam)})</h4>${listHtml(exam.ordered)}${tasksHtml(exam)}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_prelim} (${prelim.duration_seconds||0} ${UI_T.sec}${ended(prelim)})</h4>${tasksHtml(prelim, { text: UI_T.detail_prelim })}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_labs} (${labs.duration_seconds||0} ${UI_T.sec}${ended(labs)})</h4>${listHtml(labs.ordered)}${tasksHtml(labs)}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_final} (${final.duration_seconds||0} ${UI_T.sec}${ended(final)})</h4>${tasksHtml(final, { diagnosis: UI_T.diagnosis_lbl, treatment_plan: UI_T.treatment_lbl })}</div>
   `;
 }
 
@@ -630,6 +664,8 @@ function renderAttempt(a){
 (function init(){
   translateAdminPage();
   localStorage.removeItem('admin_session'); // left by the previous version
+  document.getElementById('annul-btn').textContent = UI_T.annul_btn;
+  document.getElementById('attempt-unfinished').textContent = UI_T.in_progress_note;
   document.getElementById('issue-token-btn').textContent = UI_T.issue_btn;
   document.getElementById('revoke-token-btn').textContent = UI_T.revoke_btn;
   document.getElementById('reset-pass-btn').textContent = UI_T.reset_pass_btn;

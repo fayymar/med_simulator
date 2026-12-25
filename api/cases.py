@@ -9,6 +9,10 @@ LABELS = {stage: {item["key"]: item["label"] for group in groups for item in gro
           for stage, groups in CATALOGUE.items()}
 
 STAGES = ("anamnesis", "exam", "preliminary_diagnosis", "labs", "final")
+TOTAL_MINUTES = 25
+DEFAULT_MINUTES = dict(zip(STAGES, (5, 3, 3, 6, 8)))
+HISTORY_REMINDER = ("Please ensure you’ve got all non-clinical information before you move further, "
+                    "as you will need it for a non-clinical diagnosis.")
 
 _versions = {}  # published versions never change, so they are kept in memory
 
@@ -32,13 +36,41 @@ async def load(version_id: str) -> dict:
     return _versions[version_id]
 
 
+# ── Written tasks ────────────────────────────────────
+def _task(task_id: str, label: str, placeholder: str = "Your answer...") -> dict:
+    return {"id": task_id, "label": label, "placeholder": placeholder}
+
+
+def tasks(case: dict) -> dict:
+    """The answers each stage asks for, all of them required. Every stage ends with the student's own conclusion.
+
+    IDs are kept with the submitted work and must not change.
+    """
+    asked = {stage: s["question"] for stage, s in (case.get("stages") or {}).items() if s.get("question")}
+    result = {
+        "anamnesis": [_task("summary", "Summary of the history",
+                            "Key complaints, background and non-clinical information")],
+        "exam": [_task("summary", "Conclusion on the physical examination", "Key findings and what they suggest")],
+        "preliminary_diagnosis": [_task("text", "Your preliminary diagnosis and conclusion", "Based on the history and "
+                                        "examination, what is your working hypothesis, and why?")],
+        # The question about the results, where a case has one, is the conclusion of this stage.
+        "labs": [] if "labs" in asked else [_task("summary", "Conclusion on the investigations")],
+        "final": [_task("diagnosis", "Clinical diagnosis", "Complete diagnosis statement with your reasoning"),
+                  _task("non_clinical_diagnosis", "Non-clinical diagnosis",
+                        "Non-clinical problems that matter for this patient"),
+                  _task("treatment_plan", "Management plan for the MDT (clinical and non-clinical)", "Detailed plan: "
+                        "further work-up, treatment, follow-up, non-clinical measures, etc.")],
+    }
+    return {stage: ([_task("task_answer", asked[stage])] if stage in asked else []) + result[stage] for stage in STAGES}
+
+
 # ── What the browser may see ─────────────────────────
 def intro(case: dict) -> dict:
-    """Shown before the start."""
-    patient = case["patient"]
-    durations = {stage: s["duration"] for stage in STAGES
-                 if (s := (case.get("stages") or {}).get(stage) or {}).get("duration")}
-    return {"patient": {k: patient.get(k) for k in ("gender", "age")}, "durations": durations}
+    """Shown before the start: the patient and the suggested split of the 25 minutes."""
+    patient, stages = case["patient"], case.get("stages") or {}
+    minutes = {s: round((stages.get(s) or {}).get("duration", 0) / 60) or DEFAULT_MINUTES[s] for s in STAGES}
+    return {"patient": {k: patient.get(k) for k in ("gender", "age")},
+            "minutes": minutes if sum(minutes.values()) == TOTAL_MINUTES else DEFAULT_MINUTES}
 
 
 def _images(case: dict, attempt_id: str, images) -> list:
@@ -46,15 +78,15 @@ def _images(case: dict, attempt_id: str, images) -> list:
              "caption": i.get("caption"), "credit": i.get("credit")} for i in images or []]
 
 
-def opening(case: dict, attempt_id: str) -> dict:
-    """Shown when the attempt starts."""
-    stages = {}
-    for stage, s in (case.get("stages") or {}).items():
-        stages[stage] = {"question": s.get("question")}
-        if m := s.get("materials"):
-            stages[stage]["materials"] = {"title": m.get("title"), "text": m.get("text"), "rows": m.get("rows"),
-                                          "images": _images(case, attempt_id, m.get("images"))}
-    return {"avatar": case["avatar"], "greeting": case["greeting"], "stages": stages, "catalogue": CATALOGUE}
+def opening(case: dict, attempt_id: str, reached) -> dict:
+    """Case content for the page. Materials are given only for the stages already reached."""
+    materials = {}
+    for stage in reached:
+        if m := ((case.get("stages") or {}).get(stage) or {}).get("materials"):
+            materials[stage] = {"title": m.get("title"), "text": m.get("text"), "rows": m.get("rows"),
+                                "images": _images(case, attempt_id, m.get("images"))}
+    return {"avatar": case["avatar"], "greeting": case["greeting"], "tasks": tasks(case), "materials": materials,
+            "history_reminder": HISTORY_REMINDER, "catalogue": CATALOGUE}
 
 
 def result(case: dict, attempt_id: str, stage: str, key: str) -> dict:

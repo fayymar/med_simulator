@@ -18,29 +18,62 @@ def q(n, text=None):
 QUESTION = [q(0, "What brings you here?")]
 
 
-def start(app, client, slug=CASE_IDS[0]):
-    return client.post("/api/attempts", json={"case_id": app.case_id(slug)}).json()["attempt_id"]
-
-
-def chat(client, attempt_id, *questions):
-    return client.post(f"/api/attempts/{attempt_id}/chat", json={"questions": list(questions)})
-
-
-def order(client, attempt_id, stage="exam", keys=("vitals",)):
-    return client.post(f"/api/attempts/{attempt_id}/orders", json={"stage": stage, "keys": list(keys)})
-
-
+PAGE = "77777777-7777-4777-8777-777777777777"  # the browser page that works on the attempts
+MINUTES = {"anamnesis": 5, "exam": 3, "preliminary_diagnosis": 3, "labs": 6, "final": 8}
 ANSWERS = {
-    "anamnesis": {"duration_seconds": 300}, "exam": {"duration_seconds": 180},
-    "preliminary_diagnosis": {"duration_seconds": 180, "text": "PRELIM-MARK"},
-    "labs": {"duration_seconds": 360, "task_answer": "TASK-ANSWER-MARK"},
-    "final": {"duration_seconds": 780, "diagnosis": "DIAGNOSIS-MARK", "treatment_plan": "PLAN-MARK"},
+    "anamnesis": {"summary": "HISTORY-MARK"}, "exam": {"summary": "EXAM-MARK"},
+    "preliminary_diagnosis": {"text": "PRELIM-MARK"}, "labs": {"task_answer": "TASK-ANSWER-MARK"},
+    "final": {"diagnosis": "DIAGNOSIS-MARK", "non_clinical_diagnosis": "NON-CLINICAL-MARK", "treatment_plan": "PLAN-MARK"},
 }
 
 
-def finish(client, attempt_id, answers=ANSWERS):
-    assert client.post(f"/api/attempts/{attempt_id}/finish", json=answers).json() == {"ok": True}
+def begin(app, client, slug=CASE_IDS[0], minutes=MINUTES, page=PAGE):
+    return client.post("/api/attempts", json={"case_id": app.case_id(slug), "minutes": minutes, "page": page})
+
+
+def start(app, client, slug=CASE_IDS[0]):
+    return begin(app, client, slug).json()["attempt_id"]
+
+
+def act(client, attempt_id, action, page=PAGE, **body):
+    return client.post(f"/api/attempts/{attempt_id}/{action}", json={"page": page, **body})
+
+
+def advance(client, attempt_id, stage, answers=None, page=PAGE):
+    return act(client, attempt_id, "advance", page, stage=stage, answers=ANSWERS[stage] if answers is None else answers)
+
+
+def go_to(client, attempt_id, stage):
+    """Completes the stages before this one; those already closed are left as they are."""
+    for earlier in list(MINUTES)[:list(MINUTES).index(stage)]:
+        advance(client, attempt_id, earlier)
+
+
+def chat(client, attempt_id, *questions):
+    return act(client, attempt_id, "chat", questions=list(questions))
+
+
+def order(client, attempt_id, stage="exam", keys=("vitals",)):
+    """Goes on to the stage first, if need be."""
+    if isinstance(stage, str):
+        go_to(client, attempt_id, stage)
+    return act(client, attempt_id, "orders", stage=stage, keys=list(keys))
+
+
+def submit(client, attempt_id):
+    go_to(client, attempt_id, "final")
+    assert advance(client, attempt_id, "final").json()["clock"] == {"status": "submitted"}
+
+
+def finish(client, attempt_id):
+    submit(client, attempt_id)
     return client.post(f"/api/attempts/{attempt_id}/review", json={})
+
+
+def make_old(app, attempt_id):
+    """Turns an attempt into one started before phase 2, as the migration leaves it."""
+    attempt = next(a for a in app.db.tables["attempts"] if a["id"] == attempt_id)
+    attempt.update(allocation=None, stage=None, clock_started_at=None, expires_at=None, page_id=None)
 
 
 # ── Dialogue ─────────────────────────────────────────
@@ -53,7 +86,7 @@ def test_question_sent_twice_is_answered_once(app, student):
     attempt_id = start(app, student)
     app.groq.patient_replies = ["First answer", "Second answer"]
     first = chat(student, attempt_id, q(1)).json()
-    assert first == {"turns": [{"role": "student", "text": "Question 1?"}, {"role": "patient", "text": "First answer"}]}
+    assert first == {"limit_reached": False, "turns": [{"role": "student", "text": "Question 1?"}, {"role": "patient", "text": "First answer"}]}
     assert chat(student, attempt_id, q(1)).json() == first
     assert len(app.groq.patient_requests) == 1
 
@@ -93,7 +126,7 @@ def test_two_tabs_do_not_mix_up_the_dialogue(app, student):
     [{**q(1), "text": ["x"]}], [q(1), q(1)], [q(n) for n in range(21)]])
 def test_invalid_questions(app, student, questions):
     attempt_id = start(app, student)
-    assert student.post(f"/api/attempts/{attempt_id}/chat", json={"questions": questions}).status_code == 400
+    assert student.post(f"/api/attempts/{attempt_id}/chat", json={"page": PAGE, "questions": questions}).status_code == 400
     assert app.db.tables["attempt_messages"] == app.groq.patient_requests == []
 
 
@@ -127,7 +160,7 @@ def test_order_results(app, student):
                                          ("exam", []), ("exam", "vitals"), ("exam", [["vitals"]])])
 def test_invalid_orders(app, student, stage, keys):
     attempt_id = start(app, student)
-    r = student.post(f"/api/attempts/{attempt_id}/orders", json={"stage": stage, "keys": keys})
+    r = student.post(f"/api/attempts/{attempt_id}/orders", json={"page": PAGE, "stage": stage, "keys": keys})
     assert r.status_code == 400 and app.db.tables["attempt_orders"] == []
 
 
@@ -143,11 +176,13 @@ def test_finish_saves_and_reviews(app, student, staff):
 
     detail = student.get(f"/api/attempts/{attempt_id}").json()
     assert detail["evaluation"] == review and detail["status"] == "completed"
-    assert (detail["diagnosis"], detail["treatment_plan"], detail["duration_seconds"]) == ("DIAGNOSIS-MARK", "PLAN-MARK", 1500)
+    assert (detail["diagnosis"], detail["treatment_plan"]) == ("DIAGNOSIS-MARK", "PLAN-MARK")
+    assert detail["duration_seconds"] < 30
     assert detail["blocks"]["anamnesis"]["transcript"] == [
         {"role": "patient", "text": case["greeting"]}, {"role": "student", "text": "QUESTION-MARK"},
         {"role": "patient", "text": "ANSWER-MARK"}]
-    assert staff.get(f"/api/admin/attempts/{attempt_id}").json() == {**detail, "student_id": STUDENT_A}
+    assert staff.get(f"/api/admin/attempts/{attempt_id}").json() == {
+        **detail, "student_id": STUDENT_A, "started_at": app.db.tables["attempts"][0]["started_at"]}
     [saved] = app.db.tables["attempts"]
     assert saved["organization_id"] == ORG_A
     assert saved["case_version_id"] in {v["id"] for v in app.db.tables["case_versions"]}
@@ -157,8 +192,10 @@ def test_finish_saves_and_reviews(app, student, staff):
         "model": "openai/gpt-oss-120b", "response_format": {"type": "json_object"}, "temperature": 0.3}
     prompt = request["body"]["messages"][1]["content"]
     marks = [f"Correct diagnosis: {case['correct_diagnosis']}", "student: QUESTION-MARK", "patient: ANSWER-MARK",
-             "Vital signs", "PRELIM-MARK", "(nothing ordered)", f"Stage task: {case['stages']['labs']['question']}",
-             "Student's answer: TASK-ANSWER-MARK", "Diagnosis: DIAGNOSIS-MARK", "Treatment plan: PLAN-MARK"]
+             "Stage task: Summary of the history\nStudent's answer: HISTORY-MARK", "Vital signs",
+             "Student's answer: EXAM-MARK", "PRELIM-MARK", "(nothing ordered)", f"Stage task: {case['stages']['labs']['question']}",
+             "Student's answer: TASK-ANSWER-MARK", "Diagnosis: DIAGNOSIS-MARK", "Treatment plan: PLAN-MARK",
+             "Stage task: Non-clinical diagnosis\nStudent's answer: NON-CLINICAL-MARK"]
     positions = [prompt.index(m) for m in marks]
     assert positions == sorted(positions)
 
@@ -182,7 +219,8 @@ def test_work_is_kept_when_the_review_fails(app, student, reply):
 def test_failed_save_is_not_reported_as_success(app, student):
     attempt_id = start(app, student)
     app.db.fail_updates_of = {"attempts"}
-    assert student.post(f"/api/attempts/{attempt_id}/finish", json=ANSWERS).status_code == 503
+    go_to(student, attempt_id, "final")
+    assert advance(student, attempt_id, "anamnesis").status_code == 503
     app.db.fail_updates_of = set()
     assert finish(student, attempt_id).status_code == 200
 
@@ -192,42 +230,75 @@ def test_finished_attempt_cannot_be_changed(app, student):
     assert student.post(f"/api/attempts/{attempt_id}/review", json={}).status_code == 409
     assert student.get(f"/api/attempts/{attempt_id}").status_code == 404  # nothing to show yet
     finish(student, attempt_id)
-    finish(student, attempt_id, {"final": {"diagnosis": "CHANGED"}})
+    assert advance(student, attempt_id, "final", {"diagnosis": "CHANGED"}).status_code == 200  # closed already
+    assert act(student, attempt_id, "answers", stage="final", answers={"diagnosis": "CHANGED"}).status_code == 409
     assert app.db.tables["attempts"][0]["diagnosis"] == "DIAGNOSIS-MARK"
     assert chat(student, attempt_id, q(1)).status_code == order(student, attempt_id).status_code == 409
 
 
 def test_two_reviews_at_once_ask_the_model_once(app, student):
     attempt_id = start(app, student)
-    student.post(f"/api/attempts/{attempt_id}/finish", json=ANSWERS)
+    submit(student, attempt_id)
     with ThreadPoolExecutor(3) as pool:
         codes = [r.status_code for r in pool.map(
             lambda _: student.post(f"/api/attempts/{attempt_id}/review", json={}), range(3))]
     assert codes == [200] * 3 and len(app.groq.evaluator_requests) == 1
 
 
-@pytest.mark.parametrize("answers", [{"final": "text"}, {"final": {"diagnosis": 5}}, {"final": {"diagnosis": "x" * 20_001}}])
+@pytest.mark.parametrize("answers", ["text", ["x"], {"summary": 5}, {"summary": "x" * 20_001}, {"diagnosis": "other stage"}])
 def test_invalid_answers(app, student, answers):
     attempt_id = start(app, student)
-    assert student.post(f"/api/attempts/{attempt_id}/finish", json=answers).status_code == 400
-    assert app.db.tables["attempts"][0]["status"] == "in_progress"
+    assert act(student, attempt_id, "answers", stage="anamnesis", answers=answers).status_code == 400
+    assert advance(student, attempt_id, "anamnesis", answers).status_code == 400
+    assert app.db.tables["attempts"][0]["stage"] == "anamnesis" and app.db.tables["attempts"][0]["answers"] == {}
 
 
-def test_impossible_durations(app, student):
+# ── A page opened before phase 2 ─────────────────────
+OLD_ANSWERS = {
+    "anamnesis": {"duration_seconds": -5}, "exam": {"duration_seconds": "9"},
+    "preliminary_diagnosis": {"duration_seconds": 180, "text": "PRELIM-MARK"},
+    "labs": {"duration_seconds": 10**9, "task_answer": "TASK-ANSWER-MARK"},
+    "final": {"diagnosis": "DIAGNOSIS-MARK", "treatment_plan": "PLAN-MARK"},
+}
+
+
+def test_an_attempt_open_during_the_release_can_be_finished(app, student):
+    """The old page sends no page ID, orders in any stage and saves everything at the end."""
     attempt_id = start(app, student)
-    finish(student, attempt_id, {"exam": {"duration_seconds": -5}, "labs": {"duration_seconds": 10**9},
-                                 "final": {"duration_seconds": "9"}})
+    make_old(app, attempt_id)
+    path = f"/api/attempts/{attempt_id}"
+    assert student.post(f"{path}/orders", json={"stage": "labs", "keys": ["adrenal_ct"]}).json()["results"][0]["available"]
+    assert student.post(f"{path}/chat", json={"questions": [q(1)]}).status_code == 200
+    for action in ("answers", "advance", "pause", "open"):
+        assert act(student, attempt_id, action, stage="final").json()["code"] == "old"
+    assert student.post(f"{path}/finish", json=OLD_ANSWERS).json() == {"ok": True}
+    assert student.post(f"{path}/finish", json={"final": {"diagnosis": "CHANGED"}}).json() == {"ok": True}
+    assert student.post(f"{path}/review", json={}).status_code == 200
+    prompt = app.groq.evaluator_requests[0]["body"]["messages"][1]["content"]
+    for mark in ("Question 1?", "PRELIM-MARK", "Student's answer: TASK-ANSWER-MARK", "Diagnosis: DIAGNOSIS-MARK"):
+        assert mark in prompt
     assert app.db.tables["attempts"][0]["duration_seconds"] == 1500
 
 
+def test_an_old_page_cannot_start_or_finish_without_the_clock(app, student):
+    r = student.post("/api/attempts", json={"case_id": app.case_id(CASE_IDS[0])})
+    assert (r.status_code, r.json()["code"]) == (409, "reload")
+    attempt_id = start(app, student)
+    assert student.post(f"/api/attempts/{attempt_id}/finish", json=OLD_ANSWERS).json()["code"] == "reload"
+    assert app.db.tables["attempts"][0]["status"] == "in_progress"
+
+
+# ── History ──────────────────────────────────────────
 def test_history(app, student):
     first, second, unfinished = (start(app, student, slug) for slug in (CASE_IDS[0], CASE_IDS[1], CASE_IDS[2]))
     finish(student, first)
     finish(student, second)
     history = student.get("/api/attempts").json()
     assert [a["id"] for a in history["attempts"]] == [second, first]
-    assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds"}
-    assert history["stats"] == {"cases_completed": 2, "total_practice_hours": 0.8}
+    assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds", "voided_at"}
+    assert history["stats"] == {"cases_completed": 2, "total_practice_hours": 0.0}
+    [going] = history["unfinished"]
+    assert going["id"] == unfinished and not going["paused"] and 1490 < going["total_left"] <= 1500
     assert student.get("/api/attempts/1").status_code == 400
 
 
@@ -253,7 +324,9 @@ def test_new_case_version_does_not_change_a_started_attempt(app, student):
     old["status"] = "archived"
     versions.append({**old, "id": "66666666-6666-4666-8666-666666666666", "version": 2, "status": "published", "content": content})
     chat(student, attempt_id, q(1))
-    chat(student, start(app, student), q(1))
+    second = start(app, student)
+    assert second != attempt_id
+    chat(student, second, q(1))
     prompts = [r["body"]["messages"][0]["content"] for r in app.groq.patient_requests]
     assert ["NEW-PERSONA" in p for p in prompts] == [False, True]
 

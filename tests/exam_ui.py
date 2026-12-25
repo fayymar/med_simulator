@@ -38,11 +38,21 @@ def ask(page: Page, question: str):
     page.click("#chatsend-anamnesis")
     # The typing indicator is a message too, so wait for it to go and for the answer to stay.
     page.wait_for_function(
-        "n => !isLoading && document.querySelectorAll('#chatbody-anamnesis .msg:not(.student)').length === n",
+        "n => !isLoading && document.querySelectorAll('#chatbody-anamnesis .msg:not(.student)').length >= n",
         arg=before + 1)
 
 
+def field(page: Page, stage: str, task: str = "summary"):
+    """The text field of a written answer."""
+    return page.locator(f"#answer-{stage}-{task}")
+
+
 def next_stage(page: Page, stage: str):
+    """Fills in the answers that are still empty and leaves the stage."""
+    expect_stage(page, stage)
+    for answer in page.locator(f"#colcontent-{stage} .col-textarea").all():
+        if not answer.input_value():
+            answer.fill("My notes")
     page.click(f"#colcontent-{stage} .next-btn")
 
 

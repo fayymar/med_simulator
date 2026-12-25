@@ -1,7 +1,7 @@
 # Patient Simulator — English version (branch `en`)
 
 An English-only clinical case simulator. Students sign in with a personal access
-token (no personal data). They allocate up to 25 minutes across five stages,
+token (no personal data). They split 25 minutes across five stages,
 take a history from an AI patient, order examinations and investigations, and
 get an AI review of their work.
 
@@ -20,7 +20,8 @@ One Render web service runs from this branch and serves both the pages and the A
 | Database | Supabase, schema `medsim_en` (same project as the Russian version) |
 | AI | Groq, model `openai/gpt-oss-120b` (default), or Claude Haiku 5.5: see below |
 
-Roles, API and data: `docs/architecture.md`. Moving an existing installation to this version: `docs/deploy-phase1.md`.
+Roles, API and data: `docs/architecture.md`. Moving an existing installation to this version: `docs/deploy-phase1.md`,
+then `docs/deploy-phase2.md`.
 
 ### Render service settings
 
@@ -63,8 +64,11 @@ the user, so a "Hello." goes before the patient's greeting; it does not accept `
 
 ## Exam rules
 
-- Before starting, the student splits up to 25 minutes between the five stages with sliders
-  (at least 1 minute per stage). Unallocated time is not used.
+- Before starting, the student splits exactly 25 minutes between the five stages with sliders
+  (at least 1 minute per stage). Time saved in one stage is added to the next. The server keeps the clock.
+- Every stage ends with a written conclusion. Without it the student cannot go on; when the time runs out,
+  what was written is saved and the next stage opens.
+- Work is saved while the student types. After a reload or a lost connection the case goes on from the same place.
 - Questions to the patient and written answers must be in English. Text in Cyrillic or other
   non-Latin scripts is rejected with a warning; the evaluator treats non-English answers as not given.
 - Examinations and investigations missing from a case answer

@@ -4,9 +4,9 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import auth, config, db
+from . import attempts as work, auth, cases, config, db
 from .student import RESULT_FIELDS, asset_response
-from .web import as_uuid, limiter, read_json
+from .web import as_text, as_uuid, limiter, read_json
 
 router = APIRouter(prefix="/api/admin")
 
@@ -59,7 +59,8 @@ async def scoped(staff: dict, table: str, row_id, name: str, columns: str = "*")
 async def students(request: Request):
     staff = await auth.require_staff(request)
     rows = await db.select("students", "id,login,must_change_password", order="login", **scope(staff))
-    attempts = await db.select("attempts", "student_id", status="in.(submitted,completed)", **scope(staff))
+    attempts = await db.select("attempts", "student_id", status="in.(submitted,completed)", voided_at="is.null",
+                               **scope(staff))
     tokens = await db.select("student_tokens", "student_id,issued_at,expires_at,last_used_at,revoked_at",
                              order="issued_at")
     latest = {t["student_id"]: t for t in tokens}
@@ -150,16 +151,45 @@ async def reset_password(student_id: str, request: Request, response: Response):
 async def student_attempts(student_id: str, request: Request):
     staff = await auth.require_staff(request)
     student = await scoped(staff, "students", student_id, "student", "id,organization_id")
-    return await db.select("attempts", "id,case_title,status,finished_at,duration_seconds",
-                           student_id=db.eq(student["id"]), status="in.(submitted,completed)",
-                           order="finished_at.desc", **scope(staff))
+    rows = await db.select("attempts", "id,case_title,status,started_at,finished_at,duration_seconds,voided_at,allocation",
+                           student_id=db.eq(student["id"]), order="started_at.desc", **scope(staff))
+    # Unfinished attempts from before phase 2 have no clock and never end: they are not shown.
+    return [{k: v for k, v in a.items() if k != "allocation"} for a in rows
+            if a["status"] != "in_progress" or work.has_clock(a)]
 
 
 @router.get("/attempts/{attempt_id}")
 async def attempt_detail(attempt_id: str, request: Request):
     staff = await auth.require_staff(request)
     return {k: v for k, v in (await scoped(staff, "attempts", attempt_id, "attempt")).items()
-            if k in (*RESULT_FIELDS.split(","), "student_id")}
+            if k in (*RESULT_FIELDS.split(","), "started_at", "student_id")}
+
+
+@router.post("/attempts/{attempt_id}/annul")
+async def annul(attempt_id: str, request: Request):
+    """After a technical failure: the attempt no longer counts, but everything in it is kept."""
+    staff = await auth.require_staff(request)
+    reason = as_text((await read_json(request)).get("reason"), "reason", 1000).strip()
+    if not reason:
+        raise HTTPException(400, "Give a reason")
+    async with work.lock(as_uuid(attempt_id, "attempt")):
+        attempt = await scoped(staff, "attempts", attempt_id, "attempt")
+        if attempt.get("voided_at"):
+            return {"ok": True}
+        await auth.audit(staff, "attempt_annulled", attempt["organization_id"], attempt=attempt["id"], reason=reason)
+        if attempt["status"] == "in_progress":
+            if not work.has_clock(attempt):
+                raise HTTPException(409, "This attempt was started on an earlier version of the site")
+            case = await cases.load(attempt["case_version_id"])
+            now = auth.now()
+            work.settle(attempt, case, now, grace=0)
+            end = work.used(attempt, now)
+            while attempt["stage"]:
+                work.close_stage(attempt, case, end, "annulled")
+            await work.save(attempt, case)
+        await db.update("attempts", {"voided_at": auth.now().isoformat(), "voided_by": staff["id"],
+                                     "void_reason": reason}, id=db.eq(attempt["id"]))
+    return {"ok": True}
 
 
 @router.get("/attempts/{attempt_id}/assets/{asset_id}")

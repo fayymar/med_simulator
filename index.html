@@ -843,6 +843,7 @@ function formatCabDate(iso) {
 
 async function showCabinet(login) {
   currentLogin = login;
+  forgetDrafts(login);
   window.scrollTo(0, 0);
   document.getElementById('cabinet-screen').style.display = 'flex';
   document.getElementById('cab-name').textContent = login;
@@ -859,14 +860,22 @@ async function showCabinet(login) {
     document.getElementById('cab-time').textContent = stats.total_practice_hours ? stats.total_practice_hours + ' h' : '0 h';
 
     const listEl = document.getElementById('cab-history-list');
-    if (attempts.length === 0) {
+    const unfinished = (data.unfinished || []).map(a => `
+        <div class="cab-attempt unfinished" onclick="location.href='exam.html?attempt=${a.id}'" style="cursor:pointer;">
+          <div class="cab-attempt-info">
+            <div class="cab-attempt-title">${escapeHtml(a.teaser)}</div>
+            <div class="cab-attempt-date">${a.paused ? 'Paused' : 'In progress, the clock is running'} · ${Math.ceil(a.total_left / 60)} min left</div>
+          </div>
+          <div class="case-card-go">Continue →</div>
+        </div>`).join('');
+    if (attempts.length === 0 && !unfinished) {
       listEl.innerHTML = `<div class="cab-empty">${T.en.cab_empty}</div>`;
     } else {
-      listEl.innerHTML = attempts.map(a => `
+      listEl.innerHTML = unfinished + attempts.map(a => `
         <div class="cab-attempt" onclick="openReviewScreen('${a.id}')" style="cursor:pointer;">
           <div class="cab-attempt-info">
             <div class="cab-attempt-title">${escapeHtml(a.case_title || 'Case')}</div>
-            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}</div>
+            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${a.voided_at ? ' · Annulled' : ''}</div>
           </div>
         </div>
       `).join('');
@@ -888,7 +897,7 @@ async function openReviewScreen(attemptId) {
   try {
     const a = await api(`/attempts/${attemptId}`);
     renderReview(a);
-    if (a.status === 'submitted') { // the work is saved, but the AI review failed at the time
+    if (a.status === 'submitted' && !a.voided_at) { // the work is saved, but the AI review failed at the time
       showReviewPoints([], []);
       document.getElementById('rv-positive').textContent = 'The review is being prepared...';
       const { evaluation } = await api(`/attempts/${attemptId}/review`, {}).catch(e => ({ evaluation: e }));
@@ -919,7 +928,8 @@ function renderReview(a) {
   document.getElementById('review-content').style.display = 'block';
 
   document.getElementById('rv-title').textContent = a.case_title || 'Case';
-  document.getElementById('rv-date').textContent = formatCabDate(a.finished_at);
+  document.getElementById('rv-date').textContent = formatCabDate(a.finished_at)
+    + (a.voided_at ? `. Annulled by an instructor: ${a.void_reason}` : '');
 
   const ev = a.evaluation || {};
   showReviewPoints(ev.positive_points || [], ev.negative_points || []);
@@ -940,22 +950,35 @@ function renderReview(a) {
     return items.map(i => `<div class="rv-chat-line">• ${escapeHtml(i)}</div>`).join('');
   };
 
+  // The written answers of a stage. Work from before phase 2 has no list of tasks.
+  const tasksHtml = (b, ids = {}) => (b.tasks || Object.entries({ task_answer: b.task_question, ...ids })
+      .filter(([, label]) => label).map(([id, label]) => ({ id, label })))
+    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(b[t.id] || '(not answered)')}</div>`).join('');
+  const ended = b => ({ timeout: ', time ran out', annulled: ', annulled' })[b.ended] || '';
+
   document.getElementById('rv-details').innerHTML = `
-    <div class="rv-detail-block"><h4>💬 History (${anamnesis.duration_seconds || 0} s)</h4>${chatHtml(anamnesis.transcript)}</div>
-    <div class="rv-detail-block"><h4>🩺 Examination (${exam.duration_seconds || 0} s)</h4>${listHtml(exam.ordered)}</div>
-    <div class="rv-detail-block"><h4>📋 Preliminary diagnosis (${prelim.duration_seconds || 0} s)</h4>${prelim.text ? `<div class="rv-chat-line">${escapeHtml(prelim.text)}</div>` : '<div class="rv-empty">Not specified</div>'}</div>
-    <div class="rv-detail-block"><h4>🧪 Investigations (${labs.duration_seconds || 0} s)</h4>${listHtml(labs.ordered)}</div>
-    <div class="rv-detail-block"><h4>✅ Diagnosis and management (${final.duration_seconds || 0} s)</h4>
-      <div class="rv-chat-line"><b>Diagnosis:</b> ${escapeHtml(final.diagnosis || '(not specified)')}</div>
-      <div class="rv-chat-line"><b>Management:</b> ${escapeHtml(final.treatment_plan || '(not specified)')}</div>
-    </div>
+    <div class="rv-detail-block"><h4>💬 History (${anamnesis.duration_seconds || 0} s${ended(anamnesis)})</h4>${chatHtml(anamnesis.transcript)}${tasksHtml(anamnesis)}</div>
+    <div class="rv-detail-block"><h4>🩺 Examination (${exam.duration_seconds || 0} s${ended(exam)})</h4>${listHtml(exam.ordered)}${tasksHtml(exam)}</div>
+    <div class="rv-detail-block"><h4>📋 Preliminary diagnosis (${prelim.duration_seconds || 0} s${ended(prelim)})</h4>${tasksHtml(prelim, { text: 'Preliminary diagnosis' })}</div>
+    <div class="rv-detail-block"><h4>🧪 Investigations (${labs.duration_seconds || 0} s${ended(labs)})</h4>${listHtml(labs.ordered)}${tasksHtml(labs)}</div>
+    <div class="rv-detail-block"><h4>✅ Diagnosis and management (${final.duration_seconds || 0} s${ended(final)})</h4>${tasksHtml(final, { diagnosis: 'Diagnosis', treatment_plan: 'Management' })}</div>
   `;
 }
 
 
+// Text the exam page could not send stays on this device until its author returns.
+function forgetDrafts(keepLogin) {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('medsim-draft:')).forEach(k => {
+      if (!keepLogin || JSON.parse(localStorage.getItem(k)).login !== keepLogin) localStorage.removeItem(k);
+    });
+  } catch (e) { /* storage is switched off */ }
+}
+
 async function cabinetLogout() {
   try {
     await api('/logout', {});
+    forgetDrafts();
     location.reload();
   } catch (e) {
     alert(T.en.err_conn); // still signed in: do not pretend otherwise

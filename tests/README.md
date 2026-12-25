@@ -15,12 +15,17 @@ python -m pytest
 |---|---|
 | `test_patient_golden.py` | The AI patient receives exactly the same request as before |
 | `test_access.py` | Who can see and do what: every address without sign-in, as another student, from another organisation |
-| `test_attempts.py` | An attempt from start to review, including lost connections and failures |
+| `test_attempts.py` | An attempt from start to review, including lost connections, failures and attempts begun before phase 2 |
+| `test_attempt_clock.py` | The server clock, stages, required answers, autosave, pause, annulment |
+| `test_e2e_attempt.py` | The same in a browser: reload, offline, two tabs, a phone |
 | `test_api_baseline.py` | Pages and sign-in with a password |
 | `test_ai_provider.py` | The switch between Groq and Claude Haiku |
 | `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |
 | `test_e2e_baseline.py` | Student and instructor journeys in a browser |
-| `test_known_gaps.py` | Known problems that still exist. A failure means the gap was closed: replace the test with one for the correct behaviour |
+
+Nobody waits 25 minutes: `pass_time` moves the start of the clock back in the fake database.
+
+The files do not depend on each other, so they can run in parallel, one `pytest` per file.
 
 ## AI patient golden data
 

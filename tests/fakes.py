@@ -1,4 +1,5 @@
 """Local stand-ins for Groq and Supabase. Nothing here talks to the internet."""
+import copy
 import itertools
 import json
 import re
@@ -101,7 +102,10 @@ class FakeSupabase(_Server):
         "attempt_orders": [("attempt_id", "stage", "item_key")],
     }
     DEFAULTS = {
-        "attempts": {"status": "completed", "case_version_id": None, "evaluation": None, "blocks": {}},
+        "attempts": {"status": "completed", "case_version_id": None, "evaluation": None, "blocks": {}, "mode": "practice",
+                     "allocation": None, "stage": None, "active_seconds": 0, "clock_started_at": None, "expires_at": None,
+                     "stage_log": {}, "answers": {}, "page_id": None, "revision": 0, "finished_at": None,
+                     "voided_at": None, "voided_by": None, "void_reason": None},
         "feedback": {"status": "new", "organization_id": None},
         "student_tokens": {"revoked_at": None, "last_used_at": None},
         "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
@@ -132,8 +136,14 @@ class FakeSupabase(_Server):
             elif op == "in":
                 if actual not in value.strip("()").split(","):
                     return False
-            elif op == "is" and value == "null":
+            elif condition == "is.null":
                 if row.get(column) is not None:
+                    return False
+            elif condition == "not.is.null":
+                if row.get(column) is None:
+                    return False
+            elif op == "lt":  # used for timestamps, all of them in UTC and in the same format
+                if row.get(column) is None or not actual < value:
                     return False
             else:
                 raise AssertionError(f"FakeSupabase: unsupported filter {column}={condition}")
@@ -158,7 +168,7 @@ class FakeSupabase(_Server):
             for new in body if isinstance(body, list) else [body]:
                 now = datetime.now(timezone.utc).isoformat()
                 row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
-                row = {"id": row_id, "created_at": now, **self.DEFAULTS.get(table, {}), **new}
+                row = {"id": row_id, "created_at": now, **copy.deepcopy(self.DEFAULTS.get(table, {})), **new}
                 if any(all(row.get(c) is not None and row.get(c) == old.get(c) for c in columns)
                        for columns in self.UNIQUE[table] for old in rows + added):
                     if "resolution=ignore-duplicates" in headers["prefer"]:
