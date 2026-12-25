@@ -17,7 +17,7 @@ One Render web service runs from this branch and serves both the pages and the A
 | Pages (`index.html`, `exam.html`, `admin.html`, `cases/`, `images/`) | served by the backend |
 | Backend | `api/main.py` (FastAPI) on Render |
 | Database | Supabase, schema `medsim_en` (same project as the Russian version) |
-| AI | Groq, model `openai/gpt-oss-120b` |
+| AI | Groq, model `openai/gpt-oss-120b` (default), or Claude Haiku 5.5: see below |
 
 ### Render service settings
 
@@ -35,6 +35,17 @@ In Supabase → Project Settings → Data API → Exposed schemas, add `medsim_e
 
 Keep-alive: add an UptimeRobot HTTP monitor on `https://<service>.onrender.com/api/db-ping`
 every 5 minutes. It keeps Render awake and touches the database so Supabase does not pause.
+
+### Switching the AI: Groq or Claude Haiku
+
+In Render → the service → Environment, set `AI_PROVIDER` and save (the service restarts):
+
+- `AI_PROVIDER=groq` or not set: Groq, as before.
+- `AI_PROVIDER=haiku`: Claude Haiku 5.5 for both the patient and the review. Needs `ANTHROPIC_API_KEY`.
+
+To switch only one part, set `PATIENT_AI` or `EVALUATOR_AI` to `groq` or `haiku`; each overrides `AI_PROVIDER`.
+Any other value stops the start. Prompts are the same for both. Haiku's API needs the dialogue to start with
+the user, so a "Hello." goes before the patient's greeting; it does not accept `temperature`.
 
 ## Accounts
 
