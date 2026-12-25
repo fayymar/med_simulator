@@ -2,7 +2,7 @@
  "adrenal-incidentaloma-morgan": {
   "single_question": [
    {
-    "sha256": "0217de8746e7aec94190711d62a0343e68fb9e4369fcc13e63b9821ac6862e3e",
+    "sha256": "37e5b3a48f495df3c6d6979ab68c83906476e6af6a0230119ab88358cf131725",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -12,8 +12,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -30,7 +30,7 @@
   ],
   "multi_turn": [
    {
-    "sha256": "92e19d1f0f305b5463bae55d00545df7c79f1e7a1f6f4cfb5ccbab9abd84a676",
+    "sha256": "aab6f6e6d2298cf04e515d36fad55211156d53f7e92118d686c0689f5bb93a51",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -40,8 +40,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -56,7 +56,7 @@
     ]
    },
    {
-    "sha256": "3f825731cda55fa1f194d9223d3b79dc1ff963bb035b0d7cc52e69ad7b0a412b",
+    "sha256": "0df0c3c721beb13aaf9ad8ecc1117a9dae711cdc8f73fbc05163f8a8d4332d20",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -66,8 +66,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -92,7 +92,7 @@
     ]
    },
    {
-    "sha256": "c1bd36dd2e5d9b775db548753f26852e66b410ff474794945432908d0d3a10f9",
+    "sha256": "33da8c00dfff2800248c0b073501c025eac2e2292c2cf843aa6bae66cbf59bd8",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -102,8 +102,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -138,7 +138,7 @@
     ]
    },
    {
-    "sha256": "b8894b42801bf705af0a4d85841a45f9caf9be116d536551befe8098b188bcfe",
+    "sha256": "e4dac3af10e2785da7013c4bc8cce017a5962457bd38ea25454f4ac6bf5748a8",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -148,8 +148,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -194,7 +194,7 @@
     ]
    },
    {
-    "sha256": "415e92a9d099d0bc9d5bca8f2c353a187bbfcff9456a7b2f587b8b1fdd358c0f",
+    "sha256": "b364e6767fc8d368bc9f3333adc186ca63cef7cfa9cf7b8a66a7613114ba2e63",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -204,8 +204,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -260,7 +260,7 @@
     ]
    },
    {
-    "sha256": "ba94bccbc011b28478387b0ea41e77174e8c3a1b314a23ed6f4c459c47eae8d8",
+    "sha256": "f34ddb2bd40329fc32b5f3c7920bff07f9da18ce85c3f41aa837d5b3649e0bec",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -270,8 +270,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -338,7 +338,7 @@
   ],
   "unknown_questions": [
    {
-    "sha256": "68e9640483a261bc8d7300daf8fdb30492a8aa3a2056346084da75c05fb98b83",
+    "sha256": "bf94020493535727e4bbcfbe09bfc3cd0cce47239a39a296ef760fa3fcb612ad",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -348,8 +348,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -364,7 +364,7 @@
     ]
    },
    {
-    "sha256": "86ea57079a5ae3960bfca4f0e9ca048fcc4830d563aed3edc37f2e6410419ae8",
+    "sha256": "f4148609a36b04ce9e72d9baf4ac92323d8907f8c70174e0c971fc8f8086fd35",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -374,8 +374,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -400,7 +400,7 @@
     ]
    },
    {
-    "sha256": "a37d35a9e6a06f31d5484dcb08554a019e9f09c12b78cce3850f8fc00d1d94f8",
+    "sha256": "0698845fef0313607ba8169c62d45eead25d4eba1379c0c02d513adf661cd5ea",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -410,8 +410,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -446,7 +446,7 @@
     ]
    },
    {
-    "sha256": "fd1ccab5cc7c87d1c1c7e68cccc1b0a6247b8ed0377d51bd7ed317577bd22ebd",
+    "sha256": "f7f2dee0cacd29172ea5611b55949e79feed404d5b2461b5312002be8b53f2e0",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -456,8 +456,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -502,7 +502,7 @@
     ]
    },
    {
-    "sha256": "486282f1d509e15062fa207662c3f5ed301d6ced5827ad07a9ec68b49067dafd",
+    "sha256": "e364c8c63bd8e2a9435c09f66b24fcc3734b216e3725ab0fb98d11e2c3422496",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -512,8 +512,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -570,7 +570,7 @@
   ],
   "provider_failures": [
    {
-    "sha256": "5582b54334d3a40ac534a85defda46ddb384831a98500df7661d9a5b61c82447",
+    "sha256": "9f13162094f67123329965a91ef32f246a05a1fd54c2b626c9b3cb6f316675ff",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -580,8 +580,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -596,7 +596,7 @@
     ]
    },
    {
-    "sha256": "a47d78b8a3b4a0ae49e3620a13dfe66962efd8554dff6a8a366a2bd324ce6bf8",
+    "sha256": "99be611c586a8a12593018bf10cb983ab09e04a74ed30357a976285b170a0ef5",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -606,8 +606,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -632,7 +632,7 @@
     ]
    },
    {
-    "sha256": "e1b6768a69aa485b76cd19e9592defb4facdd6b031df85c65ca3d5bfea134878",
+    "sha256": "ed386e80c2cb2a2c899f06deb54eb99b8d1eea3d4cdc524869204e897b38e842",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -642,8 +642,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -678,7 +678,7 @@
     ]
    },
    {
-    "sha256": "7ebeb8472ea36ae46d2aec43eb51c7374cdbc85a6d5ef95cb2292c28b8c7110b",
+    "sha256": "c2177ea6e7262337f27cc1be101b9f7622e69f4a539655364fa5787dbee85c74",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -688,8 +688,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -734,7 +734,7 @@
     ]
    },
    {
-    "sha256": "bf2e742b83fdc54fb205daab3a3fa4ade72a83b1741dff8183feba9088570bbc",
+    "sha256": "c456ef12d42d65c2a88694b346910c0c4ad05080ede71f80dc0e9792e938ced0",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -744,8 +744,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -802,7 +802,7 @@
   ],
   "lost_connection": [
    {
-    "sha256": "ea940389f5ff0dd1a36ad76e7612d3839510d1bb43e2efca96cf884e04be1ce1",
+    "sha256": "3936e6c9563971ebd866d9d4ed5ebf1bc255aeb46754a69d8a53fe0735123d59",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -812,8 +812,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -833,7 +833,7 @@
     ]
    },
    {
-    "sha256": "a4837142eaa8e9710c44e0348ae0be1b27e1a5634dbaa714927d976bc6b5b36a",
+    "sha256": "a5e48092d239e25ac33c08504d585f7b9d192d34477d679b7b60cc9baf930d3d",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -843,8 +843,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -869,7 +869,7 @@
     ]
    },
    {
-    "sha256": "c1bdb7b2ab6fea08abb36e85815503c654fb15bf6570a9c85a0aa802f9264880",
+    "sha256": "299f5518a68b49eaaac0f33ff34e4642b4cd71926c07e3a8b71d3496ea169924",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -879,8 +879,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2504,
-      "sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8"
+      "chars": 2856,
+      "sha256": "76db558d63ebe930ce963f04052466be05ec746ffc5412637f1f8894c28ec978"
      },
      {
       "role": "assistant",
@@ -919,7 +919,7 @@
  "adrenal-macs-carter": {
   "single_question": [
    {
-    "sha256": "d511cad87116bac94c9a40f2b56cfa97d92bd7e784134019e4b7cee113a9a205",
+    "sha256": "64739dc6394e59dba1e722545ea271b9e8b942d602204a20f052892089e16e91",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -929,8 +929,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -947,7 +947,7 @@
   ],
   "multi_turn": [
    {
-    "sha256": "796d4c49c84750ff8f8def58498bb0920c19d487564149b30b7c1a4c7c2ed78a",
+    "sha256": "8c2cd526f80ff470b993bc88c1537c4bdcc49d9dae5550ab92ba01814df9f2cc",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -957,8 +957,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -973,7 +973,7 @@
     ]
    },
    {
-    "sha256": "4a0704bae33f9da8df82e92d76cc9316a1d1dc5c61ea1853898f2eebe34463da",
+    "sha256": "2b3ab64681fb65f66445a08a9b2941d2867372eac26d0f01781d0e05c7948fc8",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -983,8 +983,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1009,7 +1009,7 @@
     ]
    },
    {
-    "sha256": "e28e14ee594c7e7cd4ecf7e3d791984ba57ba1bdfd7c16d9af94058c6e8f700c",
+    "sha256": "c333376f94f0cbe2425661381aebe57e69fe03a632212c80d7399b179c0a7451",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1019,8 +1019,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1055,7 +1055,7 @@
     ]
    },
    {
-    "sha256": "65c3713519aa79c7d82cdd3e9cf1d0c421b649cd738f9cc6a7bd3fe1f8ede8c4",
+    "sha256": "359e16e54aad91d33819510645cf3688c0f0d021ec6f3d20e09a903b36883d2c",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1065,8 +1065,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1111,7 +1111,7 @@
     ]
    },
    {
-    "sha256": "11142a9fc5fed76c45aab9be524bcbb0a8cab43e72255cd248dbfcd9bfaaa3b6",
+    "sha256": "cf66327c7537e4d4ad2d53d444f5824629fc9d1eaf9793e289d200956ad238ce",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1121,8 +1121,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1177,7 +1177,7 @@
     ]
    },
    {
-    "sha256": "d11512d61e3c3c9568126a1436c2ec2826072663bd74d0ab780afe5088cef0a5",
+    "sha256": "bfafa038e01101e285d4c1cb2f43d2067fe9d2ace99c3155219562664ccda55e",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1187,8 +1187,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1255,7 +1255,7 @@
   ],
   "unknown_questions": [
    {
-    "sha256": "1ca7cdd8cb435c47413d2ad4000e10d099ab3f94206cca9e834aba7414f622ef",
+    "sha256": "a7852e4613151430902282e387b668c102775c65472f198b433358aab9aa50c8",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1265,8 +1265,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1281,7 +1281,7 @@
     ]
    },
    {
-    "sha256": "58dcd2b7920ccfb5a3a7d181df98f8ead3bcfd863bd7eb0fca15adf11fed22ec",
+    "sha256": "340281aa6072e47faae8a79b9994596d462097d41086b196ceb4672b03326c18",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1291,8 +1291,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1317,7 +1317,7 @@
     ]
    },
    {
-    "sha256": "979f28865d98c2a630b3a4027bbfc73df25a0d0f5e2ecbbdb9aa5fb0360fafa8",
+    "sha256": "d587f5c653183bf6b3454df9aa1b2f1133eca5c7f14fda4ab819f37891a71f8c",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1327,8 +1327,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1363,7 +1363,7 @@
     ]
    },
    {
-    "sha256": "f586b5f10b8b3405e79abba020d538f8d413dd150d741607258947e59748ab1c",
+    "sha256": "c13990e603003ced03b0e2889dd184eeee3221741541948fcf625662cab3cb19",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1373,8 +1373,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1419,7 +1419,7 @@
     ]
    },
    {
-    "sha256": "543314f939256d02b06144a072e78a7cd4ba9b158d92cb048d0e81d53e821713",
+    "sha256": "8e078350ffe9c09c3e89f18c294f9bf25945eb73ff48784d1fad3436f3ca6ab5",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1429,8 +1429,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1487,7 +1487,7 @@
   ],
   "provider_failures": [
    {
-    "sha256": "0a4410e4a9b1ca27739693435b14317e41beb67394195756e13e1d890cd2a3f9",
+    "sha256": "52d814fb687ff9ee99475b1dc400bca722d8480ada470a5ac58572dc4c21eb86",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1497,8 +1497,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1513,7 +1513,7 @@
     ]
    },
    {
-    "sha256": "6f701bfcffe4660ad89acc68fddc286855c07d2b03c1c0f4787bffa4e64834d3",
+    "sha256": "60810a26164fbf963003ceec20c0a48fbdd74a89a7d662fb50570c29ac872201",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1523,8 +1523,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1549,7 +1549,7 @@
     ]
    },
    {
-    "sha256": "8a5e37603c3592fa944941579f6dfd936c3f00499ebca353d67dfaa559e4a2f9",
+    "sha256": "656a121ac392b6b76d8461e71055bf437bb974224e2e154e71d8b542717ef07a",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1559,8 +1559,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1595,7 +1595,7 @@
     ]
    },
    {
-    "sha256": "e5a24dbcd593f0c76be430c7298ff93b4c21f1f9e992a70b63b51cc0aa2f63b1",
+    "sha256": "7a356deb072a6d66ab698d1c26aab02f651612d1d64e41504c2549b161e02348",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1605,8 +1605,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1651,7 +1651,7 @@
     ]
    },
    {
-    "sha256": "15d54e91cf8923a0a548c7811edafbed1b76acc5f1af173c443ab2c05ca6fda7",
+    "sha256": "c5605f941e513f633fe37b044919b5438d0998f0d9eafdc935093e8bd8ec60fa",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1661,8 +1661,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1719,7 +1719,7 @@
   ],
   "lost_connection": [
    {
-    "sha256": "b1ecaef146d2408b197ec34bf0b272c26d423d82e8cbbbb5a28e8479dd0885b9",
+    "sha256": "159b8a42b45869d0d3efb1f32a5dcfea0516accfbb6a82066888d813889b1678",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1729,8 +1729,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1750,7 +1750,7 @@
     ]
    },
    {
-    "sha256": "5eec1f03e25ad5b32881795f1d5d871e2f7c786ee4a9354bd906ab0d5e0c94ea",
+    "sha256": "19ae4e70e2d14aef6147ceee757dc4ec9aeab4c20d2c5281b4b6d328ef098372",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1760,8 +1760,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1786,7 +1786,7 @@
     ]
    },
    {
-    "sha256": "d9aef40148c3df1cf3f32860212167c9a7a517543a3f874056a12dd4248dbf69",
+    "sha256": "125795ecbd980084f225dd0b7804ee2cdcb4c48306ba58ede3c1fb953dc5d7c3",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1796,8 +1796,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2679,
-      "sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3"
+      "chars": 3031,
+      "sha256": "5997e30e0522d5b024a5401d18b4479213f35c25774eb1b4b8e5809c7d19be4d"
      },
      {
       "role": "assistant",
@@ -1836,7 +1836,7 @@
  "phaeochromocytoma": {
   "single_question": [
    {
-    "sha256": "75aaf6576d7e0b1204f6332204ad594b7a290e42084789010f2995f87eaa8674",
+    "sha256": "0b732b0240c4c0ab6e276f62abc9f8106570b81c4aec50390b11f558f27ae683",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1846,8 +1846,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -1864,7 +1864,7 @@
   ],
   "multi_turn": [
    {
-    "sha256": "1696d3509e497839a8645fcdd082360760eb13092e571a6f82a06d71f5c993a5",
+    "sha256": "6c10dd99ac8310a0e0bc8314854306f4f7785795af92bc35bcbb28c874437eb2",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1874,8 +1874,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -1890,7 +1890,7 @@
     ]
    },
    {
-    "sha256": "4dfd136629b526add81bef67102afb23ff1438a006e697f2802af4eea16ff805",
+    "sha256": "2a12580eec955ae76710fa1202c49c2d0e66533f14e7a2c4daef3bb6453e41a9",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1900,8 +1900,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -1926,7 +1926,7 @@
     ]
    },
    {
-    "sha256": "29a37fb4afd3073258a86b927e9c7fe3f1127212733adaaa632540468e19e4fa",
+    "sha256": "07208d7ac83c1b7e576ca1dea8e7aab8729b73f29d6e609fec3c1b65ea7eca3f",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1936,8 +1936,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -1972,7 +1972,7 @@
     ]
    },
    {
-    "sha256": "85c8967dd58098524e3f82d4fe4ce1203fe36a896b85fff4a3fbe122ce614ccc",
+    "sha256": "3d5cc85c7f6093f87f0da35ea9f88e6e691250675cf0becb1a33202e5a865729",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -1982,8 +1982,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2028,7 +2028,7 @@
     ]
    },
    {
-    "sha256": "1bbe091ff0025c7b4e844ee6b885325cce7887f3b217bedb2ca9815c8a06a7eb",
+    "sha256": "42a53bdd0491dc2a8d1c660f085358031eaa04b5ca03980e5f115790e11adc93",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2038,8 +2038,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2094,7 +2094,7 @@
     ]
    },
    {
-    "sha256": "0e7b1cc8ae5e51b9d6f53cc62cda124cbda9e89e9ce702115213c83cbdb1dd00",
+    "sha256": "21bbc1793d30ab2cf9c5483c87645a5deeef4ab4451bc7ef19b6cdf7ee81111f",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2104,8 +2104,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2172,7 +2172,7 @@
   ],
   "unknown_questions": [
    {
-    "sha256": "045587a81a6ab1e9fe50e5ef70ad9c68e372cbdee3911059adf1765a298de865",
+    "sha256": "97d4df69892029dfa2e1bbd21cb98b36836ab1e5e488eb371c124b1b8e30267f",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2182,8 +2182,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2198,7 +2198,7 @@
     ]
    },
    {
-    "sha256": "f84fd847c62ac3db7a8dc34a99c4e71cc59b73f00cf2006885f59c8258ac990a",
+    "sha256": "f0f384f5f6c32be89a6d7927df6588075fa7f27cb845374cdbdb7c71fe3260b0",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2208,8 +2208,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2234,7 +2234,7 @@
     ]
    },
    {
-    "sha256": "2076dd047dfe65ebe10b7d2357bfb23c7d6b61891a802a019e3d45001e975cd6",
+    "sha256": "bf12326446ba7c4151077c5a1e14b61ad7fdf6d6dabc29de4c5596b52aa3e078",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2244,8 +2244,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2280,7 +2280,7 @@
     ]
    },
    {
-    "sha256": "291f84bc2904978807a4dedfaa97f37d803fb747931663d18c9e67fcda6dd9c4",
+    "sha256": "635b8b6a91bf625d3c1f29111ae17460b272cbf4b7cca542f79d578eba53a33b",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2290,8 +2290,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2336,7 +2336,7 @@
     ]
    },
    {
-    "sha256": "5a1e49a15b2b1f9c00f8773a9879391c1eba96f5d9b8b4471fb28554d3bd03f9",
+    "sha256": "6fc85964a68766b8f98da056f1ad2fca6d7fb0bf3835735ab10bc071d908e0f7",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2346,8 +2346,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2404,7 +2404,7 @@
   ],
   "provider_failures": [
    {
-    "sha256": "25ad812b5de114584d6ddc3b87b5fd0ea8f68ec53ad8f30628e02d16a3f81ec7",
+    "sha256": "6f240b00f5af354e13e0cf245d057324745502b5595614c5ab13614fc9d72b40",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2414,8 +2414,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2430,7 +2430,7 @@
     ]
    },
    {
-    "sha256": "a409c7abe2818724dd26a60aab037718d48c76c4225b121ebef1b4fb22701918",
+    "sha256": "9605834c5ab8fc96b8c97faafb6dffd9217dbfb6f58565bc8a9348bb2d4f5b95",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2440,8 +2440,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2466,7 +2466,7 @@
     ]
    },
    {
-    "sha256": "75d685f2f3fedd323257750d3452e44345daabbc07910995dfdfe236f510a745",
+    "sha256": "42994c904d7c992d78b44a916745ab2496bdfe56508bc925848a8e59a3b6d3f7",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2476,8 +2476,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2512,7 +2512,7 @@
     ]
    },
    {
-    "sha256": "bc2c81245cb61dcab6c3a3611ca3954a25c504d0cedc5962df285da59f17f5ae",
+    "sha256": "52dc4a06b763cd7fb383ca8174f5d081001bd11121cf0659dd685fe3e4bee37e",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2522,8 +2522,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2568,7 +2568,7 @@
     ]
    },
    {
-    "sha256": "fdf2ef1ea7b6d884d78653b13f58fd66605989c0443cff102a640588232bb9e2",
+    "sha256": "f85b08462cfe9f8f9e4b4c7dcb736b5d4372e3571f30ae22c6402a4a5ae00e07",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2578,8 +2578,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2636,7 +2636,7 @@
   ],
   "lost_connection": [
    {
-    "sha256": "e7299cea35041a113cc195d49ffb4853a6b4c7d85b369d91e2102ce2cd34b7fe",
+    "sha256": "be8cf5362f6f1e29f3002ad525e765faa503032cc0acaf2a56492943385c9023",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2646,8 +2646,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2667,7 +2667,7 @@
     ]
    },
    {
-    "sha256": "b49d89905208e8974472405adfd7f0d2858747e1d1c9419f626c98f221c3a96c",
+    "sha256": "b95a3c5cf714341f266c84e3408c6fc0c08ce9a45cd907ca7949e2115e57c5f9",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2677,8 +2677,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2703,7 +2703,7 @@
     ]
    },
    {
-    "sha256": "967eb0ee6859783812d6473514fd0d60ca42b760920a3f1fcb17aa0c82331d47",
+    "sha256": "e76a320df5cfe71bc92d429d40ca7b6746ce31dc5985c3b57ab5a6296f622f88",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2713,8 +2713,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 3141,
-      "sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b"
+      "chars": 3493,
+      "sha256": "3c0e119061902c343e2a5672a950207d12810fe680dc7a467ee16194d07c617a"
      },
      {
       "role": "assistant",
@@ -2753,7 +2753,7 @@
  "adrenocortical-carcinoma-thornton": {
   "single_question": [
    {
-    "sha256": "26f8e23fd9e2d6afca0e12f60f59cf90aca927773befdb51fe2e94f2ce2236e1",
+    "sha256": "7a498c8d90d5f625cb087496813b88e27412cfe647e39c0e69af370b1100d6dc",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2763,8 +2763,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -2781,7 +2781,7 @@
   ],
   "multi_turn": [
    {
-    "sha256": "63536064c0574e1c4f1f3283755f8324d5576d4466c483d74569779e47a04783",
+    "sha256": "29ddb613f99a01fe6edceb14e9dfe45380d78a0fca36b397ab64a62c01fda95c",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2791,8 +2791,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -2807,7 +2807,7 @@
     ]
    },
    {
-    "sha256": "7ea3b606bb2f64c37619654d0b8bdbb109dba608f52e761e8d4ebda7132f65d2",
+    "sha256": "34cc87a1aa3cfaac83c4e85b9d5112a5826a88b278a98c83ce6184f892f75c40",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2817,8 +2817,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -2843,7 +2843,7 @@
     ]
    },
    {
-    "sha256": "ab0a5d6173a40c60dde9b7b76670b6558779cf232b804dda080a6eb2f32e420b",
+    "sha256": "877d93a8873b33afb0d013426e39548dfa66fdc51daee6e4a40f84439a0d540b",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2853,8 +2853,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -2889,7 +2889,7 @@
     ]
    },
    {
-    "sha256": "6d347bae13c5fc5c196e82d4e27238ad34c4f514059fbf20cb552d5ed1c21548",
+    "sha256": "fc2e83e13a859331d6213d75af280fb5fa12f761d97732b1bed9d09c687d6576",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2899,8 +2899,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -2945,7 +2945,7 @@
     ]
    },
    {
-    "sha256": "fc310b031f36c9050445679715db506a471ae95fc88235bf0ebb97110f9f2680",
+    "sha256": "e644fa14c776868daf130ef42064b5269cb9cbd0c825699a0894d1fa7325b1b1",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -2955,8 +2955,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3011,7 +3011,7 @@
     ]
    },
    {
-    "sha256": "fcfa7dba6619ccb5f5613771a2a197eb18a03564dc9b12608deff4bb69f27279",
+    "sha256": "b7bcf60329d1cbc92a08c738d9e987606a26079c5675509cbda522ae7bdba8b6",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3021,8 +3021,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3089,7 +3089,7 @@
   ],
   "unknown_questions": [
    {
-    "sha256": "6f9bad43e0723726160345bcaf2b6c250a239d9f303687f53ce3cc0505fa2ae3",
+    "sha256": "aa66fcdc24381b3d7982bc439abc3ecf07cf35297d27effe1f06b6045228f3dc",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3099,8 +3099,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3115,7 +3115,7 @@
     ]
    },
    {
-    "sha256": "0d1d063978363818c7c6adb592e7c57fa2aa75f5be897578b5be2fa74e7ded8c",
+    "sha256": "f8324d626603ccbdb631a341a77afdf3807e9c430641e4523f8ef4c7e15943e7",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3125,8 +3125,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3151,7 +3151,7 @@
     ]
    },
    {
-    "sha256": "2f122a00bc7cd44cefecd55066b3809efdc379e64d909805519ca80db2f43fb5",
+    "sha256": "8dd25bd5f8c94640321a118a6cd60c94c2e210e558bf2f4a4f8ac4207c052c2c",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3161,8 +3161,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3197,7 +3197,7 @@
     ]
    },
    {
-    "sha256": "a115f1523d84e4061fef42dc9860673244d113629fada3c76f93cf3f6396dbfb",
+    "sha256": "8985acafb21784a68e603b2f7174c4e5309f218609e9aa1315b3ff76382b7aaf",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3207,8 +3207,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3253,7 +3253,7 @@
     ]
    },
    {
-    "sha256": "194bed12e9a65ef157634f43e9c1c95620b0e1851cca2285e56152670dc38a2a",
+    "sha256": "e06c408abe53eb220eb16bdfec7d3cb76eded47686f5d10d3227e4b847ccc72e",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3263,8 +3263,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3321,7 +3321,7 @@
   ],
   "provider_failures": [
    {
-    "sha256": "4c51c8d52e703317397312b7c53afa6a87cd00446793ff70fe967b6dfb6d3a05",
+    "sha256": "8da374f4768f74d447c14a74654c4f80434a61b331d11ce0e7c999f8e7b225f0",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3331,8 +3331,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3347,7 +3347,7 @@
     ]
    },
    {
-    "sha256": "dfb735d4cf303e2da533ae211c47244f0a9bfb450d9b297eb459a2f4a95a9a6d",
+    "sha256": "46b09f75145e170aca2f818f54e045b6219bafeece70f66d652ce397c3c744ca",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3357,8 +3357,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3383,7 +3383,7 @@
     ]
    },
    {
-    "sha256": "ebd549a0393bc40223fefc1136f8ca5909966a7f1ff67aa5066635faeccd6acc",
+    "sha256": "6b99ec5eeeb3ead591d12a3b696a8e863c3707736b088faecfb331ad798fcde7",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3393,8 +3393,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3429,7 +3429,7 @@
     ]
    },
    {
-    "sha256": "17fbb7811be8e02a4dd93610f3fed5ed4cb1fc0d97e3b4973b27ffcdbdcdc3e1",
+    "sha256": "8a84354ea9aa4258b6af683991bdda429de0edd415cbe7e13f4f385ef419dc2a",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3439,8 +3439,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3485,7 +3485,7 @@
     ]
    },
    {
-    "sha256": "93975fb2128a272e66a5e545485de8cf57ae06dc386f50f831656e5d91774fa4",
+    "sha256": "fa7dfb083a9ca2867cd3dd020567d4ec0492ecbe7c35d4908d457801523f73e5",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3495,8 +3495,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3553,7 +3553,7 @@
   ],
   "lost_connection": [
    {
-    "sha256": "2ce1d7fda56b7e9c9135ea7aec98518b631014f4d4ce75e54cf8259284be04c1",
+    "sha256": "4cc83d6a2bbee01894330bad36af6473ecd11b1f872c57de10f0cd8256233cd6",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3563,8 +3563,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3584,7 +3584,7 @@
     ]
    },
    {
-    "sha256": "54cf79eaf6c0abe4471c8385270acb225bdfe1f2f847bf29b9418c70235cd038",
+    "sha256": "55c78b38ce3651876672ad26b78f823dc2ac1da1eb57d19db1bfc84bf90b08b1",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3594,8 +3594,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3620,7 +3620,7 @@
     ]
    },
    {
-    "sha256": "2a5d1cab6337e3d3156c7229d0b5825dea7ab6869fd44fda5971455b86b93cbe",
+    "sha256": "3f584b50c45e1eb92e9fb310654a55d323f3f1a335065a391bc7c1deebafb33e",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3630,8 +3630,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2429,
-      "sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677"
+      "chars": 2781,
+      "sha256": "d0480c32027c433ded9e59133561ee96458107bd6ee0112e32706566a5b18298"
      },
      {
       "role": "assistant",
@@ -3670,7 +3670,7 @@
  "primary-aldosteronism-bennett": {
   "single_question": [
    {
-    "sha256": "090cf3af48d37175c43f78e6fa18e3f15c146b397744f03431a713dc42752fb6",
+    "sha256": "7ccc3bc8de96ba8fffe19e7a93d9a084027bc57eec30d0c42fa6d2e7bcfed4c8",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3680,8 +3680,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -3698,7 +3698,7 @@
   ],
   "multi_turn": [
    {
-    "sha256": "881612700b08787a2c6814fe0731fc8e6222de2ac0af6146d3b593075e5c94ec",
+    "sha256": "58cadb693810c1147647a8bfeeb0291bc4635c736934a1aa4ebb6838c7f26b6d",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3708,8 +3708,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -3724,7 +3724,7 @@
     ]
    },
    {
-    "sha256": "53219b9d950965d296e9aa82b14eae201f7d2e00498e0fef23d2baf1780c26c9",
+    "sha256": "2acf37a60fc26ddbcbe7a5fcb26eb7c299f3fb3df4bb0db6606c77db1cdc077b",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3734,8 +3734,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -3760,7 +3760,7 @@
     ]
    },
    {
-    "sha256": "59b53eadf372f36e707e831f1c97f7265be00780b14c1af0049dd9293b142baf",
+    "sha256": "de694001541d9a1617ce1a6db77b1a5917e56e3e16b6be38d88a8fa378aab1b7",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3770,8 +3770,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -3806,7 +3806,7 @@
     ]
    },
    {
-    "sha256": "19485dab85ed2cc38548d75a975ee4144367939a94d08ca396cda598c574bdff",
+    "sha256": "c566c3b001b97d2381bb6808c3a35e2bfc398c470531ae4802b9b0ac747b127f",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3816,8 +3816,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -3862,7 +3862,7 @@
     ]
    },
    {
-    "sha256": "efc6c1bdc26e79a33ee606230eaeeefb44f944f6e25db2e2923d5250df715bc9",
+    "sha256": "718bffbd1e1dc8299a167c173f753e1c2ac058e878f1bcd6d1c120b00250225d",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3872,8 +3872,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -3928,7 +3928,7 @@
     ]
    },
    {
-    "sha256": "f0e3ffa85e4e5b44f42440f122bee858b470db88cc52ec15191f3b275162cade",
+    "sha256": "2958f471ec266d6019c18bb75a3e4e307317d9732e2d49ec5389953e009394a2",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -3938,8 +3938,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4006,7 +4006,7 @@
   ],
   "unknown_questions": [
    {
-    "sha256": "f8bea8d995dc2e8418d75eece75e2e16b4c0450fe3cf19effef5cf163be0f4a3",
+    "sha256": "cc1870de877ba939641bc252fd110f4da92e9e96665efbdc66f4d53b6d57cc6f",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4016,8 +4016,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4032,7 +4032,7 @@
     ]
    },
    {
-    "sha256": "85938715f31947e8e80851c51220e4e7ae862f97d33742cfe2c9bf356eaf5ec3",
+    "sha256": "d134b5e6c4dcda54eceac96604a455b83ae8ee5143986e1429586b171bf02195",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4042,8 +4042,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4068,7 +4068,7 @@
     ]
    },
    {
-    "sha256": "c303e17df33d3d64e5a1f3e678dcac2a03fe830cf4e21b701582d165d10a77c3",
+    "sha256": "f615b9f1c7ec85c567d72625336acd44b20b28c3258ba9a88b243f3a7565297b",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4078,8 +4078,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4114,7 +4114,7 @@
     ]
    },
    {
-    "sha256": "f871c5074b0f3ea26dd17af65f603d0b22cb6b22b0041952e7287a3fb723a1f2",
+    "sha256": "5ebe44399bb8525d52c7b14b5b26880e43cb08851b266881e826f7fd4f64fe5b",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4124,8 +4124,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4170,7 +4170,7 @@
     ]
    },
    {
-    "sha256": "1d8d69ba47905c2e0c5afd28edfb6fa5e06d52a1d2f60854a5f2df95a5c589d1",
+    "sha256": "05c340dc78260f51560e7dc3ac8469d2193182cf9358ad40bb54dd0642dcc28e",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4180,8 +4180,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4238,7 +4238,7 @@
   ],
   "provider_failures": [
    {
-    "sha256": "c6e6ad703e45440c8b9bf06ea2e8edba41bfa6eca03a86bf0822db48ddb93a96",
+    "sha256": "c489fe460829a15bb47e2bb4ee8e6d2f8f66145330b8deb3159ea97a7fa4f6a2",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4248,8 +4248,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4264,7 +4264,7 @@
     ]
    },
    {
-    "sha256": "0d2d5861577fa57b663691dc0e6f2910cc01c0f40d1204e72827956119fc9dec",
+    "sha256": "f3850865b906391aafbb9b8ce85c1dda28f2ba3a1d5fb39c3623adba37456636",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4274,8 +4274,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4300,7 +4300,7 @@
     ]
    },
    {
-    "sha256": "8e07a04c8e0035dfc1e480bf829bfa85033c1075ecca30445075fa6fa52573f3",
+    "sha256": "94b1f82f3fa8857b40a2284681b9d4dfccb1496e7b051f887a8e532e06daba6f",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4310,8 +4310,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4346,7 +4346,7 @@
     ]
    },
    {
-    "sha256": "34068b8065a0cb4ca1fe19a31c1ef22411ffa15cfb475aa16920510d201e1f3f",
+    "sha256": "f9d1dc9d962c556ea435c3e3b211b3ef3355009e01443200dbae9b4cf24359e9",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4356,8 +4356,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4402,7 +4402,7 @@
     ]
    },
    {
-    "sha256": "041c15bf71d6218bd12feddccaa67893e19f38c3765d7b522e4ce8c72723d547",
+    "sha256": "a8e525171994dfff7f2ff7148ba29dc41a8b6681c60a6cfb73c920b908353274",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4412,8 +4412,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4470,7 +4470,7 @@
   ],
   "lost_connection": [
    {
-    "sha256": "f4746e0afe0e432e9323a10980e62236f372804d98c59bac76de1954d4a8f366",
+    "sha256": "70a007fb8756f6076f2568068c29518fb753cc1be818a3afe9f3192b3a700b0b",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4480,8 +4480,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4501,7 +4501,7 @@
     ]
    },
    {
-    "sha256": "4f248ddfeaaf8daefb9293fa5fde07c4a44f4b1d636c258b10a657a27341568f",
+    "sha256": "9b24d6c306e9fc3c4915f9fe4124e9d9485747e9fc37608bccd4b80518986f18",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4511,8 +4511,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
@@ -4537,7 +4537,7 @@
     ]
    },
    {
-    "sha256": "1040e7fedc339a48e32b8574fd602553596d886212e964bbcbbec4a4ed8d5f62",
+    "sha256": "f296d0f975d1aa879714d3cd8034e8c8009061f7bd7c9df7784b8ec330cb17c3",
     "parameters": {
      "model": "openai/gpt-oss-120b",
      "temperature": 0.4,
@@ -4547,8 +4547,8 @@
     "messages": [
      {
       "role": "system",
-      "chars": 2576,
-      "sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67"
+      "chars": 2928,
+      "sha256": "71f278e82074bee3a3190dcc09f3c264ff99867c730be93244e2c6016beda838"
      },
      {
       "role": "assistant",
