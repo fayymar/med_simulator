@@ -5,7 +5,7 @@ import time
 from api.cases import STAGES
 from conftest import CASE_IDS
 from test_attempt_clock import pass_time
-from test_attempts import act, finish, start
+from test_attempts import act, begin, finish
 
 CT = "adrenal_ct"
 
@@ -46,7 +46,8 @@ def grader(changes=None, recommendations=("Practise more.",)):
         work, criteria = sent(body)
         entries = []
         for c in criteria:
-            entry = {"id": c["id"], "applicable": True, "points": c["max_points"], "rationale": "WHY",
+            entry = {"id": c["id"], "applicable": True, "points": c["max_points"], "rationale": "WHY", "content_complete": True,
+                     "reasons": "given" if c.get("judge_reasons") else "not_needed",
                      "evidence": [{"source": s, "quote": work[s]} for s in c["sources"][:1]], "feedback": f"FEEDBACK {c['id']}"}
             change = (changes or {}).get(c["id"], {})
             entries += [{**entry, **x} for x in (change if isinstance(change, list) else [change])]
@@ -58,11 +59,11 @@ SLUG = CASE_IDS[0]
 CT_IMAGE = f"images/cases/{SLUG}/ct-adrenal.png"
 
 
-def graded(app, student, value, reply=None, before=None):
+def graded(app, student, value, reply=None, before=None, difficulty="intermediate"):
     """Takes the case with this rubric to the end and returns the result as the student gets it."""
     set_rubric(app, SLUG, value)
     app.groq.evaluator_reply = reply or grader()
-    attempt_id = start(app, student)
+    attempt_id = begin(app, student, SLUG, difficulty=difficulty).json()["attempt_id"]
     if before:
         before(attempt_id)
     r = finish(student, attempt_id)
