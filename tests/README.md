@@ -38,6 +38,8 @@ python -m pytest
 
 Nobody waits 25 minutes: `pass_time` moves the start of the clock back in the fake database.
 
+A class of 50 at once on a test copy of the site: `load/README.md`. It is not part of `pytest`.
+
 The files do not depend on each other, so they can run in parallel, one `pytest` per file.
 
 ## AI patient golden data
