@@ -1,0 +1,116 @@
+{
+  "exam": [
+    {"title": "📊 General Examination", "items": [
+      {"key": "vitals", "label": "Vital signs (BP, HR, RR, SpO2, t°)"},
+      {"key": "general", "label": "General appearance, skin, mucous membranes"},
+      {"key": "anthropometry", "label": "Anthropometry (height, weight, BMI)"},
+      {"key": "lymph_nodes", "label": "Lymph nodes"}
+    ]},
+    {"title": "❤️ Cardiovascular System", "items": [
+      {"key": "cardio", "label": "Heart auscultation"},
+      {"key": "peripheral_pulse", "label": "Peripheral artery pulse"},
+      {"key": "jvp", "label": "JVP / jugular vein distension"}
+    ]},
+    {"title": "🫁 Respiratory System", "items": [
+      {"key": "resp_auscultation", "label": "Lung auscultation"},
+      {"key": "chest_percussion", "label": "Chest percussion"}
+    ]},
+    {"title": "🩻 Abdomen", "items": [
+      {"key": "abdomen", "label": "Abdominal palpation and percussion"},
+      {"key": "peritoneal", "label": "Signs of peritoneal irritation"},
+      {"key": "liver_spleen", "label": "Liver and spleen palpation"}
+    ]},
+    {"title": "🧠 Neurological Status", "items": [
+      {"key": "neuro", "label": "Consciousness, orientation, reflexes"},
+      {"key": "meningeal", "label": "Meningeal signs"},
+      {"key": "gcs", "label": "Glasgow Coma Scale"}
+    ]},
+    {"title": "🦵 Extremities", "items": [
+      {"key": "extremities", "label": "Limb exam, edema, pulsation"},
+      {"key": "feet", "label": "Foot exam and sensation"},
+      {"key": "injection_sites", "label": "Injection sites (lipohypertrophy)"}
+    ]},
+    {"title": "🦋 Endocrine Status, Head and Neck", "items": [
+      {"key": "endocrine_status", "label": "Endocrine status (fat distribution, striae, muscle strength, tremor)"},
+      {"key": "thyroid_palpation", "label": "Thyroid gland palpation"},
+      {"key": "fundoscopy", "label": "Fundoscopy"},
+      {"key": "throat", "label": "Throat and tonsil exam"}
+    ]}
+  ],
+  "labs": [
+    {"title": "🩸 Complete Blood Count", "items": [
+      {"key": "cbc", "label": "CBC (complete blood count)"},
+      {"key": "wbc_diff", "label": "WBC differential"},
+      {"key": "esr", "label": "ESR"},
+      {"key": "coagulation", "label": "Coagulogram"}
+    ]},
+    {"title": "🍬 Carbohydrate Metabolism", "items": [
+      {"key": "glucose", "label": "Blood glucose"},
+      {"key": "hba1c", "label": "HbA1c"},
+      {"key": "insulin", "label": "Insulin"},
+      {"key": "c_peptide", "label": "C-peptide"},
+      {"key": "ogtt", "label": "Glucose tolerance test"},
+      {"key": "cgm", "label": "CGM / flash glucose monitoring report"},
+      {"key": "diabetes_questionnaire", "label": "Type 1 diabetes patient questionnaire"}
+    ]},
+    {"title": "🧬 Blood Chemistry", "items": [
+      {"key": "electrolytes", "label": "Electrolytes (K⁺, Na⁺, Cl⁻)"},
+      {"key": "kidney", "label": "Kidney function (urea, creatinine, eGFR)"},
+      {"key": "liver", "label": "Liver function (ALT, AST, bilirubin)"},
+      {"key": "magnesium", "label": "Blood magnesium"},
+      {"key": "calcium", "label": "Total and ionized calcium"},
+      {"key": "phosphate", "label": "Phosphorus"},
+      {"key": "protein", "label": "Total protein, albumin"}
+    ]},
+    {"title": "⚗️ Acid-Base Status", "items": [
+      {"key": "abg", "label": "Arterial blood gas"},
+      {"key": "lactate", "label": "Lactate"},
+      {"key": "osmolality", "label": "Blood osmolality"}
+    ]},
+    {"title": "🧫 Urinalysis", "items": [
+      {"key": "urinalysis", "label": "Urinalysis (UA)"},
+      {"key": "microalbumin", "label": "Microalbuminuria"},
+      {"key": "urine_culture", "label": "Urine culture"}
+    ]},
+    {"title": "🧪 Lipid Profile & Inflammation", "items": [
+      {"key": "lipids", "label": "Lipid panel (TC, LDL, HDL, TG)"},
+      {"key": "crp", "label": "CRP"},
+      {"key": "procalcitonin", "label": "Procalcitonin"}
+    ]},
+    {"title": "🦋 Endocrine Hormones", "items": [
+      {"key": "thyroid", "label": "TSH, T3, T4"},
+      {"key": "cortisol_morning", "label": "Morning cortisol"},
+      {"key": "acth", "label": "ACTH"},
+      {"key": "dexamethasone_test", "label": "1 mg overnight dexamethasone suppression test"},
+      {"key": "urine_cortisol", "label": "24-hour urinary free cortisol"},
+      {"key": "metanephrines", "label": "Plasma metanephrines"},
+      {"key": "aldosterone_renin", "label": "Aldosterone, renin, aldosterone-renin ratio"},
+      {"key": "saline_suppression", "label": "Saline infusion (suppression) test"},
+      {"key": "dheas", "label": "DHEA-S"},
+      {"key": "androgens", "label": "Testosterone, androstenedione"},
+      {"key": "gad_ica", "label": "GAD, ICA antibodies"}
+    ]},
+    {"title": "❤️ Cardiac Markers", "items": [
+      {"key": "troponin", "label": "Troponin"},
+      {"key": "ntprobnp", "label": "NT-proBNP"},
+      {"key": "ddimer", "label": "D-dimer"}
+    ]},
+    {"title": "📈 Instrumental", "items": [
+      {"key": "ecg", "label": "ECG"},
+      {"key": "cxr", "label": "Chest X-ray"},
+      {"key": "abdo_us", "label": "Abdominal ultrasound"},
+      {"key": "thyroid_us", "label": "Thyroid ultrasound"},
+      {"key": "echo", "label": "Echocardiography"},
+      {"key": "brain_ct", "label": "Brain CT"},
+      {"key": "abdo_ct", "label": "Abdominal CT"},
+      {"key": "adrenal_ct", "label": "CT adrenal protocol"},
+      {"key": "adrenal_mri", "label": "MRI adrenal"},
+      {"key": "mibg", "label": "MIBG scintigraphy"},
+      {"key": "avs", "label": "Adrenal vein sampling"},
+      {"key": "staging_ct", "label": "Staging CT (chest, abdomen, pelvis)"},
+      {"key": "pituitary_mri", "label": "MRI pituitary"},
+      {"key": "abpi", "label": "Ankle-brachial pressure index (ABPI)"},
+      {"key": "retinal_screening", "label": "Retinal screening (fundus)"}
+    ]}
+  ]
+}

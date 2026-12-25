@@ -428,16 +428,27 @@
 
           <!-- RESUME -->
           <div class="resume-banner" id="resume-banner">
-            <div class="resume-title" data-key="resume_title">⚠️ Unfinished session found</div>
+            <div class="resume-title" data-key="resume_title">You are signed in on this device as</div>
             <div class="resume-name-txt" id="resume-name"></div>
             <div class="resume-btns">
-              <button class="resume-btn yes" onclick="resumeSession()" data-key="resume_yes">Continue</button>
-              <button class="resume-btn no" onclick="clearAndReset()" data-key="resume_no">Not me</button>
+              <button class="resume-btn yes" id="resume-btn-yes" data-key="resume_yes">Continue</button>
+              <button class="resume-btn no" onclick="cabinetLogout()" data-key="resume_no">Not me</button>
             </div>
           </div>
 
           <!-- LOGIN -->
-          <div id="form-login" class="form active">
+          <div id="form-token" class="form active">
+            <div class="field-wrap">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1M4 7h16v13H4z" stroke="currentColor" stroke-width="1.8"/><path d="M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="field-inp" id="login-token" type="password" placeholder="Access token" aria-label="Access token" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="err-msg" id="err-login-token">Enter the access token from your instructor</div>
+            <button class="primary-btn green" id="token-btn" onclick="loginWithToken()" data-key="login_btn">Log in →</button>
+            <button type="button" class="forgot-link" onclick="showForm('form-login')">I have an ID and a password</button>
+          </div>
+
+          <!-- LOGIN WITH A PASSWORD (students who have not been given a token yet) -->
+          <div id="form-login" class="form">
             <div class="field-wrap">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" stroke="currentColor" stroke-width="1.8"/></svg>
               <input class="field-inp" id="login-id" type="text" placeholder="Your ID, e.g. STU-001" autocomplete="username" autocapitalize="characters" spellcheck="false">
@@ -449,6 +460,7 @@
             </div>
             <div class="err-msg" id="err-login-password" data-key="err_password_empty">Enter your password</div>
             <button class="primary-btn green" id="login-btn" onclick="login()" data-key="login_btn">Log in →</button>
+            <button type="button" class="forgot-link" onclick="showForm('form-token')">I have an access token</button>
             <button type="button" class="forgot-link" onclick="toggleForgot()" data-key="forgot_link">Forgot password?</button>
             <div class="forgot-hint" id="forgot-hint" data-key="forgot_hint">Contact your instructor: they will reset your password and give you a temporary one. After signing in with it you will set a new password right away.</div>
           </div>
@@ -631,10 +643,6 @@
 
 
 <script>
-const BACKEND_URL = ''; // same service serves the pages and the API
-const SESSION_KEY = 'med_sim_session';
-const SESSION_TIMEOUT = 45 * 60 * 1000;
-
 const T = {
   en: {
     brand:'Patient Simulator', brand_sub:'Clinical Training Platform',
@@ -664,7 +672,7 @@ const T = {
     banner:'All key stages of learning — in one system: from practice to result evaluation',
     ptab_info:'About', ptab_auth:'Log in',
     auth_title:'Sign in', auth_sub:'Sign in to continue learning',
-    resume_title:'⚠️ Unfinished session found', resume_yes:'Continue', resume_no:'Not me',
+    resume_title:'You are signed in on this device as', resume_yes:'Continue', resume_no:'Not me',
     tab_login:'Log in', tab_reg:'Sign up',
     login_btn:'Log in →', or:'or', sso:'Sign in with SSO',
     forgot_link:'Forgot password?', forgot_hint:'Contact your instructor: they will reset your password and give you a temporary one. After signing in with it you will set a new password right away.',
@@ -699,17 +707,32 @@ function setLang(lang) {
   });
 }
 
-function getSession() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SESSION_KEY)||'null');
-    if (!s || Date.now()-s.timestamp>SESSION_TIMEOUT) { clearSession(); return null; }
-    return s;
-  } catch { return null; }
+// ── SERVER ────────────────────────────────────────────
+// Who is signed in is known only to the server (an HttpOnly cookie).
+let currentLogin = null;
+
+async function api(path, body) {
+  const res = await fetch('/api' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  if (res.status === 401 && currentLogin) location.reload(); // the session has ended
+  const data = await res.json();
+  if (!res.ok) throw Object.assign(new Error(data.detail || `HTTP ${res.status}`), { status: res.status });
+  return data;
 }
-function saveSession(d) { localStorage.setItem(SESSION_KEY, JSON.stringify({...d, timestamp:Date.now()})); }
-function clearSession() { localStorage.removeItem(SESSION_KEY); }
-function resumeSession() { const s=getSession(); if(s) showCabinet(s); }
-function clearAndReset() { clearSession(); document.getElementById('resume-banner').classList.remove('show'); }
+
+// Signing in may be what wakes the server up, so a lost connection is tried again.
+async function signIn(path, body) {
+  for (let i = 0; ; i++) {
+    try {
+      return await api(path, body);
+    } catch (e) {
+      if (e.status) throw e;
+      if (i === 2) throw new Error(T.en.err_conn);
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
 
 function switchPageTab(tab) {
   document.getElementById('ptab-info').classList.toggle('active', tab === 'info');
@@ -723,10 +746,8 @@ function escapeHtml(str) {
   return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-// Case picker: list in cases/index.json, case data in cases/<id>.json
 const CASE_PICKER_TEXT = { en: { title: 'Choose a case', go: 'Start →', error: 'Failed to load the list of cases.', empty: 'No cases yet.' } };
 async function startCase() {
-  const s = getSession(); if (!s) return;
   const picker = document.getElementById('case-picker');
   if (picker.style.display !== 'none') { picker.style.display = 'none'; return; }
   const lang = 'en';
@@ -736,14 +757,13 @@ async function startCase() {
   list.innerHTML = `<div class="cab-loading">${T.en.cab_loading}</div>`;
   picker.style.display = 'block';
   try {
-    const res = await fetch('cases/index.json', { cache: 'no-cache' });
-    const cases = await res.json();
+    const cases = await api('/cases');
     if (!cases.length) { list.innerHTML = `<div class="cab-empty">${t.empty}</div>`; return; }
     list.innerHTML = cases.map(c => `
-      <div class="case-card" onclick="goToExam(getSession(), '${encodeURIComponent(c.id)}')">
+      <div class="case-card" onclick="location.href='exam.html?case=${encodeURIComponent(c.id)}'">
         <div>
-          <div class="case-card-spec">${escapeHtml(c.specialty?.en || c.specialty || '')}</div>
-          <div class="case-card-teaser">${escapeHtml(c.teaser?.en || c.teaser || '')}</div>
+          <div class="case-card-spec">${escapeHtml(c.specialty)}</div>
+          <div class="case-card-teaser">${escapeHtml(c.teaser)}</div>
         </div>
         <div class="case-card-go">${t.go}</div>
       </div>`).join('');
@@ -751,13 +771,6 @@ async function startCase() {
     list.innerHTML = `<div class="cab-empty">${t.error}</div>`;
   }
 }
-function goToExam(s, caseId) {
-  if (!s) return;
-  saveSession(s);
-  const casePart = caseId ? `&case=${caseId}` : '';
-  window.location.href = `exam.html?student_id=${s.student_id}&name=${encodeURIComponent(s.login)}${casePart}`;
-}
-
 function getLoginId() { return (document.getElementById('login-id')?.value||'').replace(/\s+/g,'').toUpperCase(); }
 function validLoginId(v) { return /^[A-Z]{2,5}-\d{1,5}$/.test(v); }
 function setErr(iid,eid,show) {
@@ -765,16 +778,29 @@ function setErr(iid,eid,show) {
   document.getElementById(eid)?.classList.toggle('show',show);
 }
 
-async function apiCall(url, body) {
-  for(let i=0;i<3;i++) {
-    try {
-      if(i>0) await new Promise(r=>setTimeout(r,2000));
-      const res=await fetch(BACKEND_URL+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-      let data = {};
-      try { data = await res.json(); } catch { data = {detail: res.statusText || 'Server error'}; }
-      return {ok:res.ok, data};
-    } catch(e) { if(i===2) throw e; }
-  }
+function showForm(id) {
+  document.querySelectorAll('.form').forEach(f => f.classList.toggle('active', f.id === id));
+  document.querySelector(`#${id} input`).focus();
+}
+
+// Runs a sign-in step with its button busy and shows the reason if it fails.
+async function busy(btnId, label, step) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try { await step(); } catch (e) { alert(e.message); }
+  btn.disabled = false; btn.textContent = label;
+}
+
+async function loginWithToken() {
+  const input = document.getElementById('login-token');
+  const token = input.value.trim();
+  setErr('login-token', 'err-login-token', !token);
+  if (!token) return;
+  await busy('token-btn', T.en.login_btn, async () => {
+    const { login } = await signIn('/login', { token });
+    input.value = '';
+    showCabinet(login);
+  });
 }
 
 async function login() {
@@ -784,26 +810,17 @@ async function login() {
   setErr('login-id','err-login-id',!validLoginId(loginId)); if(!validLoginId(loginId)) err=true;
   setErr('login-password','err-login-password',!password); if(!password) err=true;
   if(err) return;
-  const btn=document.getElementById('login-btn');
-  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-  try {
-    const {ok,data}=await apiCall('/api/login',{login:loginId,password});
-    if(!ok) alert(data.detail||T.en.err_wrong);
-    else if(data.must_change_password) { pendingPasswordChange={login:loginId,old_password:password,data}; showChangePassword(); }
-    else { const s={student_id:data.student_id,login:data.login}; saveSession(s); showCabinet(s); }
-  } catch { alert(T.en.err_conn); }
-  btn.disabled=false; btn.textContent=T.en.login_btn;
+  await busy('login-btn', T.en.login_btn, async () => {
+    const data = await signIn('/login', { login: loginId, password });
+    if (data.must_change_password) { pendingPasswordChange = { login: loginId, old_password: password }; showForm('form-change-pass'); }
+    else showCabinet(data.login);
+  });
 }
 
 // Password reset: an admin issues a temporary password; after signing in
 // with it the student sets a new one.
 let pendingPasswordChange=null;
 function toggleForgot() { document.getElementById('forgot-hint').classList.toggle('show'); }
-function showChangePassword() {
-  document.querySelectorAll('.form').forEach(f=>f.classList.remove('active'));
-  document.getElementById('form-change-pass').classList.add('active');
-  document.getElementById('new-password').focus();
-}
 async function changePassword() {
   if(!pendingPasswordChange) return;
   const p1=document.getElementById('new-password').value, p2=document.getElementById('new-password2').value;
@@ -811,24 +828,12 @@ async function changePassword() {
   const msg = p1.length<6 ? T.en.err_new_short : (p1!==p2 ? T.en.err_new_mismatch : '');
   errEl.textContent=msg; errEl.style.display=msg?'block':'none';
   if(msg) return;
-  const btn=document.getElementById('change-pass-btn');
-  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
-  try {
-    const {login:loginId,old_password,data:u}=pendingPasswordChange;
-    const {ok,data}=await apiCall('/api/change-password',{login:loginId,old_password,new_password:p1});
-    if(!ok) alert(data.detail||T.en.err_conn);
-    else {
-      pendingPasswordChange=null;
-      document.getElementById('form-change-pass').classList.remove('active');
-      document.getElementById('form-login').classList.add('active');
-      const s={student_id:u.student_id,login:u.login};
-      saveSession(s); showCabinet(s);
-    }
-  } catch { alert(T.en.err_conn); }
-  btn.disabled=false; btn.textContent=T.en.change_pass_btn;
+  await busy('change-pass-btn', T.en.change_pass_btn, async () => {
+    const { login } = await signIn('/change-password', { ...pendingPasswordChange, new_password: p1 });
+    pendingPasswordChange = null;
+    showCabinet(login);
+  });
 }
-
-
 
 // ── CABINET ───────────────────────────────────────────
 function formatCabDate(iso) {
@@ -836,17 +841,17 @@ function formatCabDate(iso) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-async function showCabinet(session) {
+async function showCabinet(login) {
+  currentLogin = login;
   window.scrollTo(0, 0);
   document.getElementById('cabinet-screen').style.display = 'flex';
-  document.getElementById('cab-name').textContent = session.login;
+  document.getElementById('cab-name').textContent = login;
   const showFb = () => document.getElementById('fb-float-btn')?.classList.add('show');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showFb); else showFb();
   document.getElementById('cab-history-list').innerHTML = '<div class="cab-loading" data-key="cab_loading">Loading...</div>';
 
   try {
-    const res = await fetch(`${BACKEND_URL}/api/student-history?student_id=${session.student_id}`);
-    const data = await res.json();
+    const data = await api('/attempts');
     const stats = data.stats || {};
     const attempts = data.attempts || [];
 
@@ -881,9 +886,15 @@ async function openReviewScreen(attemptId) {
   document.getElementById('review-content').style.display = 'none';
 
   try {
-    const res = await fetch(`${BACKEND_URL}/api/attempt-detail?attempt_id=${attemptId}`);
-    const a = await res.json();
+    const a = await api(`/attempts/${attemptId}`);
     renderReview(a);
+    if (a.status === 'submitted') { // the work is saved, but the AI review failed at the time
+      showReviewPoints([], []);
+      document.getElementById('rv-positive').textContent = 'The review is being prepared...';
+      const { evaluation } = await api(`/attempts/${attemptId}/review`, {}).catch(e => ({ evaluation: e }));
+      if (evaluation instanceof Error) document.getElementById('rv-positive').textContent = evaluation.message;
+      else showReviewPoints(evaluation.positive_points, evaluation.negative_points);
+    }
   } catch (e) {
     document.getElementById('review-loading').textContent = 'Could not load the attempt';
   }
@@ -894,6 +905,15 @@ function closeReviewScreen() {
   document.getElementById('cabinet-screen').style.display = 'flex';
 }
 
+function showReviewPoints(positive, negative) {
+  document.getElementById('rv-positive').innerHTML = positive.length
+    ? positive.map(p => `<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
+    : `<div class="point-item good">Nothing noted</div>`;
+  document.getElementById('rv-negative').innerHTML = negative.length
+    ? negative.map(p => `<div class="point-item bad">⚠️ ${escapeHtml(p)}</div>`).join('')
+    : `<div class="point-item bad">No errors noted</div>`;
+}
+
 function renderReview(a) {
   document.getElementById('review-loading').style.display = 'none';
   document.getElementById('review-content').style.display = 'block';
@@ -902,14 +922,7 @@ function renderReview(a) {
   document.getElementById('rv-date').textContent = formatCabDate(a.finished_at);
 
   const ev = a.evaluation || {};
-
-  document.getElementById('rv-positive').innerHTML = (ev.positive_points || []).length
-    ? ev.positive_points.map(p => `<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
-    : `<div class="point-item good">Nothing noted</div>`;
-
-  document.getElementById('rv-negative').innerHTML = (ev.negative_points || []).length
-    ? ev.negative_points.map(p => `<div class="point-item bad">⚠️ ${escapeHtml(p)}</div>`).join('')
-    : `<div class="point-item bad">No errors noted</div>`;
+  showReviewPoints(ev.positive_points || [], ev.negative_points || []);
 
   const blocks = a.blocks || {};
   const anamnesis = blocks.anamnesis || {};
@@ -940,13 +953,14 @@ function renderReview(a) {
 }
 
 
-function cabinetLogout() {
-  clearSession();
-  document.getElementById('cabinet-screen').style.display = 'none';
-  location.reload();
+async function cabinetLogout() {
+  try {
+    await api('/logout', {});
+    location.reload();
+  } catch (e) {
+    alert(T.en.err_conn); // still signed in: do not pretend otherwise
+  }
 }
-
-
 
 // ── CLEAR BUTTON (×) FOR TEXT INPUTS ─────────────────
 function setupClearButton(inputId) {
@@ -989,18 +1003,10 @@ function closeFeedbackModal() {
 async function submitFeedback() {
   const message = document.getElementById('fb-text').value.trim();
   if (!message) return;
-  const session = getSession();
   const btn = document.getElementById('fb-submit-btn');
   btn.disabled = true; btn.textContent = 'Sending...';
   try {
-    await fetch(`${BACKEND_URL}/api/feedback`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        student_id: session?.student_id,
-        message,
-        page: 'index.html (' + (document.getElementById('cabinet-screen')?.style.display === 'flex' ? 'dashboard' : 'home') + ')'
-      })
-    });
+    await api('/feedback', { message, page: 'index.html (dashboard)' });
     document.getElementById('fb-text').style.display = 'none';
     document.querySelector('.fb-modal-btns').style.display = 'none';
     document.getElementById('fb-sent-msg').style.display = 'block';
@@ -1011,31 +1017,28 @@ async function submitFeedback() {
   btn.disabled = false; btn.textContent = 'Send';
 }
 
-(function init() {
+(async function init() {
   setLang('en');
-
-  // Back to the dashboard right after finishing a case (no login screen flash)
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('autologin') === '1' && urlParams.get('student_id')) {
-    const sessionFromUrl = {
-      student_id: urlParams.get('student_id'),
-      login: urlParams.get('name') || getSession()?.login || 'Student'
-    };
-    saveSession(sessionFromUrl);
-    showCabinet(sessionFromUrl);
-    history.replaceState(null, '', window.location.pathname);
-    return;
-  }
-
-  const s=getSession();
-  if(s) { document.getElementById('resume-name').textContent=s.login||''; document.getElementById('resume-banner').classList.add('show'); }
-  else { setTimeout(() => document.getElementById('login-id')?.focus(), 300); }
+  localStorage.removeItem('med_sim_session'); // left by the previous version
   ['login-id'].forEach(setupClearButton);
   document.getElementById('login-id')?.addEventListener('input', e => e.target.classList.remove('error'));
   document.addEventListener('keydown', e => {
-    if(e.key!=='Enter') return;
-    if(document.getElementById('form-change-pass').classList.contains('active')) changePassword(); else login();
+    if(e.key!=='Enter' || !e.target.matches('.field-inp')) return;
+    if(document.getElementById('form-change-pass').classList.contains('active')) changePassword();
+    else if(document.getElementById('form-login').classList.contains('active')) login();
+    else loginWithToken();
   });
+
+  const { login } = await api('/me').catch(() => ({}));
+  if (!login) { document.getElementById('login-token').focus(); return; }
+  if (location.hash === '#dashboard') { // back from a case
+    history.replaceState(null, '', location.pathname);
+    showCabinet(login);
+    return;
+  }
+  document.getElementById('resume-name').textContent = login;
+  document.getElementById('resume-btn-yes').onclick = () => showCabinet(login);
+  document.getElementById('resume-banner').classList.add('show');
 })();
 </script>
 

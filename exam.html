@@ -93,7 +93,7 @@
   .col-locked-msg .lock-ic { font-size: 24px; }
 
   .col-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .patient-photo { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; object-fit: cover; max-height: 260px; }
+
   .col-footer { padding: 10px 12px; border-top: 1px solid var(--border); flex-shrink: 0; }
 
   /* CHAT (reused for anamnesis + exam blocks) */
@@ -361,6 +361,7 @@
     <div class="ic">⏱</div>
     <div style="font-weight:700;margin-bottom:6px;" id="timeup-title-text"></div>
     <div style="font-size:13px;color:var(--text2);margin-bottom:16px;" id="timeup-desc-text"></div>
+    <button class="primary-btn" id="save-retry-btn" style="display:none;margin-bottom:16px;" onclick="finishAllBlocks()"></button>
     <div class="typing-dots" style="justify-content:center;"><span></span><span></span><span></span></div>
   </div>
 </div>
@@ -394,35 +395,26 @@
 </div>
 
 <script>
-const BACKEND_URL = ''; // same service serves the pages and the API
-
 // English-only version
 const currentLang = 'en';
 
-// ── CASE (loaded from cases/<id>.json) ────────────────
-// Список кейсов — cases/index.json, данные кейса — cases/<id>.json (ru/en).
-const DEFAULT_CASE_ID = '';
-const CASE_ID = (() => {
-  const id = new URLSearchParams(window.location.search).get('case') || DEFAULT_CASE_ID;
-  return /^[a-z0-9-]+$/.test(id) ? id : DEFAULT_CASE_ID;
-})();
-let CASE = null;          // данные кейса на текущем языке
-let CASE_PHOTO = null;    // фото пациента для блока «Осмотр» (необязательно)
-let CASE_CONTEXT = '';    // эталон для оценки на бэкенде
-let SYSTEM_PROMPT = '';   // промпт ИИ-пациента
-
-async function loadCase() {
-  const res = await fetch(`cases/${CASE_ID}.json`, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`case ${CASE_ID}: HTTP ${res.status}`);
+// ── SERVER ────────────────────────────────────────────
+// The page never receives the full case: the server sends only what the student has opened.
+async function api(path, body) {
+  const res = await fetch('/api' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  if (res.status === 401) window.location.href = 'index.html';
   const data = await res.json();
-  CASE = data.en;
-  CASE_PHOTO = data.photo || null;
-  CASE_CONTEXT = buildCaseContext();
-  SYSTEM_PROMPT = buildSystemPrompt();
-  initStageMinutes();
+  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+  return data;
 }
 
-// Материалы и задания этапа из кейса (cases/<id>.json → stages[blockId]):
+const CASE_ID = new URLSearchParams(window.location.search).get('case') || '';
+let ATTEMPT_ID = null;
+let CASE = null;          // what the server has opened so far
+
+// Материалы и задания этапа из кейса (stages[blockId]):
 // materials выдаются студенту сразу, question — письменное задание этапа.
 function renderStageMaterials(blockId) {
   const m = CASE.stages?.[blockId]?.materials;
@@ -436,36 +428,11 @@ function renderStageMaterials(blockId) {
 function renderStageTask(blockId) {
   const q = CASE.stages?.[blockId]?.question;
   if (!q) return '';
-  blockData[blockId].task_question = q;
   return `<div class="col-textarea-wrap stage-task">
     <label for="task-${blockId}">✍️ ${escapeHtml(q)}</label>
     <textarea class="col-textarea" id="task-${blockId}" style="min-height:90px;" placeholder="${L.task_placeholder}"
       oninput="blockData['${blockId}'].task_answer = this.value.trim()"></textarea>
   </div>`;
-}
-
-// Исследования, которые студент может назначить сам: без тех, что уже
-// выданы как материалы этапа (с теми же картинками).
-function labsNotShown() {
-  const shownSrc = new Set(Object.values(CASE.stages || {}).flatMap(st => (st.materials?.images || []).map(i => i.src)));
-  return Object.entries(CASE.labs || {})
-    .filter(([, v]) => !(v.images || []).some(i => shownSrc.has(i.src)))
-    .map(([k]) => k);
-}
-
-function buildCaseContext() {
-  const p = CASE.patient;
-  const h = CASE.history;
-  const shown = Object.entries(CASE.stages || {}).filter(([, st]) => st.materials)
-    .map(([id, st]) => `${id}: ${st.materials.title}`).join('; ');
-  return `Patient: ${[p.name, p.age, p.gender, p.occupation].filter(Boolean).join(', ')}.
-Available history (the patient knows ONLY this; anything else they answer "I don't know"):
-${caseDataLines(h, ['Complaint','Medical history','Medications','Allergies','Family history','Social history','Additional details'])}
-Exam items with recorded findings (for reference, not a required list): ${Object.keys(CASE.exam || {}).join(', ') || '-'}
-Investigations with recorded results (for reference, not a required list): ${labsNotShown().join(', ') || '-'}${shown ? `\nMaterials shown to the student automatically (not ordered by them): ${shown}` : ''}
-Correct diagnosis: ${CASE.correct_diagnosis}
-Key points: ${CASE.key_points.join(' | ')}
-This is an English-only exam: answers written in another language are not accepted and count as not given.`;
 }
 
 // ── ENGLISH-ONLY ANSWERS ──────────────────────────────
@@ -515,7 +482,7 @@ function initStageMinutes() {
   // A case may suggest a split (stages[id].duration, in seconds); use it if it fits.
   const suggested = {};
   BLOCKS.forEach(b => {
-    const d = CASE?.stages?.[b.id]?.duration;
+    const d = CASE?.durations?.[b.id];
     suggested[b.id] = d ? Math.max(MIN_STAGE_MINUTES, Math.round(d / 60)) : DEFAULT_STAGE_MINUTES[b.id];
   });
   const total = Object.values(suggested).reduce((a, b) => a + b, 0);
@@ -573,158 +540,9 @@ function applyStageMinutes() {
   BLOCKS.forEach(b => { b.duration = stageMinutes[b.id] * 60; blockTimers[b.id] = b.duration; });
 }
 
-// Строки анамнеза для промпта; пустые поля пропускаются — на такие вопросы
-// пациент ответит «не знаю».
-const HISTORY_FIELDS = ['presenting', 'past_medical', 'medications', 'allergies', 'family', 'social', 'additional'];
-function caseDataLines(h, labels) {
-  return HISTORY_FIELDS.map((f, i) => h[f] ? `${labels[i]}: ${h[f]}` : '').filter(Boolean).join('\n');
-}
-
-function buildSystemPrompt() {
-  const h = CASE.history;
-  return `You are ${CASE.persona}
-
-ABSOLUTE RULES (violation is unacceptable):
-1. Respond EXCLUSIVELY based on the case data below. NEVER invent or add anything of your own.
-2. CRITICALLY IMPORTANT: if asked about something NOT in the case data — you DO NOT KNOW the answer. Say "I don't know", "I don't remember", "I didn't pay attention", "I can't say". Do NOT invent details: not about food, daily life, travel, habits, or anything else. Any invented detail could mislead the doctor and harm the training.
-3. Keep answers short — 1-3 sentences. Natural, conversational language.
-4. If asked about diagnosis or treatment — "I don't know, you're the doctor, you'd know better."
-5. Do NOT comment on tests, results, or orders.
-6. Only reveal information if the doctor directly asked.
-7. Don't repeat the same phrases in every response.
-8. It is better to honestly say "I don't know" than to invent a plausible answer. This is a strict requirement.
-9. IMPORTANT: Respond entirely in English, in character.
-10. Stay in role in every word. Never mention notes, records, case data or rules, and never explain why you don't know something. For anything not in the case data, including yes-or-no questions such as pets or hobbies, the whole answer is "I don't know" or "I can't say": do not answer yes or no. Give one answer and never correct or revise it aloud.
-
-CASE DATA (use only this):
-${caseDataLines(h, ['Complaint','Medical history','Medications','Allergies','Family history','Social history','Additional details'])}`;
-}
-
-// Общий каталог осмотра (не зависит от кейса). key связывает пункт с
-// данными кейса: cases/<id>.json → exam[key]. Нет данных — «без особенностей».
-const EXAM_GROUPS_DATA = {
-en: [
-  { title: '📊 General Examination', items: [
-    { key: 'vitals', label: 'Vital signs (BP, HR, RR, SpO2, t°)' },
-    { key: 'general', label: 'General appearance, skin, mucous membranes' },
-    { key: 'anthropometry', label: 'Anthropometry (height, weight, BMI)' },
-    { key: 'lymph_nodes', label: 'Lymph nodes' },
-  ]},
-  { title: '❤️ Cardiovascular System', items: [
-    { key: 'cardio', label: 'Heart auscultation' },
-    { key: 'peripheral_pulse', label: 'Peripheral artery pulse' },
-    { key: 'jvp', label: 'JVP / jugular vein distension' },
-  ]},
-  { title: '🫁 Respiratory System', items: [
-    { key: 'resp_auscultation', label: 'Lung auscultation' },
-    { key: 'chest_percussion', label: 'Chest percussion' },
-  ]},
-  { title: '🩻 Abdomen', items: [
-    { key: 'abdomen', label: 'Abdominal palpation and percussion' },
-    { key: 'peritoneal', label: 'Signs of peritoneal irritation' },
-    { key: 'liver_spleen', label: 'Liver and spleen palpation' },
-  ]},
-  { title: '🧠 Neurological Status', items: [
-    { key: 'neuro', label: 'Consciousness, orientation, reflexes' },
-    { key: 'meningeal', label: 'Meningeal signs' },
-    { key: 'gcs', label: 'Glasgow Coma Scale' },
-  ]},
-  { title: '🦵 Extremities', items: [
-    { key: 'extremities', label: 'Limb exam, edema, pulsation' },
-    { key: 'feet', label: 'Foot exam and sensation' },
-    { key: 'injection_sites', label: 'Injection sites (lipohypertrophy)' },
-  ]},
-  { title: '🦋 Endocrine Status, Head and Neck', items: [
-    { key: 'endocrine_status', label: 'Endocrine status (fat distribution, striae, muscle strength, tremor)' },
-    { key: 'thyroid_palpation', label: 'Thyroid gland palpation' },
-    { key: 'fundoscopy', label: 'Fundoscopy' },
-    { key: 'throat', label: 'Throat and tonsil exam' },
-  ]}
-]
-};
-const EXAM_GROUPS = EXAM_GROUPS_DATA[currentLang];
-
-// Общий каталог анализов и исследований (не зависит от кейса — не подсказка).
-// key → cases/<id>.json → labs[key]. Нет данных — «без патологии».
-const LAB_GROUPS_DATA = {
-en: [
-  { title: '🩸 Complete Blood Count', items: [
-    { key: 'cbc', label: 'CBC (complete blood count)' },
-    { key: 'wbc_diff', label: 'WBC differential' },
-    { key: 'esr', label: 'ESR' },
-    { key: 'coagulation', label: 'Coagulogram' },
-  ]},
-  { title: '🍬 Carbohydrate Metabolism', items: [
-    { key: 'glucose', label: 'Blood glucose' },
-    { key: 'hba1c', label: 'HbA1c' },
-    { key: 'insulin', label: 'Insulin' },
-    { key: 'c_peptide', label: 'C-peptide' },
-    { key: 'ogtt', label: 'Glucose tolerance test' },
-    { key: 'cgm', label: 'CGM / flash glucose monitoring report' },
-    { key: 'diabetes_questionnaire', label: 'Type 1 diabetes patient questionnaire' },
-  ]},
-  { title: '🧬 Blood Chemistry', items: [
-    { key: 'electrolytes', label: 'Electrolytes (K⁺, Na⁺, Cl⁻)' },
-    { key: 'kidney', label: 'Kidney function (urea, creatinine, eGFR)' },
-    { key: 'liver', label: 'Liver function (ALT, AST, bilirubin)' },
-    { key: 'magnesium', label: 'Blood magnesium' },
-    { key: 'calcium', label: 'Total and ionized calcium' },
-    { key: 'phosphate', label: 'Phosphorus' },
-    { key: 'protein', label: 'Total protein, albumin' },
-  ]},
-  { title: '⚗️ Acid-Base Status', items: [
-    { key: 'abg', label: 'Arterial blood gas' },
-    { key: 'lactate', label: 'Lactate' },
-    { key: 'osmolality', label: 'Blood osmolality' },
-  ]},
-  { title: '🧫 Urinalysis', items: [
-    { key: 'urinalysis', label: 'Urinalysis (UA)' },
-    { key: 'microalbumin', label: 'Microalbuminuria' },
-    { key: 'urine_culture', label: 'Urine culture' },
-  ]},
-  { title: '🧪 Lipid Profile & Inflammation', items: [
-    { key: 'lipids', label: 'Lipid panel (TC, LDL, HDL, TG)' },
-    { key: 'crp', label: 'CRP' },
-    { key: 'procalcitonin', label: 'Procalcitonin' },
-  ]},
-  { title: '🦋 Endocrine Hormones', items: [
-    { key: 'thyroid', label: 'TSH, T3, T4' },
-    { key: 'cortisol_morning', label: 'Morning cortisol' },
-    { key: 'acth', label: 'ACTH' },
-    { key: 'dexamethasone_test', label: '1 mg overnight dexamethasone suppression test' },
-    { key: 'urine_cortisol', label: '24-hour urinary free cortisol' },
-    { key: 'metanephrines', label: 'Plasma metanephrines' },
-    { key: 'aldosterone_renin', label: 'Aldosterone, renin, aldosterone-renin ratio' },
-    { key: 'saline_suppression', label: 'Saline infusion (suppression) test' },
-    { key: 'dheas', label: 'DHEA-S' },
-    { key: 'androgens', label: 'Testosterone, androstenedione' },
-    { key: 'gad_ica', label: 'GAD, ICA antibodies' },
-  ]},
-  { title: '❤️ Cardiac Markers', items: [
-    { key: 'troponin', label: 'Troponin' },
-    { key: 'ntprobnp', label: 'NT-proBNP' },
-    { key: 'ddimer', label: 'D-dimer' },
-  ]},
-  { title: '📈 Instrumental', items: [
-    { key: 'ecg', label: 'ECG' },
-    { key: 'cxr', label: 'Chest X-ray' },
-    { key: 'abdo_us', label: 'Abdominal ultrasound' },
-    { key: 'thyroid_us', label: 'Thyroid ultrasound' },
-    { key: 'echo', label: 'Echocardiography' },
-    { key: 'brain_ct', label: 'Brain CT' },
-    { key: 'abdo_ct', label: 'Abdominal CT' },
-    { key: 'adrenal_ct', label: 'CT adrenal protocol' },
-    { key: 'adrenal_mri', label: 'MRI adrenal' },
-    { key: 'mibg', label: 'MIBG scintigraphy' },
-    { key: 'avs', label: 'Adrenal vein sampling' },
-    { key: 'staging_ct', label: 'Staging CT (chest, abdomen, pelvis)' },
-    { key: 'pituitary_mri', label: 'MRI pituitary' },
-    { key: 'abpi', label: 'Ankle-brachial pressure index (ABPI)' },
-    { key: 'retinal_screening', label: 'Retinal screening (fundus)' },
-  ]}
-]
-};
-const LAB_GROUPS = LAB_GROUPS_DATA[currentLang];
+// Каталоги осмотра и исследований приходят с сервера при старте; они общие для
+// всех кейсов и не подсказывают, для чего в кейсе есть данные.
+let EXAM_GROUPS = [], LAB_GROUPS = [];
 
 // ── BLOCK CONFIG ──────────────────────────────────────
 const BLOCKS_DATA = {
@@ -740,7 +558,6 @@ const BLOCKS = BLOCKS_DATA[currentLang];
 
 const UI = {
 en: {
-  student_default: 'Student',
   welcome_prefix: 'Welcome,',
   chat_you: 'You', chat_patient: 'Patient',
   rv_empty: 'Empty', rv_none_ordered: 'Nothing ordered', rv_not_specified: 'Not specified',
@@ -750,7 +567,6 @@ en: {
   chat_anamnesis_placeholder: 'Ask about complaints, history...',
   task_placeholder: 'Your answer...',
   next_btn: 'Next →',
-  error_no_response: "Sorry, I didn't catch that...",
   error_connection: 'Connection error. Please try again.',
   label_exam: 'exam', label_labs: 'labs',
   nothing_assigned: 'Nothing assigned yet',
@@ -764,7 +580,8 @@ en: {
   final_treatment_label: 'Management plan for the MDT (clinical and non-clinical)',
   final_treatment_placeholder: 'Detailed plan: further work-up, treatment, follow-up, non-clinical measures, etc.',
   submit_final_btn: 'Finish and get evaluation →', evaluating: 'Evaluating...',
-  eval_failed: 'Failed to get evaluation. Please check your connection.',
+  review_failed: 'Your answers are saved, but the review is not ready yet. Open this attempt from your dashboard later to get it.',
+  save_failed: 'Your answers are not saved yet. Do not close this page: check your connection and try again.', save_retry: 'Try again',
   block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   no_positive: 'No positive points noted', no_negative: 'No mistakes noted',
   page_instruction: 'Instruction', page_results: 'Results', page_case_prefix: 'Case —',
@@ -791,7 +608,7 @@ en: {
   rule4: 'The examination and labs stages show a large general list, not only what applies to this case. Choose thoughtfully.',
   instr_start_btn: 'Start Case →',
   img_zoom_hint: 'Tap the image to zoom',
-  case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.',
+  case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.', case_start_failed: 'Failed to start the case. Please try again.',
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
   back_to_cabinet: '← Back to dashboard',
@@ -805,7 +622,7 @@ const L = UI[currentLang];
 
 let currentBlockIdx = 0;
 let blockData = {
-  anamnesis: { transcript: [], duration_seconds: 0 },
+  anamnesis: { transcript: [], duration_seconds: 0 },  // transcript and ordered: for viewing; the server keeps its own
   exam: { ordered: [], duration_seconds: 0 },
   preliminary_diagnosis: { text: '', duration_seconds: 0 },
   labs: { ordered: [], duration_seconds: 0 },
@@ -814,7 +631,7 @@ let blockData = {
 let blockTimers = {};
 BLOCKS.forEach(b => blockTimers[b.id] = b.duration);
 let activeInterval = null;
-let conversationHistory = []; // Groq context for anamnesis chat
+let unanswered = []; // questions the server has not confirmed: they are sent again with the next one
 let isLoading = false;
 
 function escapeHtml(str) {
@@ -827,10 +644,7 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function getStudentFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  return { student_id: params.get('student_id'), name: params.get('name') || (typeof L !== 'undefined' ? L.student_default : 'Student') };
-}
+let studentName = '';
 
 // ── SCREEN NAV ────────────────────────────────────────
 function showScreen(id) {
@@ -838,7 +652,20 @@ function showScreen(id) {
   document.getElementById(id).classList.add('active');
 }
 
-function startExam() {
+async function startExam() {
+  const btn = document.getElementById('instr-start-btn');
+  btn.disabled = true;
+  try {
+    const opened = await api('/attempts', { case_id: CASE_ID });
+    ATTEMPT_ID = opened.attempt_id;
+    CASE = { ...CASE, ...opened };
+    EXAM_GROUPS = opened.catalogue.exam;
+    LAB_GROUPS = opened.catalogue.labs;
+  } catch (e) {
+    document.getElementById('instr-case').textContent = L.case_start_failed;
+    btn.disabled = false;
+    return;
+  }
   applyStageMinutes();
   showScreen('screen-exam');
   renderProgressBar();
@@ -1009,16 +836,15 @@ function renderChatBlock(blockId, content) {
     <div class="col-body" id="chatbody-${blockId}"></div>
     <div class="col-footer">
       <div class="chat-input-row">
-        <textarea class="chat-input" id="chatinput-${blockId}" rows="1" placeholder="${L.chat_anamnesis_placeholder}"></textarea>
+        <textarea class="chat-input" id="chatinput-${blockId}" rows="1" maxlength="6000" placeholder="${L.chat_anamnesis_placeholder}"></textarea>
         <button class="chat-send" id="chatsend-${blockId}" onclick="sendChatMsg('${blockId}')">➤</button>
       </div>
       <button class="primary-btn next-btn" style="margin-top:8px;" onclick="nextStage()">${L.next_btn}</button>
     </div>
   `;
   const initialMsg = CASE.greeting;
-  if (conversationHistory.length === 0) {
+  if (blockData[blockId].transcript.length === 0) {
     addChatMessage(blockId, 'patient', initialMsg);
-    conversationHistory.push({ role: 'assistant', content: initialMsg });
     const mat = renderStageMaterials(blockId);
     if (mat) {
       const d = document.createElement('div');
@@ -1059,6 +885,13 @@ function showTypingIn(blockId) {
 }
 function hideTypingIn(blockId) { document.getElementById(`typing-${blockId}`)?.remove(); }
 
+// crypto.randomUUID needs https, getRandomValues does not.
+function newId() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+  return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join('');
+}
+
 async function sendChatMsg(blockId) {
   if (isLoading) return;
   const input = document.getElementById(`chatinput-${blockId}`);
@@ -1067,22 +900,15 @@ async function sendChatMsg(blockId) {
   if (!requireEnglish([input.id])) return;
   input.value = ''; input.style.height = 'auto';
   addChatMessage(blockId, 'student', text);
-  conversationHistory.push({ role: 'user', content: text });
+  unanswered.push({ id: newId(), text });
 
   isLoading = true;
   showTypingIn(blockId);
   try {
-    const res = await fetch(`${BACKEND_URL}/api/chat`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...conversationHistory]
-      })
-    });
-    const data = await res.json();
-    const reply = data.choices?.[0]?.message?.content || L.error_no_response;
+    const { turns } = await api(`/attempts/${ATTEMPT_ID}/chat`, { questions: unanswered });
+    unanswered = [];
     hideTypingIn(blockId);
-    addChatMessage(blockId, 'patient', reply);
-    conversationHistory.push({ role: 'assistant', content: reply });
+    turns.filter(t => t.role === 'patient').forEach(t => addChatMessage(blockId, 'patient', t.text));
   } catch (e) {
     hideTypingIn(blockId);
     addChatMessage(blockId, 'system', L.error_connection);
@@ -1090,13 +916,7 @@ async function sendChatMsg(blockId) {
   isLoading = false;
 }
 
-// ── CASE RESULT LOOKUP (осмотр и анализы) ─────────────
-function getCaseResult(blockId, key) {
-  if (!key) return null;
-  const src = blockId === 'exam' ? CASE.exam : CASE.labs;
-  return (src && src[key]) || null;
-}
-
+// ── RESULTS (осмотр и анализы) ────────────────────────
 function renderResultRows(rows) {
   return (rows || []).map(r => `<div class="result-row"><span class="result-key">${escapeHtml(r.k)}</span><div style="text-align:right"><div class="result-val ${r.s || ''}">${escapeHtml(r.v)}</div>${r.r ? `<div class="result-ref">${escapeHtml(r.r)}</div>` : ''}</div></div>`).join('');
 }
@@ -1145,10 +965,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImageVi
 // ── GROUP BLOCK (used by both Осмотр и Анализы) ───────
 function renderGroupBlock(blockId, content, groups) {
   const btnLabel = blockId === 'exam' ? L.assign_exam_btn : L.assign_labs_btn;
-  const photoHtml = blockId === 'exam' && CASE_PHOTO ? `<img src="${encodeURI(CASE_PHOTO)}" alt="${escapeHtml(CASE.patient.name || '')}" class="patient-photo">` : '';
   content.innerHTML = `
     <div class="col-body" id="groupresults-${blockId}">
-      ${photoHtml}
       ${renderStageMaterials(blockId)}
       ${renderStageTask(blockId)}
       <div style="font-size:12px;color:var(--text3);text-align:center;padding:16px 8px;" id="groupempty-${blockId}">${L.nothing_assigned}</div>
@@ -1172,11 +990,10 @@ function openCatalogModal(blockId) {
     <div class="lab-group-static">
       <div class="lab-group-static-title">${g.title}</div>
       ${g.items.map((it, ii) => {
-        const usedKey = it.key || `${g.title}::${it.label}`;
-        const used = modalUsedKeys[blockId].has(usedKey);
+        const used = modalUsedKeys[blockId].has(it.key);
         return `<label class="lab-item ${used ? 'used' : ''}">
-          <input type="checkbox" value="${usedKey}" data-label="${it.label.replace(/"/g,'&quot;')}" data-realkey="${it.key || ''}" class="modal-checkbox" ${used ? 'disabled checked' : ''}>
-          ${it.label} ${used ? '✓' : ''}
+          <input type="checkbox" value="${escapeHtml(it.key)}" class="modal-checkbox" ${used ? 'disabled checked' : ''}>
+          ${escapeHtml(it.label)} ${used ? '✓' : ''}
         </label>`;
       }).join('')}
     </div>
@@ -1219,34 +1036,36 @@ function closeCatalogModal() {
   modalBlockId = null;
 }
 
-function confirmCatalogModal() {
+async function confirmCatalogModal() {
   const checked = [...document.querySelectorAll('.modal-checkbox:checked:not(:disabled)')];
   if (checked.length === 0) { closeCatalogModal(); return; }
   const blockId = modalBlockId;
+  const btn = document.getElementById('modal-confirm-btn');
+  btn.disabled = true;
+  let results;
+  try {
+    ({ results } = await api(`/attempts/${ATTEMPT_ID}/orders`, { stage: blockId, keys: checked.map(cb => cb.value) }));
+  } catch (e) {
+    alert(L.error_connection);
+    return;
+  } finally {
+    btn.disabled = false;
+  }
   const resultsWrap = document.getElementById(`groupresults-${blockId}`);
   document.getElementById(`groupempty-${blockId}`)?.remove();
 
-  checked.forEach(cb => {
-    const usedKey = cb.value;
-    const realKey = cb.getAttribute('data-realkey');
-    const label = cb.getAttribute('data-label');
-    modalUsedKeys[blockId].add(usedKey);
-
+  results.forEach(r => {
+    modalUsedKeys[blockId].add(r.key);
+    blockData[blockId].ordered.push(r.label);
     const d = document.createElement('div');
     d.className = 'result-card';
     d.style.marginBottom = '8px';
-
-    blockData[blockId].ordered.push(label);
-    const info = getCaseResult(blockId, realKey);
-    if (info) {
-      const title = (blockId === 'labs' && info.name) ? info.name : label;
-      d.innerHTML = `<div class="result-card-title">${escapeHtml(title)}</div>${renderResultRows(info.rows)}${renderResultImages(info.images)}`;
-    } else {
-      d.innerHTML = `<div class="result-card-title">${escapeHtml(label)}</div><div class="result-row"><span class="result-val">${L.not_available}</span></div>`;
-    }
+    d.innerHTML = r.available
+      ? `<div class="result-card-title">${escapeHtml(r.title)}</div>${renderResultRows(r.rows)}${renderResultImages(r.images)}`
+      : `<div class="result-card-title">${escapeHtml(r.label)}</div><div class="result-row"><span class="result-val">${L.not_available}</span></div>`;
     resultsWrap.appendChild(d);
   });
-  closeCatalogModal();
+  if (modalBlockId === blockId) closeCatalogModal();
 }
 
 // -- PRELIMINARY DIAGNOSIS --
@@ -1304,46 +1123,49 @@ async function finishAllBlocks() {
   clearInterval(activeInterval);
   document.getElementById('timeup-overlay').classList.add('show');
 
-  const student = getStudentFromUrl();
-  const totalDuration = BLOCKS.reduce((sum, b) => sum + (blockData[b.id].duration_seconds || 0), 0);
-
-  try {
-    const res = await fetch(`${BACKEND_URL}/api/finish-attempt`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        student_id: student.student_id,
-        case_id: CASE_ID,
-        case_title: CASE.case_title,
-        case_context: CASE_CONTEXT,
-        blocks: blockData,
-        duration_seconds: totalDuration,
-        lang: currentLang
-      })
-    });
-    const data = await res.json();
-    document.getElementById('timeup-overlay').classList.remove('show');
-    showResults(data.evaluation);
-  } catch (e) {
-    document.getElementById('timeup-overlay').classList.remove('show');
-    showResults({ positive_points: [], negative_points: [L.eval_failed] });
+  const { anamnesis, exam, preliminary_diagnosis, labs, final } = blockData;
+  const answers = {};
+  for (const [stage, data] of Object.entries({ anamnesis, exam, preliminary_diagnosis, labs, final })) {
+    const { transcript, ordered, ...own } = data; // the server has its own record of these two
+    answers[stage] = own;
   }
+
+  const retryBtn = document.getElementById('save-retry-btn');
+  retryBtn.style.display = 'none';
+  document.getElementById('timeup-desc-text').textContent = L.timeup_desc;
+  try {
+    // Sending it twice is safe: the server counts the work once.
+    await api(`/attempts/${ATTEMPT_ID}/finish`, answers);
+  } catch (e) {
+    document.getElementById('timeup-desc-text').textContent = L.save_failed;
+    retryBtn.style.display = '';
+    return;
+  }
+
+  let evaluation;
+  try {
+    ({ evaluation } = await api(`/attempts/${ATTEMPT_ID}/review`, {}));
+  } catch (e) {
+    evaluation = { positive_points: [], negative_points: [L.review_failed] };
+  }
+  document.getElementById('timeup-overlay').classList.remove('show');
+  showResults(evaluation);
 }
 
 function showResults(ev) {
   document.getElementById('res-positive').innerHTML = (ev.positive_points || []).length
-    ? ev.positive_points.map(p => `<div class="point-item good">✅ ${p}</div>`).join('')
+    ? ev.positive_points.map(p => `<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
     : `<div class="point-item good">${L.no_positive}</div>`;
 
   document.getElementById('res-negative').innerHTML = (ev.negative_points || []).length
-    ? ev.negative_points.map(p => `<div class="point-item bad">⚠️ ${p}</div>`).join('')
+    ? ev.negative_points.map(p => `<div class="point-item bad">⚠️ ${escapeHtml(p)}</div>`).join('')
     : `<div class="point-item bad">${L.no_negative}</div>`;
 
   showScreen('screen-results');
 }
 
 function backToCabinet() {
-  const student = getStudentFromUrl();
-  window.location.href = `index.html?student_id=${student.student_id}&name=${encodeURIComponent(student.name)}&autologin=1`;
+  window.location.href = 'index.html#dashboard';
 }
 
 // ── INIT ──────────────────────────────────────────────
@@ -1370,14 +1192,10 @@ function closeFeedbackModal() {
 async function submitFeedback() {
   const message = document.getElementById('fb-text').value.trim();
   if (!message) return;
-  const student = getStudentFromUrl();
   const btn = document.getElementById('fb-submit-btn');
   btn.disabled = true; btn.textContent = L.fb_sending;
   try {
-    await fetch(`${BACKEND_URL}/api/feedback`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ student_id: student.student_id, message, page: currentPageLabel() })
-    });
+    await api('/feedback', { message, page: currentPageLabel() });
     document.getElementById('fb-text').style.display = 'none';
     document.querySelector('.fb-modal-btns').style.display = 'none';
     document.getElementById('fb-sent-msg').style.display = 'block';
@@ -1413,6 +1231,7 @@ function translateInstructionScreen() {
   // Timeup overlay
   document.getElementById('timeup-title-text').textContent = L.timeup_title;
   document.getElementById('timeup-desc-text').textContent = L.timeup_desc;
+  document.getElementById('save-retry-btn').textContent = L.save_retry;
 
   // Feedback modal
   document.getElementById('fb-modal-title-text').textContent = L.fb_modal_title;
@@ -1461,17 +1280,18 @@ function translateInstructionScreen() {
 })();
 
 (async function init() {
-  const student = getStudentFromUrl();
-  if (!student.student_id || !CASE_ID) { window.location.href = 'index.html'; return; }
+  if (!CASE_ID) { window.location.href = 'index.html'; return; }
   translateInstructionScreen();
-  document.getElementById('instr-student-name').textContent = `${L.welcome_prefix} ${student.name}`;
-  document.getElementById('exam-student-name').textContent = student.name;
   document.getElementById('fb-float-btn')?.classList.add('show');
 
   const startBtn = document.getElementById('instr-start-btn');
   startBtn.disabled = true;
   try {
-    await loadCase();
+    studentName = (await api('/me')).login;
+    document.getElementById('instr-student-name').textContent = `${L.welcome_prefix} ${studentName}`;
+    document.getElementById('exam-student-name').textContent = studentName;
+    CASE = await api(`/cases/${encodeURIComponent(CASE_ID)}`);
+    initStageMinutes();
     const p = CASE.patient || {};
     document.getElementById('instr-case').textContent = `${L.case_label} ${[p.gender, p.age].filter(Boolean).join(', ')}`;
     startBtn.disabled = false;

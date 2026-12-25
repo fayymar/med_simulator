@@ -7,7 +7,7 @@ Writes two files to --out (keep them out of the repository):
     accounts.csv  - role, login, password (hand these out)
     accounts.sql  - INSERT statements with password hashes for medsim_en
 
-Hashing matches api/main.py: PBKDF2-HMAC-SHA256, 100 000 iterations, hex salt.
+Hashing matches api/auth.py: PBKDF2-HMAC-SHA256, 100 000 iterations, hex salt.
 Existing logins are skipped (ON CONFLICT DO NOTHING), so numbering can be
 continued with --start-student / --start-admin.
 """

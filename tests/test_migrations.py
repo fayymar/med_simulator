@@ -1,0 +1,189 @@
+"""The SQL files on a real, temporary PostgreSQL server. Skipped where PostgreSQL is not installed."""
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from conftest import CASE_IDS, ROOT
+from fakes import FakeSupabase
+
+MIGRATIONS = ROOT / "api" / "migrations"
+FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql"]
+BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
+    Path(p).parent for p in [shutil.which("initdb")] if p]
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory):
+    if not BINARIES:
+        pytest.skip("PostgreSQL is not installed")
+    # PostgreSQL refuses to run as root, as in most containers.
+    user = {"user": "postgres"} if os.geteuid() == 0 else {}
+    folder = Path(subprocess.run(["mktemp", "-d", "/tmp/medsim-pg-XXXXXX"], check=True, capture_output=True,
+                                 text=True, **user).stdout.strip())
+    options = f"-c listen_addresses='' -c unix_socket_directories={folder} -c fsync=off"
+
+    def tool(name, *args):
+        subprocess.run([BINARIES[0] / name, "-D", folder / "data", *args], check=True, cwd="/",
+                       stdout=subprocess.DEVNULL, **user)
+    tool("initdb", "-U", "owner", "--auth=trust")
+    tool("pg_ctl", "-w", "-l", folder / "log", "-o", options, "start")
+    yield folder
+    tool("pg_ctl", "-m", "immediate", "stop")
+    shutil.rmtree(folder)
+
+
+class Refused(Exception):
+    pass
+
+
+@pytest.fixture
+def sql(server):
+    """Runs SQL in a new database that has the roles of a Supabase project; returns the rows as text."""
+    def run(text, db="medsim"):
+        r = subprocess.run([BINARIES[0] / "psql", "-h", server, "-U", "owner", "-d", db, "-v", "ON_ERROR_STOP=1",
+                            "-qAt"], input=text, capture_output=True, text=True)
+        if r.returncode:
+            raise Refused(r.stderr)
+        return r.stdout.splitlines()
+    run("DROP DATABASE IF EXISTS medsim", "postgres")
+    run("CREATE DATABASE medsim", "postgres")
+    run("""DO $$ BEGIN CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
+           EXCEPTION WHEN duplicate_object THEN NULL; END $$""")
+    return run
+
+
+def migrate(sql, *files):
+    for name in files:
+        sql((MIGRATIONS / name).read_text(encoding="utf-8"))
+
+
+ORG = "(SELECT id FROM medsim_en.organizations WHERE slug = 'default')"
+OLD_DATA = f"""
+INSERT INTO medsim_en.students (organization_id, login, password_hash, password_salt) VALUES ({ORG}, 'STU-001', 'h', 's');
+INSERT INTO medsim_en.admins (organization_id, login, password_hash, password_salt, session_token, session_expires_at)
+  VALUES ({ORG}, 'ADM-01', 'h', 's', 'raw-token', NOW());
+INSERT INTO medsim_en.feedback (student_id, message) SELECT id, 'signed' FROM medsim_en.students;
+INSERT INTO medsim_en.feedback (message) VALUES ('anonymous');
+"""
+# Exactly the columns the previous version of the application writes.
+OLD_ATTEMPT = """INSERT INTO medsim_en.attempts (student_id, organization_id, case_title, finished_at, diagnosis,
+  treatment_plan, blocks, evaluation, duration_seconds)
+  SELECT id, organization_id, 'Old case', NOW(), 'd', 'p', '{"a": 1}', '{"positive_points": []}', 60 FROM medsim_en.students;"""
+
+
+def test_existing_data_survives_and_the_files_can_run_twice(sql):
+    migrate(sql, FILES[0])
+    sql(OLD_DATA + OLD_ATTEMPT)
+    tables = ("organizations", "students", "admins", "attempts", "feedback")
+    old_columns = {t: sql(f"SELECT string_agg(quote_ident(column_name), ',') FROM information_schema.columns "
+                          f"WHERE table_schema = 'medsim_en' AND table_name = '{t}'")[0] for t in tables}
+
+    def snapshot():
+        return {t: sql(f"SELECT ROW({c}) FROM medsim_en.{t} ORDER BY id") for t, c in old_columns.items()}
+    before = snapshot()
+    migrate(sql, FILES[1], FILES[1], FILES[0], FILES[1])
+    assert snapshot() == before
+    assert sql("SELECT status, case_version_id IS NULL FROM medsim_en.attempts") == ["completed|t"]
+    assert sql("SELECT role FROM medsim_en.admins") == ["instructor"]
+    assert sql("SELECT message, organization_id IS NULL FROM medsim_en.feedback ORDER BY message") == [
+        "anonymous|t", "signed|f"]
+
+    sql(OLD_ATTEMPT)  # after a rollback the previous version can still save
+    assert sql("SELECT count(*) FROM medsim_en.attempts WHERE status = 'completed'") == ["2"]
+    migrate(sql, FILES[2], FILES[2])
+    assert sql("SELECT session_token IS NULL, password_hash FROM medsim_en.admins") == ["t|h"]
+
+
+def test_only_the_backend_key_has_access(sql):
+    migrate(sql, *FILES)
+    tables = sql("SELECT tablename FROM pg_tables WHERE schemaname = 'medsim_en'")
+    assert set(tables) == set(FakeSupabase.UNIQUE)
+    assert sql("SELECT count(*) FROM pg_tables WHERE schemaname = 'medsim_en' AND NOT rowsecurity") == ["0"]
+    for table in tables:
+        for role in ("anon", "authenticated"):
+            with pytest.raises(Refused, match="permission denied"):
+                sql(f"SET ROLE {role}; SELECT 1 FROM medsim_en.{table}")
+        sql(f"SET ROLE service_role; SELECT 1 FROM medsim_en.{table}")
+
+
+def test_fakes_know_the_same_unique_columns(sql):
+    """Otherwise the other tests would accept what the real database refuses."""
+    migrate(sql, *FILES)
+    rows = sql("""SELECT c.relname || ':' || string_agg(a.attname, ',' ORDER BY k.n)
+        FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid JOIN pg_namespace s ON s.oid = c.relnamespace
+        CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY k(attnum, n)
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.attnum
+        WHERE i.indisunique AND i.indpred IS NULL AND s.nspname = 'medsim_en' GROUP BY i.indexrelid, c.relname""")
+    actual = {(t, tuple(c.split(","))) for t, c in (r.split(":") for r in rows)}
+    faked = {(t, c) for t, unique in FakeSupabase.UNIQUE.items() for c in unique}
+    left_out = {(t, ("id",)) for t in FakeSupabase.UNIQUE} | {("organizations", ("slug",)), ("admins", ("session_token",))}
+    assert actual - left_out == faked
+
+
+@pytest.fixture
+def case(sql):
+    """A published case with an image; the content is a real case file."""
+    migrate(sql, *FILES)
+    content = (ROOT / f"cases/{CASE_IDS[0]}.json").read_text(encoding="utf-8")
+    sql(f"""INSERT INTO medsim_en.cases (slug) VALUES ('c');
+        INSERT INTO medsim_en.case_versions (case_id, version, content, content_sha256)
+          SELECT id, 1, $case${content}$case$, 'x' FROM medsim_en.cases;
+        INSERT INTO medsim_en.case_assets (case_version_id, source_path, mime_type, sha256, data_base64)
+          SELECT id, 'a.png', 'image/png', 'x', 'eA==' FROM medsim_en.case_versions;
+        UPDATE medsim_en.case_versions SET status = 'published', published_at = NOW();""")
+    return content
+
+
+def test_case_content_is_stored_exactly(sql, case):
+    stored = "\n".join(sql("SELECT content FROM medsim_en.case_versions"))
+    assert json.dumps(json.loads(stored), ensure_ascii=False) == json.dumps(json.loads(case), ensure_ascii=False)
+
+
+@pytest.mark.parametrize("change", [
+    "UPDATE medsim_en.case_versions SET content = '{}'",
+    "UPDATE medsim_en.case_versions SET teaser = 'x'",
+    "UPDATE medsim_en.case_versions SET status = 'draft'",
+    "DELETE FROM medsim_en.case_versions",
+    "UPDATE medsim_en.case_assets SET data_base64 = ''",
+    "DELETE FROM medsim_en.case_assets",
+    "INSERT INTO medsim_en.case_assets (case_version_id, source_path, mime_type, sha256, data_base64) "
+    "SELECT id, 'b.png', 'image/png', '', '' FROM medsim_en.case_versions",
+])
+def test_published_version_cannot_be_changed(sql, case, change):
+    with pytest.raises(Refused, match="cannot be changed"):
+        sql(change)
+
+
+def test_version_life_cycle(sql, case):
+    sql("UPDATE medsim_en.case_versions SET status = 'archived'")
+    sql("""INSERT INTO medsim_en.case_versions (case_id, version, content, content_sha256)
+           SELECT id, 2, '{}', 'y' FROM medsim_en.cases;
+           UPDATE medsim_en.case_versions SET content = '{"a": 1}' WHERE version = 2;
+           UPDATE medsim_en.case_versions SET status = 'published' WHERE version = 2;""")
+    with pytest.raises(Refused, match="one_published"):
+        sql("UPDATE medsim_en.case_versions SET status = 'published' WHERE version = 1")
+
+
+def test_rules_for_accounts(sql):
+    migrate(sql, FILES[0])
+    sql(OLD_DATA)
+    migrate(sql, FILES[1])
+    sql("INSERT INTO medsim_en.audit_log (action) VALUES ('x')")
+    for change in ("UPDATE medsim_en.audit_log SET action = 'y'", "DELETE FROM medsim_en.audit_log"):
+        with pytest.raises(Refused, match="not allowed"):
+            sql(f"SET ROLE service_role; {change}")
+    token = ("INSERT INTO medsim_en.student_tokens (student_id, token_hash, expires_at) "
+             "SELECT id, '{}', NOW() FROM medsim_en.students")
+    sql(token.format(1))
+    with pytest.raises(Refused, match="one_active"):
+        sql(token.format(2))
+    sql("UPDATE medsim_en.student_tokens SET revoked_at = NOW()")
+    sql(token.format(2))
+    with pytest.raises(Refused, match="check constraint"):
+        sql("INSERT INTO medsim_en.sessions (token_hash, expires_at) VALUES ('x', NOW())")
+    with pytest.raises(Refused, match="check constraint"):
+        sql("UPDATE medsim_en.admins SET role = 'owner'")
