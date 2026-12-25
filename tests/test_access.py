@@ -23,6 +23,12 @@ STAFF_ROUTES = [("GET", "/api/admin/me"), ("GET", "/api/admin/students"), ("POST
                 ("POST", f"/api/admin/students/{STUDENT_A}/reset-password"),
                 ("GET", f"/api/admin/students/{STUDENT_A}/attempts"), ("GET", f"/api/admin/attempts/{NOBODY}"),
                 ("GET", f"/api/admin/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", f"/api/admin/attempts/{NOBODY}/annul"),
+                ("GET", "/api/admin/cases"), ("POST", "/api/admin/cases"), ("POST", "/api/admin/cases/import"),
+                ("GET", "/api/admin/case-editor"), ("GET", "/api/admin/case-template"),
+                *[(method, f"/api/admin/case-versions/{NOBODY}{path}") for method, path in (
+                    ("GET", ""), ("PUT", ""), ("POST", "/draft"), ("POST", "/copy"), ("POST", "/discard"), ("GET", "/preview/easy"),
+                    ("POST", "/approve"), ("POST", "/publish"), ("POST", "/archive"), ("POST", "/restore"), ("POST", "/assets"),
+                    ("GET", f"/assets/{NOBODY}"), ("DELETE", f"/assets/{NOBODY}"), ("POST", "/suggest-criteria"))],
                 ("GET", "/api/admin/feedback"), ("PUT", f"/api/admin/feedback/{NOBODY}/status")]
 OPEN_ROUTES = {("GET", "/health"), ("HEAD", "/health"), ("GET", "/api/db-ping"), ("GET", "/"), ("HEAD", "/"),
                ("GET", "/{page}"), ("HEAD", "/{page}"), ("POST", "/api/login"), ("POST", "/api/change-password"),

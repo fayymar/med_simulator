@@ -1,12 +1,12 @@
 # Access, API and data
 
-Status after phase 3 (examinations, images, difficulty). Later phases are marked.
+Status after phase 4 (case editor, versions, rubrics). Later phases are marked.
 
 ## Roles
 
 | | Student | Instructor | Super admin |
 |---|---|---|---|
-| Cases | teaser; in an own attempt, what it has opened | – (editor: phase 4) | – (phase 4) |
+| Cases | teaser; in an own attempt, what it has opened | own organisation; shared cases: view and copy | all, shared ones included |
 | Attempts | own | own organisation; can annul | all |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
@@ -51,6 +51,15 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/feedback` | |
 | `POST /api/admin/login`, `/logout`, `GET /api/admin/me` | |
 | `GET /api/admin/students`, `/students/{id}/attempts`, `/attempts/{id}`, `/attempts/{id}/assets/{id}` | |
+| `GET /api/admin/cases`, `POST /api/admin/cases` | Cases with their versions; `{title}`: a new empty draft |
+| `POST /api/admin/cases/import`, `GET /api/admin/case-template` | A .docx file as the body: a draft; the Word template |
+| `GET /api/admin/case-editor` | Catalogue, stages, levels |
+| `GET`, `PUT /api/admin/case-versions/{id}` | The whole version with its problems; the whole draft with its `revision` |
+| `POST /api/admin/case-versions/{id}/draft`, `/copy`, `/discard` | Next version; a new separate case; delete a draft |
+| `POST /api/admin/case-versions/{id}/approve`, `/publish`, `/archive`, `/restore` | `{revision, part}`, `{revision, notes}`, –, – |
+| `GET /api/admin/case-versions/{id}/preview/{level}` | What a student would see; no attempt is made |
+| `POST /api/admin/case-versions/{id}/assets`, `GET`, `DELETE .../assets/{id}` | Images; the body is the file |
+| `POST /api/admin/case-versions/{id}/suggest-criteria` | AI suggestions for the rubric, not saved |
 | `POST /api/admin/attempts/{id}/annul` | `{reason}` |
 | `POST /api/admin/student-tokens` | `{student_ids}` (up to 100): issues tokens, the only time they are shown |
 | `POST /api/admin/students/{id}/revoke-token`, `/reset-password` | |
@@ -107,27 +116,54 @@ the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `re
 correct answers count. An attempt keeps its level and the version of the rules (`difficulty`, `difficulty_version`),
 which the database does not let anybody change. **Do not edit a version that attempts have used: add the next one.**
 The texts of version 1 are a proposal, not yet approved by faculty. The patient, results, catalogue, tasks and time do
-not depend on the level.
+not depend on the level. A case may replace the hints of Easy and Intermediate with its own (`hints` in its content).
 
 ## Case versions
 
 `cases` (neutral ID for students, staff-only `slug`) → `case_versions` → `case_assets`. A draft can be edited; a
 published version and its images cannot be changed or deleted, only archived. One version of a case is published at a
-time. An attempt keeps the version it started with. `content` is `JSON`, not `JSONB`, because `JSONB` reorders keys.
+time, and there is one draft at a time. An attempt keeps the version it started with, also when the case is published
+anew or archived meanwhile. `content` is `JSON`, not `JSONB`, because `JSONB` reorders keys.
+
+```
+draft ──both approvals, no errors──▶ published ──archive, or a newer version──▶ archived ──restore──▶ published
+```
+
+- **Editing** (`cases.html`, `api/editor.py`) saves the whole draft with the `revision` it was based on; a stale one is
+  refused. `api/authoring.py` decides what a draft may hold (`clean_content`, `clean_rubric`) and what stops publishing
+  (`check`). Passing content through the editor unchanged keeps the patient's instructions word for word (tested).
+- **Approval**: the content and the rubric are approved separately, with name and time. A change of the content
+  withdraws both, a change of the rubric its own.
+- **Several rows at once** (new draft with images, publishing, discarding) are database functions, see migration 006.
+- **Shared cases** (no organisation, such as the first five) are changed only by a super admin.
+- **Images** are written anew without hidden data (EXIF, comments).
+
+### Word files
+
+`api/word.py` reads paragraphs, tables and pictures. It refuses macros, passwords, XML entities, odd paths and files
+that unpack to too much, and never follows links. `api/importer.py` sends the numbered text, without the file's name,
+author, headers or pictures, to the reviewer's AI, which answers with values and the passages they come from. **A value is
+taken only if those passages contain it word for word**; the rest is left out and reported. The author goes through every
+note (left out, contradiction, uncertain, not placed) before the content can be approved. The provenance is kept in
+`case_versions.import_report`. AI suggestions for a rubric must quote the case in the same way.
+
+## Rubric
+
+`case_versions.rubric`, one per version, the same at every difficulty. Used for scores from phase 5; until then the AI review
+does not read it. Empty for versions published before phase 4.
+
+- `{weights: {stage: percent}, passing_threshold, criteria}`. To be approved: weights make 100, a pass mark is set (never by
+  the program), and every stage with a weight has a criterion that always applies.
+- Criterion: `{id, stage, task_id, expected, alternatives[], max_points, partial_credit, applies_when, critical, image, orders[],
+  evidence}`. `id` stays the same in later versions. `task_id` is a written answer of that stage, `image` the `source_path` of an
+  image to describe, `orders` catalogue keys the student must have ordered. `critical` marks a mistake and fails nobody.
+- The written tasks stay in `cases.tasks`: five fixed conclusions, one optional question per stage in the case
+  (`stages.<stage>.question`), and a description of every opened image. All are required.
 
 ## Contracts for later phases
 
 Tables are added by the phase that uses them. Agreed shape, so that content can be prepared now:
 
-- **Rubric** (phase 4), one per case version, the same at every difficulty: `tasks`, `weights`, `criteria`,
-  `passing_threshold` (empty until faculty sets it), `status`, `approved_by`, `approved_at`. A version can be published
-  only with its rubric approved.
-  - Task: `{id, stage, type, label, required, order, image?}`; `type` is `answer`, `summary` or `image_description`.
-  - Weights: `{stage: percent}`, total 100. Criterion: `{id, stage, task_id?, expected, alternatives[], max_points,
-    partial_credit?, applies_when?, critical, image?, evidence}`.
-  - `image` is the image's `source_path`; IDs never change once used.
-- **Written tasks** come from `cases.tasks` until phase 4 moves them into the rubric; their IDs stay. In exams (phase 6)
-  the instructor sets the level, not the student.
 - **Grading queue** (phase 5): one job per submitted attempt with state, number of tries and time of the next one;
   the AI evaluation is never overwritten, instructor corrections are separate rows.
 - **Groups and exam sessions** (phase 6): groups and members by anonymous ID; exam with window, cases, order, limit.

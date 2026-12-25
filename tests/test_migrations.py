@@ -12,7 +12,7 @@ from fakes import FakeSupabase
 
 MIGRATIONS = ROOT / "api" / "migrations"
 FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql",
-         "004_attempt_workflow.sql", "005_difficulty_and_requests.sql"]
+         "004_attempt_workflow.sql", "005_difficulty_and_requests.sql", "006_case_editor.sql"]
 BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
     Path(p).parent for p in [shutil.which("initdb")] if p]
 
@@ -249,3 +249,68 @@ def test_rules_for_accounts(sql):
         sql("INSERT INTO medsim_en.sessions (token_hash, expires_at) VALUES ('x', NOW())")
     with pytest.raises(Refused, match="check constraint"):
         sql("UPDATE medsim_en.admins SET role = 'owner'")
+
+
+# ── Phase 4 ──────────────────────────────────────────
+def test_phase_4_keeps_cases_and_the_previous_version_working(sql):
+    migrate(sql, *FILES[:5])
+    content = (ROOT / f"cases/{CASE_IDS[0]}.json").read_text(encoding="utf-8")
+    insert = f"""INSERT INTO medsim_en.cases (slug) VALUES ('SLUG');
+        INSERT INTO medsim_en.case_versions (case_id, version, content, content_sha256)
+          SELECT id, 1, $case${content}$case$, 'x' FROM medsim_en.cases WHERE slug = 'SLUG';
+        UPDATE medsim_en.case_versions SET status = 'published', published_at = NOW() WHERE status = 'draft';"""
+    sql(insert.replace("SLUG", "a"))
+    before = sql("SELECT id, status, content::text, content_sha256, published_at FROM medsim_en.case_versions")
+    migrate(sql, FILES[5], FILES[5])
+    assert sql("SELECT id, status, content::text, content_sha256, published_at FROM medsim_en.case_versions") == before
+    title = json.loads(content)["en"]["case_title"]
+    assert sql("SELECT title, rubric IS NULL, revision FROM medsim_en.case_versions") == [f"{title}|t|0"]
+    sql(insert.replace("SLUG", "b"))  # the import tool of the previous version
+
+
+CREATE = """SELECT medsim_en.create_case_draft({case}, NULL, 'new', {origin}, NULL, 'Title', 's', 't',
+  '{{"b": 1, "a": 2}}', 'sha', '{{"criteria": []}}', NULL)"""
+AS_BACKEND = "SET ROLE service_role; "
+
+
+def test_life_of_a_version(sql, case):
+    [first, case_id] = sql("SELECT id || ',' || case_id FROM medsim_en.case_versions")[0].split(",")
+    make = CREATE.format(case=f"'{case_id}'", origin=f"'{first}'")
+    [draft] = sql(AS_BACKEND + make)
+    assert sql(f"SELECT version, status, content::text FROM medsim_en.case_versions WHERE id = '{draft}'") == ['2|draft|{"b": 1, "a": 2}']
+    same = "SELECT count(*), count(DISTINCT source_path), count(DISTINCT data_base64) FROM medsim_en.case_assets"
+    assert sql(same) == ["2|1|1"]
+    with pytest.raises(Refused, match="already has a draft"):
+        sql(AS_BACKEND + make)
+
+    publish = AS_BACKEND + "SELECT medsim_en.publish_case_version('{}', {}, NULL, 'notes')"
+    with pytest.raises(Refused, match="must be approved"):
+        sql(publish.format(draft, 0))
+    sql(f"UPDATE medsim_en.case_versions SET content_approved_at = NOW(), rubric_approved_at = NOW(), revision = 3 WHERE id = '{draft}'")
+    with pytest.raises(Refused, match="has changed"):
+        sql(publish.format(draft, 2))
+    sql(publish.format(draft, 3))
+    status = "SELECT version, status, change_notes FROM medsim_en.case_versions ORDER BY version"
+    assert sql(status) == ["1|archived|", "2|published|notes"]
+    for change in ("rubric = NULL", "change_notes = 'x'", "content = '{}'", "rubric_approved_at = NULL", "import_report = '{}'", "status = 'draft'"):
+        with pytest.raises(Refused, match="cannot be changed"):
+            sql(AS_BACKEND + f"UPDATE medsim_en.case_versions SET {change} WHERE id = '{draft}'")
+    with pytest.raises(Refused, match="Only a draft"):
+        sql(AS_BACKEND + f"SELECT medsim_en.discard_case_draft('{draft}')")
+
+    sql(publish.format(first, 0))  # restored as it was, though it has no rubric
+    assert sql(status) == ["1|published|", "2|archived|notes"]
+
+    [other] = sql(AS_BACKEND + CREATE.format(case="NULL", origin="NULL"))
+    assert sql("SELECT count(*) FROM medsim_en.cases") == ["2"]
+    sql(AS_BACKEND + f"SELECT medsim_en.discard_case_draft('{other}')")
+    assert sql("SELECT count(*) FROM medsim_en.cases") == ["1"]
+    [third] = sql(AS_BACKEND + make)
+    sql(AS_BACKEND + f"SELECT medsim_en.discard_case_draft('{third}')")
+    assert sql("SELECT count(*) FROM medsim_en.case_versions") == ["2"]
+
+
+def test_only_the_backend_may_call_the_functions(sql, case):
+    for role in ("anon", "authenticated"):
+        with pytest.raises(Refused, match="permission denied"):
+            sql(f"SET ROLE {role}; " + CREATE.format(case="NULL", origin="NULL"))

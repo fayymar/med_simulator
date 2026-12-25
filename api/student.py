@@ -109,7 +109,7 @@ async def open_version(student: dict, case_id) -> str:
 async def case_intro(case_id: str, request: Request):
     student = await auth.require_student(request)
     version_id = await open_version(student, case_id)
-    unfinished = await unfinished_attempt(student, version_id)
+    unfinished = await unfinished_attempt(student, case_id)
     return {**cases.intro(await cases.load(version_id)), "unfinished": unfinished and unfinished["id"]}
 
 
@@ -124,9 +124,12 @@ async def own_attempt(request: Request, attempt_id: str) -> dict:
     return attempt
 
 
-async def unfinished_attempt(student: dict, version_id: str):
-    return await db.select_one("attempts", student_id=db.eq(student["id"]), case_version_id=db.eq(version_id),
-                               status="eq.in_progress", allocation="not.is.null")
+async def unfinished_attempt(student: dict, case_id: str):
+    """The case may have been published anew since: the attempt goes on with the version it began with."""
+    versions = await db.select("case_versions", "id", case_id=db.eq(case_id))
+    return await db.select_one("attempts", student_id=db.eq(student["id"]), status="eq.in_progress",
+                               case_version_id=db.is_in([v["id"] for v in versions]), allocation="not.is.null",
+                               order="started_at.desc")
 
 
 async def ready(request: Request, attempt_id: str, data: dict, at, stage: str = None, strict: bool = True) -> tuple:
@@ -178,7 +181,7 @@ async def start_attempt(request: Request):
     version_id = await open_version(student, data.get("case_id"))
     case = await cases.load(version_id)
     async with lock(f"start {student['id']}"):
-        if unfinished := await unfinished_attempt(student, version_id):
+        if unfinished := await unfinished_attempt(student, data["case_id"]):
             opened = await open_attempt(unfinished["id"], page_id)
             if opened["clock"]["status"] == "in_progress":
                 return opened

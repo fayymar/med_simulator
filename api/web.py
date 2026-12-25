@@ -44,16 +44,21 @@ class Throttle:
         events.append(now)
 
 
-async def read_json(request: Request) -> dict:
-    """The request body as an object. Refuses other types and oversized bodies."""
-    # A form on another site cannot send this type without a CORS preflight.
-    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
-        raise HTTPException(415, "Expected application/json")
+async def read_body(request: Request, content_types: tuple, max_bytes: int) -> bytes:
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() not in content_types:
+        raise HTTPException(415, f"Expected {' or '.join(content_types)}")
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > MAX_BODY_BYTES:
+        if len(body) > max_bytes:
             raise HTTPException(413, "The request is too large")
+    return bytes(body)
+
+
+async def read_json(request: Request, max_bytes: int = MAX_BODY_BYTES) -> dict:
+    """The request body as an object. Refuses other types and oversized bodies."""
+    # A form on another site cannot send this type without a CORS preflight.
+    body = await read_body(request, ("application/json",), max_bytes)
     try:
         data = json.loads(body)
     except ValueError:  # includes invalid UTF-8

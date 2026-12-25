@@ -40,7 +40,7 @@ class _Server:
                 self.end_headers()
                 self.wfile.write(body)
 
-            do_GET = do_POST = do_PATCH = _handle
+            do_GET = do_POST = do_PATCH = do_DELETE = _handle
 
         self._httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self._httpd.server_address[1]}"
@@ -110,7 +110,10 @@ class FakeSupabase(_Server):
         "student_tokens": {"revoked_at": None, "last_used_at": None},
         "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
         "cases": {"organization_id": None, "is_active": True},
-        "case_versions": {"status": "draft"},
+        "case_versions": {"status": "draft", "title": "", "specialty": "", "teaser": "", "rubric": None, "import_report": None,
+                          "change_notes": "", "revision": 0, "updated_at": None, "updated_by": None,
+                          "content_approved_at": None, "content_approved_by": None, "rubric_approved_at": None,
+                          "rubric_approved_by": None, "published_at": None, "published_by": None},
         "attempt_messages": {"client_id": None},
         "attempt_orders": {"requested_as": None},
     }
@@ -150,8 +153,72 @@ class FakeSupabase(_Server):
                 raise AssertionError(f"FakeSupabase: unsupported filter {column}={condition}")
         return True
 
+    # The functions of api/migrations/006_case_editor.sql, which test_migrations.py runs for real.
+    def _create_case_draft(self, a):
+        t = self.tables
+        case_id = a["p_case_id"]
+        if not case_id:
+            [case] = self._insert("cases", {"organization_id": a["p_organization_id"], "slug": a["p_slug"],
+                                            "sort_order": max([c["sort_order"] for c in t["cases"]], default=-1) + 1})
+            case_id = case["id"]
+        versions = [v for v in t["case_versions"] if v["case_id"] == case_id]
+        if any(v["status"] == "draft" for v in versions):
+            return None
+        [draft] = self._insert("case_versions", {
+            "case_id": case_id, "version": max([v["version"] for v in versions], default=0) + 1, "title": a["p_title"],
+            "specialty": a["p_specialty"], "teaser": a["p_teaser"], "content": a["p_content"], "content_sha256": a["p_sha256"],
+            "rubric": a["p_rubric"], "import_report": a["p_report"], "updated_by": a["p_admin"]})
+        for asset in [x for x in t["case_assets"] if x["case_version_id"] == a["p_from"]]:
+            self._insert("case_assets", {k: v for k, v in asset.items() if k not in ("id", "created_at")}
+                         | {"case_version_id": draft["id"]})
+        return draft["id"]
+
+    def _publish_case_version(self, a):
+        v = next(v for v in self.tables["case_versions"] if v["id"] == a["p_version"])
+        draft = v["status"] == "draft"
+        if v["status"] == "published" or v["revision"] != a["p_revision"] or draft and not (
+                v["rubric"] and v["content_approved_at"] and v["rubric_approved_at"]):
+            return None
+        for other in self.tables["case_versions"]:
+            if other["case_id"] == v["case_id"] and other["status"] == "published":
+                other["status"] = "archived"
+        v["status"] = "published"
+        if draft:
+            v.update(change_notes=a["p_notes"], published_by=a["p_admin"],
+                     published_at=datetime.now(timezone.utc).isoformat())
+        return v["id"]
+
+    def _discard_case_draft(self, a):
+        t, v = self.tables, next(v for v in self.tables["case_versions"] if v["id"] == a["p_version"])
+        if v["status"] != "draft":
+            return None
+        t["case_assets"][:] = [x for x in t["case_assets"] if x["case_version_id"] != v["id"]]
+        t["case_versions"].remove(v)
+        if not any(x["case_id"] == v["case_id"] for x in t["case_versions"]):
+            t["cases"][:] = [c for c in t["cases"] if c["id"] != v["case_id"]]
+        return v["id"]
+
+    def _insert(self, table, rows, ignore_duplicates=False):
+        """The rows added, or None if one of them breaks a unique constraint."""
+        added = []
+        for new in rows if isinstance(rows, list) else [rows]:
+            now = datetime.now(timezone.utc).isoformat()
+            row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
+            row = {"id": row_id, "created_at": now, **copy.deepcopy(self.DEFAULTS.get(table, {})), **new}
+            if any(all(row.get(c) is not None and row.get(c) == old.get(c) for c in columns)
+                   for columns in self.UNIQUE[table] for old in self.tables[table] + added):
+                if ignore_duplicates:
+                    continue
+                return None
+            added.append(row)
+        self.tables[table].extend(added)
+        return added
+
     def handle(self, method, path, headers, raw):
         parts = urlsplit(path)
+        if function := re.fullmatch(r"/rest/v1/rpc/(\w+)", parts.path):
+            answer = getattr(self, f"_{function.group(1)}")(json.loads(raw))
+            return (200, answer) if answer else (409, {"message": "refused"})
         table = re.fullmatch(r"/rest/v1/(\w+)", parts.path).group(1)
         headers = {k.lower(): v for k, v in headers.items()}
         self.schemas_used.add(headers.get("accept-profile"))
@@ -164,19 +231,9 @@ class FakeSupabase(_Server):
         if method == "POST":
             if table in self.fail_inserts_into:
                 return 500, {"message": "insert failed"}
-            body = json.loads(raw)
-            added = []
-            for new in body if isinstance(body, list) else [body]:
-                now = datetime.now(timezone.utc).isoformat()
-                row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
-                row = {"id": row_id, "created_at": now, **copy.deepcopy(self.DEFAULTS.get(table, {})), **new}
-                if any(all(row.get(c) is not None and row.get(c) == old.get(c) for c in columns)
-                       for columns in self.UNIQUE[table] for old in rows + added):
-                    if "resolution=ignore-duplicates" in headers["prefer"]:
-                        continue
-                    return 409, {"message": "duplicate key"}
-                added.append(row)
-            rows.extend(added)
+            added = self._insert(table, json.loads(raw), "resolution=ignore-duplicates" in headers["prefer"])
+            if added is None:
+                return 409, {"message": "duplicate key"}
             return 201, added
 
         found = [r for r in rows if self._matches(r, filters)]
@@ -185,6 +242,9 @@ class FakeSupabase(_Server):
                 return 500, {"message": "update failed"}
             for row in found:
                 row.update(json.loads(raw))
+            return 200, found
+        if method == "DELETE":
+            self.tables[table][:] = [r for r in rows if not any(r is f for f in found)]
             return 200, found
         if method == "GET":
             if "order" in special:

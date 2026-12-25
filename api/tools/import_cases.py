@@ -47,7 +47,8 @@ async def import_case(entry: dict, order: int) -> str:
         return "already imported"
     if not version:
         [version] = await db.insert("case_versions", {
-            "case_id": case["id"], "version": 1, "status": "draft", "specialty": entry["specialty"]["en"],
+            "case_id": case["id"], "version": 1, "status": "draft", "title": content["en"]["case_title"],
+            "specialty": entry["specialty"]["en"],
             "teaser": entry["teaser"]["en"], "content": content, "content_sha256": digest})
     stored = {a["source_path"] for a in await db.select("case_assets", "source_path",
                                                         case_version_id=db.eq(version["id"]))}
