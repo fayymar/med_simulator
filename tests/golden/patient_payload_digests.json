@@ -1,0 +1,442 @@
+[
+ {
+  "case_id": "adrenal-incidentaloma-morgan",
+  "turn": 1,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8",
+  "messages_sha256": "ade0bfc31eee8669637e8bae034ee74de1fb30e50e754a376226178042b5c494",
+  "payload_sha256": "a29eac95271f2d7cfffcb0615a19a48ca72e1b28b25e063d1d4ce301c1fb5850"
+ },
+ {
+  "case_id": "adrenal-incidentaloma-morgan",
+  "turn": 2,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8",
+  "messages_sha256": "43237b5a98083ff502e269215986046fdb60553b4f0b89d2429d3866f1b77a31",
+  "payload_sha256": "458583f6c45fcff1ce08101ff3755996e5f0718357bfdc540f82a1a4894ed8fd"
+ },
+ {
+  "case_id": "adrenal-incidentaloma-morgan",
+  "turn": 3,
+  "unknown_question": true,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8",
+  "messages_sha256": "aecd488f015d9c2e04892adc2de25738569818caaedf03c0fbc3d63c79b381f7",
+  "payload_sha256": "9da7c62d136805946b7b26333a4376f58c09b2282a2a93ccc68ee5ff90d2117e"
+ },
+ {
+  "case_id": "adrenal-incidentaloma-morgan",
+  "turn": 4,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "65f244877728bef8a68bd1f732442edbd7678ada851d3e5374d656ef0cfb4bf8",
+  "messages_sha256": "93eb95d87f592d47584243cb071954391d6045a1323f8b196b2ad0c22783aef9",
+  "payload_sha256": "d8811100846733c2b7f5ccffc867c4b62be18520fac02d85fbfd075c8042d4a8"
+ },
+ {
+  "case_id": "adrenal-macs-carter",
+  "turn": 1,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3",
+  "messages_sha256": "7a534151202746c2d3f53ae548e87813ea5c9d52dfe6fb1a9634d92e84dff042",
+  "payload_sha256": "9b07de6cb6b18eb571bcf89fa422318be4b309ff3b51e2039e94a0521c220908"
+ },
+ {
+  "case_id": "adrenal-macs-carter",
+  "turn": 2,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3",
+  "messages_sha256": "c9980dec02dc05881bf1eb7068309f5d5fa34cc8fa54468adfaabf7ddc5aafc5",
+  "payload_sha256": "251386171f225592b291f1c955039f8220a8358b035e3951247862ad03f5e0df"
+ },
+ {
+  "case_id": "adrenal-macs-carter",
+  "turn": 3,
+  "unknown_question": true,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3",
+  "messages_sha256": "b98f25548ec697d59735c6d23ed4732db758ef1d619a77d2b81c3a06e176ea35",
+  "payload_sha256": "58c0e983faba320829f2b9ae8cb745a9bee299e1606bb4e72be0e8ab101fb4aa"
+ },
+ {
+  "case_id": "adrenal-macs-carter",
+  "turn": 4,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "e8144657d4c25a54fd5ed0d502c76690c4ebf39c27dd0af42a80d726a4a2fef3",
+  "messages_sha256": "acdd87cea3afb75052155f8c07321739653f88e967d265e847045c27e7d95545",
+  "payload_sha256": "0c14fd6fd193382f0fe703aa683b7ef98d79589a9b6d1ec64e215723d3bac652"
+ },
+ {
+  "case_id": "phaeochromocytoma",
+  "turn": 1,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b",
+  "messages_sha256": "543cce0dc7b3cb1811ddea0ef933d01fd4f4666c23288149b92e70559f201ab4",
+  "payload_sha256": "5d0c6d1b4a9c91d586392710eaf57fdf170f70f3426d6143ee7116dfaa2d7ded"
+ },
+ {
+  "case_id": "phaeochromocytoma",
+  "turn": 2,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b",
+  "messages_sha256": "82b581ad2a5de485a0df6c1e80e8044956e301f3889207b71a278b1a46a473f2",
+  "payload_sha256": "afa0e0c6457242036526ccbba2e4afbc2dc3e63558e9bde04f96b3d8a235744f"
+ },
+ {
+  "case_id": "phaeochromocytoma",
+  "turn": 3,
+  "unknown_question": true,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b",
+  "messages_sha256": "df0ffc89f9968084badabb81b80a7cabf7762521cc7e1370394146508a733305",
+  "payload_sha256": "351ab2c89a807fddae5c7dd0d653ddc6707ddcdd180319a19341c66e8129dd75"
+ },
+ {
+  "case_id": "phaeochromocytoma",
+  "turn": 4,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "b7c379d4d7413db2d22b133dda8ca815b7b6e846faeaf7039c4f07a84b04b94b",
+  "messages_sha256": "27df732d1e63e6f1dc2147e9dbac5b312082a5cb264d5c29f30d97a2784933e6",
+  "payload_sha256": "87c62e68b8c734d3db7f52422a853ad6546280e05ee6154d752c027b25ff02a1"
+ },
+ {
+  "case_id": "adrenocortical-carcinoma-thornton",
+  "turn": 1,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677",
+  "messages_sha256": "96d31c9b55c7c349fad2ef03aa9b15131b94d17c8075377054ca4f4247173c71",
+  "payload_sha256": "22ad397943656c90e4d70d3648c982722fe1d9526f3302b2e13bc4870692827b"
+ },
+ {
+  "case_id": "adrenocortical-carcinoma-thornton",
+  "turn": 2,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677",
+  "messages_sha256": "13d9d95168d08f390a40df465a31f3da12dfcd6312bcec971f577a3978da454f",
+  "payload_sha256": "d24bfefad89aea0f99e68ee0e441df64fea2eb5bebccbb87efffb0c988416221"
+ },
+ {
+  "case_id": "adrenocortical-carcinoma-thornton",
+  "turn": 3,
+  "unknown_question": true,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677",
+  "messages_sha256": "9aae04e26327e7e5cdd93dab53ca83991a4e323bce3769565e8f438abadb8e67",
+  "payload_sha256": "ccc0295c008029959518fac0b25958eb5d2a73de13b33b799d349af16ef657c8"
+ },
+ {
+  "case_id": "adrenocortical-carcinoma-thornton",
+  "turn": 4,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "2dd0863ad65a552767a20b2719386c0062d11e0469048f5a0e4826f3ad7e3677",
+  "messages_sha256": "965d1b951f99e180c4f995cdc4dbf3ebf176c27d0e3794e0a67e2694e8e88e7d",
+  "payload_sha256": "d4964488f096a21b492f4a122d21141b423f483bb65bd2ec2ec75c786144fc32"
+ },
+ {
+  "case_id": "primary-aldosteronism-bennett",
+  "turn": 1,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67",
+  "messages_sha256": "e0f60b366fd0d83236a4386dd0e4dcb65718c8654c671d7a4db2357543497374",
+  "payload_sha256": "b6fe503fec899cb6ef68d9ab2e32dca12e450ad85694b472f8369f35ecd0c92a"
+ },
+ {
+  "case_id": "primary-aldosteronism-bennett",
+  "turn": 2,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67",
+  "messages_sha256": "cc76447f917bebb053dbd8a549ed0ad1fefd2ce6abef0fdfdca3354abb7c9276",
+  "payload_sha256": "cc0c8df44da8a0d809a1b43ad5eec331562217db3acd9fa4b8ce14cba8ce8c61"
+ },
+ {
+  "case_id": "primary-aldosteronism-bennett",
+  "turn": 3,
+  "unknown_question": true,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67",
+  "messages_sha256": "16965712846603bfc64dd715470c1489a6650ff72da90a60ae85fd14196756b3",
+  "payload_sha256": "8b597094c896101d3d7a147bfb1179efe6729d817fd577ecb311b49a0a373354"
+ },
+ {
+  "case_id": "primary-aldosteronism-bennett",
+  "turn": 4,
+  "unknown_question": false,
+  "model": "openai/gpt-oss-120b",
+  "params": {
+   "temperature": 0.4,
+   "reasoning_effort": "low",
+   "max_completion_tokens": 600
+  },
+  "roles": [
+   "system",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user",
+   "assistant",
+   "user"
+  ],
+  "system_prompt_sha256": "11d0d58ee8422631e052568c522907547ef7c6418c98eacfb8fa14ec67ffdf67",
+  "messages_sha256": "e2105d7eb67c8b3e80ebd2af27606d1a7ed08c1abec7945cfccad1940e1ffd6f",
+  "payload_sha256": "51163c8372c6bdb5673a6eb487786a964e1bb310c578bb7b26824a87d512e0b6"
+ }
+]
