@@ -66,6 +66,11 @@ def submit(client, attempt_id):
     assert advance(client, attempt_id, "final").json()["clock"] == {"status": "submitted"}
 
 
+def reopen_ok(client, attempt_id):
+    r = act(client, attempt_id, "open")
+    return r.status_code == 200 and r.json()["clock"]["status"] == "in_progress"
+
+
 def finish(client, attempt_id):
     submit(client, attempt_id)
     return client.post(f"/api/attempts/{attempt_id}/review", json={})
@@ -184,7 +189,7 @@ def test_finish_saves_and_reviews(app, student, staff):
         {"role": "patient", "text": case["greeting"]}, {"role": "student", "text": "QUESTION-MARK"},
         {"role": "patient", "text": "ANSWER-MARK"}]
     assert staff.get(f"/api/admin/attempts/{attempt_id}").json() == {
-        **detail, "student_id": STUDENT_A, "started_at": app.db.tables["attempts"][0]["started_at"], "revisions": [],
+        **detail, "student_id": STUDENT_A, "started_at": app.db.tables["attempts"][0]["started_at"], "revisions": [], "exam": None,
         "grading": {"state": "done", "tries": 1, "last_error": None, "due_at": app.db.tables["grading_jobs"][0]["due_at"]}}
     [saved] = app.db.tables["attempts"]
     assert saved["organization_id"] == ORG_A
@@ -303,7 +308,7 @@ def test_history(app, student):
     history = student.get("/api/attempts").json()
     assert [a["id"] for a in history["attempts"]] == [second, first]
     assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds", "voided_at", "difficulty",
-                                             "mode", "published_at", "score", "passed"}
+                                             "mode", "published_at", "score", "passed", "exam"}
     assert history["stats"] == {"cases_completed": 2, "total_practice_hours": 0.0}
     [going] = history["unfinished"]
     assert going["id"] == unfinished and not going["paused"] and 1490 < going["total_left"] <= 1500

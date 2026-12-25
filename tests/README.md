@@ -26,6 +26,9 @@ python -m pytest
 | `test_scoring.py` | Scores by a rubric: arithmetic, what needs no AI, which answers of the AI are refused |
 | `test_grading.py` | The queue: failures, restarts, retries; corrections by instructors; results of exams |
 | `test_e2e_grading.py` | Scores and corrections in a browser |
+| `test_roster.py` | Anonymous IDs, groups, CSV files, who may practise which case |
+| `test_exams.py` | Exams: window, order, attempts allowed, exceptions, warnings, publication, other organisations |
+| `test_e2e_exams.py` | Groups, exams and access to practice in a browser |
 | `test_api_baseline.py` | Pages and sign-in with a password |
 | `test_ai_provider.py` | The switch between Groq and Claude Haiku |
 | `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |

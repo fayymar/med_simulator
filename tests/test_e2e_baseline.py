@@ -282,8 +282,8 @@ def test_tokens_for_the_whole_class(app, api, page):
     with page.expect_download() as download:
         page.click("#issue-all-btn")
     header, row = download.value.path().read_text(encoding="utf-8").splitlines()
-    assert header == '"student_id","access_token","valid_until"'
-    login, token, _ = (cell.strip('"') for cell in row.split(","))
+    assert header == '"student_id","group","access_token","valid_until"'
+    login, _, token, _ = (cell.strip('"') for cell in row.split(","))
     assert api.post("/api/login", json={"token": token}).json()["login"] == login == "STU-901"
     expect(page.locator("#issue-all-btn")).to_be_hidden()
     expect(page.locator("#issue-all-result")).to_contain_text("Tokens issued: 1.")

@@ -7,6 +7,7 @@
 <title>Instructor Panel — Patient Simulator</title>
 <link rel="stylesheet" href="grade.css">
 <script src="grade.js"></script>
+<script src="staff.js"></script>
 <style>
   :root{
     --blue:#1a5276; --blue-dark:#0d3d60; --blue-900:#083554;
@@ -97,7 +98,7 @@
   .rv-chat-line b{color:var(--blue);}
   .loading{text-align:center; padding:40px; color:var(--muted); font-size:13px;}
 
-  .dash-nav{display:flex; gap:8px; background:#fff; border-bottom:1px solid var(--line); padding:0 20px;}
+  .dash-nav{display:flex; overflow-x:auto; gap:8px; background:#fff; border-bottom:1px solid var(--line); padding:0 20px;}
   .dash-nav-btn{background:none; border:0; border-bottom:2px solid transparent; padding:12px 6px; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; display:flex; align-items:center; gap:6px;}
   .dash-nav-btn.active{color:var(--blue); border-bottom-color:var(--blue);}
   .fb-badge{background:var(--danger); color:#fff; font-size:10px; font-weight:800; border-radius:10px; padding:1px 6px;}
@@ -145,6 +146,8 @@
   </div>
   <div class="dash-nav">
     <button class="dash-nav-btn active" id="navtab-students" onclick="switchDashTab('students')"></button>
+    <a class="dash-nav-btn" href="groups.html" style="text-decoration:none;">Groups</a>
+    <a class="dash-nav-btn" href="exams.html" style="text-decoration:none;">Exams</a>
     <a class="dash-nav-btn" href="cases.html" style="text-decoration:none;">Cases</a>
     <button class="dash-nav-btn" id="navtab-feedback" onclick="switchDashTab('feedback')"><span id="at-nav-fb-text"></span> <span class="fb-badge" id="fb-badge" style="display:none;"></span></button>
   </div>
@@ -198,6 +201,7 @@
       <button class="reset-pass-btn" id="annul-btn" style="margin-bottom:20px;"></button>
       <div class="empty-msg" id="attempt-unfinished" style="display:none;"></div>
       <div id="attempt-work">
+      <div id="at-publish" class="reset-pass-box"></div>
       <div id="at-grading" class="reset-pass-box"></div>
       <div id="at-grade"></div>
 
@@ -232,7 +236,7 @@ async function api(path, body, method = 'POST'){
   const data = await res.json();
   if(!res.ok){
     if(res.status === 401) showLogin();
-    throw new Error(data.detail || `HTTP ${res.status}`);
+    throw Object.assign(new Error(data.detail || `HTTP ${res.status}`), {code: data.code});
   }
   return data;
 }
@@ -284,6 +288,8 @@ en: {
   sec: 'sec', diagnosis_lbl: 'Diagnosis', treatment_lbl: 'Management',
   ended_timeout: ', time ran out', ended_annulled: ', annulled',
   in_progress: 'In progress', in_progress_note: 'The student has not finished yet: the answers appear here when the work is submitted.',
+  exam: 'Exam', exam_case: 'case', exam_published: 'The student can see this result.', exam_hidden: 'The student cannot see this result yet.',
+  exam_publish: 'Publish this result', exam_early: 'Some students can still take this exam, and the result shows the expected answers. Publish it now?',
   annulled: 'Annulled', annul_btn: 'Annul this attempt',
   annul_prompt: 'Annul this attempt? It will no longer count, but its answers are kept. An unfinished attempt ends now, and the student can start again. Give the reason (the student will see it):',
   detail_anamnesis: '💬 History taking', detail_exam: '🩺 Physical examination', detail_prelim: '📋 Preliminary diagnosis',
@@ -446,7 +452,7 @@ async function loadStudents(){
         <div class="student-avatar">${escapeHtml((s.login||'?').replace(/\D/g,'').slice(-2) || '?')}</div>
         <div class="student-info">
           <div class="student-name">${escapeHtml(s.login)}</div>
-          <div class="student-meta">${[studentState(s), s.reviews_failed ? UI_T.reviews_failed.replace('{n}', s.reviews_failed) : ''].filter(Boolean).join(' · ')}</div>
+          <div class="student-meta">${[escapeHtml(s.groups.join(', ')), studentState(s), s.reviews_failed ? UI_T.reviews_failed.replace('{n}', s.reviews_failed) : ''].filter(Boolean).join(' · ')}</div>
         </div>
         <div class="student-count">${s.cases_completed}</div>
       </div>
@@ -469,16 +475,6 @@ function showIssueAll(){
   const btn = document.getElementById('issue-all-btn');
   btn.style.display = n ? '' : 'none';
   btn.textContent = UI_T.issue_all_btn.replace('{n}', n);
-}
-
-function downloadTokens(issued){
-  // A cell that starts with = + - @ could run as a formula in a spreadsheet.
-  const cell = v => `"${String(v).replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
-  const rows = [['student_id', 'access_token', 'valid_until'], ...issued.map(i => [i.login, i.token, i.expires_at.slice(0, 10)])];
-  const url = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'], {type:'text/csv'}));
-  const a = Object.assign(document.createElement('a'), {href: url, download: 'access-tokens.csv'});
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 async function issueAllTokens(){
@@ -577,7 +573,7 @@ async function loadStudentAttempts(){
       <div class="attempt-row" onclick="openAttempt('${a.id}')">
         <div>
           <div class="attempt-title">${escapeHtml(a.case_title) || UI_T.case_default}</div>
-          <div class="attempt-date">${attemptDate(a)}</div>
+          <div class="attempt-date">${escapeHtml(attemptDate(a))}</div>
         </div>
         <div class="attempt-score">${a.voided_at ? '' : a.status==='submitted' ? UI_T.review_pending : Grade.short(a)}</div>
       </div>
@@ -599,7 +595,7 @@ function backToStudent(){
 function attemptDate(a){
   const date = new Date(a.finished_at || a.started_at).toLocaleDateString(UI_T.date_locale);
   const level = a.difficulty ? ` · ${a.difficulty[0].toUpperCase()}${a.difficulty.slice(1)}` : '';
-  return date + level + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
+  return date + level + (a.exam ? ` · ${UI_T.exam}: ${a.exam.title}, ${UI_T.exam_case} ${a.exam.number}` : '') + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
 }
 
 async function annulAttempt(attemptId){
@@ -640,6 +636,7 @@ function renderAttempt(a){
 
   const ev = a.evaluation || {};
   showGrading(a);
+  showPublication(a);
 
   document.getElementById('at-positive').innerHTML = (ev.positive_points||[]).length
     ? ev.positive_points.map(p=>`<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
@@ -705,6 +702,27 @@ function showGrading(a){
   if(form) form.onsubmit = e => { e.preventDefault(); correctGrade(form, a, stages); };
 }
 
+// The result of an exam is hidden from the student until it is published, and again after a correction.
+function showPublication(a){
+  const box = document.getElementById('at-publish');
+  if(!a.exam || a.status!=='completed' || a.voided_at){ box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="grade-note">${a.published_at ? UI_T.exam_published : UI_T.exam_hidden}</div>
+    ${a.published_at ? '' : `<button class="reset-pass-btn" id="publish-btn">${UI_T.exam_publish}</button>`}`;
+  if(!a.published_at) document.getElementById('publish-btn').onclick = e => publishResult(e.target, a);
+}
+
+async function publishResult(button, a, early = false){
+  button.disabled = true;
+  try{
+    await api(`/exams/${a.exam.exam_id}/publish`, {attempt_ids: [a.id], early});
+    await openAttempt(a.id);
+  }catch(e){
+    button.disabled = false;
+    if(e.code !== 'early') alert(e.message || UI_T.request_failed);
+    else if(confirm(UI_T.exam_early)) await publishResult(button, a, true);
+  }
+}
+
 async function correctGrade(form, a, stages){
   const value = name => form.elements[name].value;
   const button = form.querySelector('button'), error = form.querySelector('.err-msg');
@@ -736,7 +754,14 @@ async function reviewAgain(button, attemptId){
   document.getElementById('issue-token-btn').textContent = UI_T.issue_btn;
   document.getElementById('revoke-token-btn').textContent = UI_T.revoke_btn;
   document.getElementById('reset-pass-btn').textContent = UI_T.reset_pass_btn;
-  api('/me').then(enterDashboard).catch(()=>{});
+  api('/me').then(async admin => {
+    await enterDashboard(admin);
+    const linked = location.hash.match(/^#attempt=([\w-]+)$/); // from the page of an exam
+    if(!linked) return;
+    history.replaceState(null, '', location.pathname);
+    await openStudent((await api(`/attempts/${linked[1]}`)).student_id);
+    await openAttempt(linked[1]);
+  }).catch(()=>{});
   document.addEventListener('keydown', e => {
     if(e.key !== 'Enter') return;
     if(document.getElementById('screen-login').style.display !== 'none'){

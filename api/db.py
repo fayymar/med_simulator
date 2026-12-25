@@ -12,6 +12,9 @@ class DatabaseError(Exception):
         self.conflict = conflict
 
 
+PAGE = 1000
+KEYS = {"group_members": "group_id,student_id", "exam_participants": "session_id,student_id", "grading_jobs": "attempt_id"}
+
 client = httpx.AsyncClient(timeout=10)
 
 
@@ -59,6 +62,24 @@ async def select(table: str, columns: str = "*", **filters) -> list:
 async def select_one(table: str, columns: str = "*", **filters):
     rows = await select(table, columns, limit="1", **filters)
     return rows[0] if rows else None
+
+
+async def select_all(table: str, columns: str = "*", **filters) -> list:
+    """Every row, however many: one answer of the Data API holds at most 1000."""
+    rows = []
+    while True:
+        page = await select(table, columns, **{"order": KEYS.get(table, "id"), **filters}, limit=str(PAGE), offset=str(len(rows)))
+        rows += page
+        if len(page) < PAGE:
+            return rows
+
+
+async def select_in(table: str, column: str, values, columns: str = "*", **filters) -> list:
+    """The rows whose `column` is one of these UUIDs, asked for in parts that keep the address short."""
+    values, rows = sorted(values), []
+    for i in range(0, len(values), 100):
+        rows += await select_all(table, columns, **{column: is_in(values[i:i + 100]), **filters})
+    return rows
 
 
 async def insert(table: str, rows, ignore_duplicates_on: str = None) -> list:

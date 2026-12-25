@@ -13,7 +13,7 @@ from fakes import FakeSupabase
 MIGRATIONS = ROOT / "api" / "migrations"
 FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql",
          "004_attempt_workflow.sql", "005_difficulty_and_requests.sql", "006_case_editor.sql",
-         "007_grading.sql"]
+         "007_grading.sql", "008_exams.sql"]
 BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
     Path(p).parent for p in [shutil.which("initdb")] if p]
 
@@ -365,3 +365,146 @@ def test_corrections_and_the_original_evaluation(sql, case):
     sql("UPDATE medsim_en.attempts SET voided_at = NOW()")
     with pytest.raises(Refused, match="has changed"):
         sql(revise.format(2))
+
+
+# ── Phase 6 ──────────────────────────────────────────
+def test_phase_6_keeps_attempts_and_the_previous_version_working(sql):
+    migrate(sql, *FILES[:7])
+    sql(OLD_DATA + OLD_ATTEMPT + """INSERT INTO medsim_en.cases (slug) VALUES ('c');
+        INSERT INTO medsim_en.case_versions (case_id, version, content, content_sha256) SELECT id, 1, '{}', 'x' FROM medsim_en.cases;"""
+        + ATTEMPT.format("'{}'"))
+    before = sql("SELECT id, status, mode, blocks, evaluation, allocation FROM medsim_en.attempts ORDER BY id")
+    migrate(sql, FILES[7], FILES[7])
+    assert sql("SELECT id, status, mode, blocks, evaluation, allocation FROM medsim_en.attempts ORDER BY id") == before
+    with pytest.raises(Refused, match="one_unfinished_practice"):  # still one unfinished practice of a case
+        sql(AS_BACKEND + ATTEMPT.format("'{}'"))
+    sql(AS_BACKEND + "UPDATE medsim_en.attempts SET status = 'submitted' WHERE status = 'in_progress'; " + ATTEMPT.format("'{}'"))
+
+
+def test_copies_belong_to_the_family_of_their_original(sql, case):
+    """Also those made before phase 6, which are known from the log only."""
+    version = "(SELECT v.id FROM medsim_en.case_versions v JOIN medsim_en.cases c ON c.id = v.case_id WHERE c.slug = '{}')"
+    families = "SELECT string_agg(slug, ',' ORDER BY slug) FROM medsim_en.cases GROUP BY family_id ORDER BY 1"
+    sql(AS_BACKEND + CREATE.format(case="NULL", origin=version.format("c")))
+    assert sql(families) == ["c,new"]
+    sql("UPDATE medsim_en.cases SET family_id = gen_random_uuid()")
+    for slug in ("copy", "word-file"):
+        sql(AS_BACKEND + CREATE.format(case="NULL", origin="NULL").replace("'new'", f"'{slug}'"))
+    assert len(sql(families)) == 4
+    for slug, copied in (("new", version.format("c")), ("copy", version.format("new")), ("word-file", "NULL")):
+        sql(f"""INSERT INTO medsim_en.audit_log (action, details)
+            VALUES ('case_draft_created', jsonb_build_object('case', '{slug}', 'copied_from', {copied}))""")
+    migrate(sql, FILES[7], FILES[7])
+    assert sql(families) == ["c,copy,new", "word-file"]
+
+
+@pytest.fixture
+def exam(sql, case):
+    """A student, an instructor and a function that saves an exam as the backend does."""
+    sql(OLD_DATA + f"INSERT INTO medsim_en.students (organization_id, login) VALUES ({ORG}, 'STU-002')")
+    [version] = sql("SELECT id FROM medsim_en.case_versions")
+    [one, two] = sql("SELECT id FROM medsim_en.students ORDER BY login")
+
+    def save(exam_id=None, revision=0, cases=((version, "easy"),), students=(one,), **changes):
+        values = {"title": "T", "instructions": "", "opens_at": "2027-02-12T05:00:00+00:00", "closes_at": "2027-02-12T08:00:00+00:00",
+                  "timezone": "Asia/Tashkent", "case_order": "fixed", "attempt_limit": 1, "locks_practice": True, **changes}
+        listed = [{"case_version_id": v, "difficulty": d, "difficulty_version": 1} for v, d in cases]
+        return sql(AS_BACKEND + f"""SELECT medsim_en.save_exam({f"'{exam_id}'" if exam_id else 'NULL'}, {revision}, {ORG},
+            (SELECT id FROM medsim_en.admins), '{json.dumps(values)}', '{json.dumps(listed)}', '{json.dumps(list(students))}')""")[0]
+    save.version, save.one, save.two = version, one, two
+    return save
+
+
+RUN = """INSERT INTO medsim_en.exam_runs (session_id, student_id, number, case_order)
+  SELECT '{0}', '{1}', {2}, jsonb_agg(id) FROM medsim_en.exam_cases WHERE session_id = '{0}'"""
+EXAM_ATTEMPT = """INSERT INTO medsim_en.attempts (student_id, case_version_id, status, allocation, mode, exam_run_id, exam_case_id)
+  SELECT r.student_id, c.case_version_id, 'in_progress', '{}', 'exam', r.id, c.id
+  FROM medsim_en.exam_runs r JOIN medsim_en.exam_cases c USING (session_id)"""
+
+
+def test_saving_an_exam(sql, exam):
+    exam_id = exam()
+    pinned = "SELECT id, position, difficulty FROM medsim_en.exam_cases"
+    before = sql(pinned)
+    exam(exam_id, 0, students=(exam.one, exam.two), title="New")
+    assert sql(pinned) == before  # the same cases keep their IDs
+    assert sql("SELECT title, revision, status FROM medsim_en.exam_sessions") == ["New|1|draft"]
+    with pytest.raises(Refused, match="has changed"):
+        exam(exam_id, 0)
+    with pytest.raises(Refused, match="has changed"):  # a draft cannot be begun
+        sql(AS_BACKEND + RUN.format(exam_id, exam.one, 1))
+    exam(exam_id, 1, cases=((exam.version, "advanced"),), students=(exam.one, exam.two))
+    assert sql("SELECT difficulty FROM medsim_en.exam_cases") == ["advanced"]
+    with pytest.raises(Refused, match="check constraint"):
+        exam(closes_at="2027-02-12T05:00:00+00:00")
+
+    sql("UPDATE medsim_en.exam_sessions SET status = 'assigned'")
+    with pytest.raises(Refused, match="has changed"):  # drawn from cases the exam no longer has
+        sql(AS_BACKEND + f"INSERT INTO medsim_en.exam_runs (session_id, student_id, number, case_order) VALUES ('{exam_id}', '{exam.one}', 1, '[\"x\"]')")
+    sql(AS_BACKEND + RUN.format(exam_id, exam.one, 1))
+    now = {"cases": ((exam.version, "advanced"),), "students": (exam.one, exam.two)}
+    for change in ({"cases": ((exam.version, "easy"),)}, {"attempt_limit": 2}, {"case_order": "random"}, {"opens_at": "2027-02-12T04:00:00+00:00"}):
+        with pytest.raises(Refused, match="has begun"):
+            exam(exam_id, 2, **{**now, **change})
+    with pytest.raises(Refused, match="foreign key"):
+        exam(exam_id, 2, **{**now, "students": (exam.two,)})
+    exam(exam_id, 2, **{**now, "students": (exam.one,)}, closes_at="2027-02-12T09:00:00+00:00")
+    assert sql("SELECT count(*) FROM medsim_en.exam_participants") == ["1"]
+
+
+def test_attempts_at_an_exam(sql, exam):
+    exam_id = exam()
+    sql("UPDATE medsim_en.exam_sessions SET status = 'assigned'")
+    sql(AS_BACKEND + ATTEMPT.replace("s.id, s.organization_id", f"'{exam.one}', s.organization_id").replace(
+        "medsim_en.case_versions v;", "medsim_en.case_versions v LIMIT 1;").format("'{}'"))  # an unfinished practice of the case
+    sql(AS_BACKEND + RUN.format(exam_id, exam.one, 1))
+    with pytest.raises(Refused, match="duplicate key"):
+        sql(AS_BACKEND + RUN.format(exam_id, exam.one, 1))
+    sql(AS_BACKEND + EXAM_ATTEMPT)
+    with pytest.raises(Refused, match="one_running_in_exam|one_per_exam_case"):
+        sql(AS_BACKEND + EXAM_ATTEMPT)
+    of_exam = "WHERE mode = 'exam'"
+    sql(AS_BACKEND + f"UPDATE medsim_en.attempts SET status = 'submitted' {of_exam}")
+    with pytest.raises(Refused, match="one_per_exam_case"):
+        sql(AS_BACKEND + EXAM_ATTEMPT)
+    for change in ("mode = 'practice'", "exam_run_id = NULL", "mode = 'practice', exam_run_id = NULL, exam_case_id = NULL"):
+        with pytest.raises(Refused, match="into or out of an exam|check constraint"):
+            sql(AS_BACKEND + f"UPDATE medsim_en.attempts SET {change} {of_exam}")
+    with pytest.raises(Refused, match="check constraint"):
+        sql(AS_BACKEND + f"INSERT INTO medsim_en.attempts (student_id, mode) VALUES ('{exam.one}', 'exam')")
+    for change in ("UPDATE medsim_en.exam_runs SET number = 2", "DELETE FROM medsim_en.exam_runs"):
+        with pytest.raises(Refused, match="not allowed"):
+            sql(AS_BACKEND + change)
+    with pytest.raises(Refused, match="foreign key|not allowed"):
+        sql(AS_BACKEND + "DELETE FROM medsim_en.exam_sessions")
+    sql(AS_BACKEND + f"UPDATE medsim_en.attempts SET voided_at = NOW() {of_exam}")
+    sql(AS_BACKEND + EXAM_ATTEMPT)  # annulled: the case can be taken again
+
+
+def test_importing_students(sql, exam):
+    def load(rows, only_new="false", org=ORG):
+        rows = json.dumps([{"login": l, "group": g} for l, g in rows])
+        return sql(AS_BACKEND + f"SELECT medsim_en.import_students({org}, '{rows}', {only_new})")
+    rows = [("STU-001", "A"), ("STU-010", "A"), ("STU-010", "B"), ("STU-011", None)]
+    before = sql("SELECT * FROM medsim_en.students WHERE login = 'STU-001'")
+    assert load(rows) == ["2"] and load(rows) == ["0"]
+    assert sql("SELECT * FROM medsim_en.students WHERE login = 'STU-001'") == before
+    assert sql("SELECT g.name, count(*) FROM medsim_en.groups g JOIN medsim_en.group_members m ON m.group_id = g.id GROUP BY 1 ORDER BY 1") == ["A|2", "B|1"]
+    with pytest.raises(Refused, match="are taken"):
+        load([("STU-010", "C"), ("STU-012", "C")], "true")
+    sql("INSERT INTO medsim_en.organizations (name, slug) VALUES ('Other', 'other')")
+    with pytest.raises(Refused, match="are taken"):
+        load([("STU-010", "D"), ("STU-013", "D")], org="(SELECT id FROM medsim_en.organizations WHERE slug = 'other')")
+    assert sql("SELECT count(*) FROM medsim_en.students WHERE login IN ('STU-012', 'STU-013')") == ["0"]  # all or nothing
+    assert sql("SELECT count(*) FROM medsim_en.groups") == ["2"]
+
+
+def test_only_the_backend_may_use_groups_and_exams(sql, case):
+    calls = ["SELECT medsim_en.import_students(NULL, '[]', false)", "SELECT medsim_en.save_exam(NULL, 0, NULL, NULL, '{}', '[]', '[]')"]
+    calls += [f"SELECT * FROM medsim_en.{t}" for t in ("groups", "group_members", "practice_access", "exam_sessions", "exam_cases",
+                                                       "exam_participants", "exam_runs")]
+    for role in ("anon", "authenticated"):
+        for call in calls:
+            with pytest.raises(Refused, match="permission denied"):
+                sql(f"SET ROLE {role}; {call}")
+    assert sql("SELECT count(*) FROM pg_class WHERE relnamespace = 'medsim_en'::regnamespace AND relkind = 'r' AND NOT relrowsecurity") == ["0"]
