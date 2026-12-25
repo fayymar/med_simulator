@@ -15,6 +15,7 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from datetime import datetime, timedelta
 from urllib.parse import quote as urlquote
+import anthropic
 import hashlib
 import hmac
 import httpx
@@ -65,6 +66,48 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY")
 SUPABASE_SCHEMA = os.environ.get("SUPABASE_SCHEMA", "medsim_en")
 GROQ_URL = os.environ.get("GROQ_URL", "https://api.groq.com/openai/v1/chat/completions")
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY")
+HAIKU_MODEL = os.environ.get("HAIKU_MODEL", "claude-haiku-5-5")
+
+
+def ai_provider(name: str) -> str:
+    """AI_PROVIDER switches everything; PATIENT_AI / EVALUATOR_AI override one part."""
+    value = (os.environ.get(name) or os.environ.get("AI_PROVIDER") or "groq").strip().lower()
+    if value not in ("groq", "haiku"):
+        # Stops the start: on Render the previous version keeps running.
+        raise RuntimeError(f"{name} / AI_PROVIDER must be 'groq' or 'haiku', got '{value}'")
+    return value
+
+
+PATIENT_AI = ai_provider("PATIENT_AI")
+EVALUATOR_AI = ai_provider("EVALUATOR_AI")
+
+
+def ai_key(provider: str):
+    return ANTHROPIC_KEY if provider == "haiku" else GROQ_KEY
+
+
+async def ask_haiku(messages: list, *, effort: str, max_tokens: int, timeout: int, schema: dict = None) -> str:
+    """Sends a system + dialogue list to Claude Haiku. Returns "" if there is no complete answer."""
+    system, dialogue = messages[0]["content"], messages[1:]
+    # The dialogue opens with the patient's greeting, but this API requires the
+    # first turn to come from the user.
+    if dialogue and dialogue[0]["role"] == "assistant":
+        dialogue = [{"role": "user", "content": "Hello."}] + dialogue
+    output_config = {"effort": effort}
+    if schema:
+        output_config["format"] = {"type": "json_schema", "schema": schema}
+    async with anthropic.AsyncAnthropic(api_key=ANTHROPIC_KEY, timeout=timeout, max_retries=1) as client:
+        response = await client.messages.create(
+            model=HAIKU_MODEL,
+            system=system,
+            messages=dialogue,
+            max_tokens=max_tokens,  # includes hidden reasoning
+            output_config=output_config,
+        )
+    if response.stop_reason != "end_turn":  # refused or cut off
+        return ""
+    return "".join(block.text for block in response.content if block.type == "text")
 
 # Issued IDs: STU-001, ADM-01, ... (letters, digits and a dash)
 LOGIN_REGEX = re.compile(r"^[A-Z]{2,5}-\d{1,5}$")
@@ -160,10 +203,18 @@ def clean_chat_messages(raw):
 @app.post("/api/chat")
 @limiter.limit("300/minute")
 async def chat_proxy(request: Request):
-    if not GROQ_KEY:
+    if not ai_key(PATIENT_AI):
         return JSONResponse({"error": "API key not configured"}, status_code=500)
     body = await request.json()
     messages = clean_chat_messages(body.get("messages") if isinstance(body, dict) else None)
+    if PATIENT_AI == "haiku":
+        try:
+            reply = await ask_haiku(messages, effort="low", max_tokens=2000, timeout=30)
+        except anthropic.APIStatusError as e:
+            return JSONResponse({"error": "AI service error"}, status_code=e.status_code)
+        except anthropic.APIConnectionError:
+            return JSONResponse({"error": "AI service error"}, status_code=502)
+        return {"choices": [{"message": {"role": "assistant", "content": reply}}]}
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.post(
             GROQ_URL,
@@ -271,10 +322,43 @@ Rules:
 - If a stage had a written task, assess the answer against the case key points.
 - Respond entirely in English."""
 
+EVALUATION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "positive_points": {"type": "array", "items": {"type": "string"}},
+        "negative_points": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["positive_points", "negative_points"],
+    "additionalProperties": False,
+}
+
+
+async def request_evaluation(messages: list) -> str:
+    """Returns the evaluator's raw JSON text."""
+    if EVALUATOR_AI == "haiku":
+        try:
+            return await ask_haiku(messages, effort="medium", max_tokens=16000, timeout=60, schema=EVALUATION_SCHEMA)
+        except anthropic.APIError:
+            raise HTTPException(502, "Review failed: the AI service is unavailable")
+    async with httpx.AsyncClient(timeout=60) as client:
+        groq_resp = await client.post(
+            GROQ_URL,
+            headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
+            json={
+                "model": GROQ_MODEL,
+                "messages": messages,
+                "response_format": {"type": "json_object"},
+                "temperature": 0.3
+            }
+        )
+    if groq_resp.status_code != 200:
+        raise HTTPException(502, "Review failed: the AI service is unavailable")
+    return groq_resp.json()["choices"][0]["message"]["content"]
+
 
 @app.post("/api/finish-attempt")
 async def finish_attempt(request: Request):
-    if not GROQ_KEY:
+    if not ai_key(EVALUATOR_AI):
         raise HTTPException(500, "API key not configured")
 
     data = await request.json()
@@ -333,25 +417,11 @@ Treatment plan: {final.get('treatment_plan') or not_specified}{fmt_task(final)}
 
 Evaluate the student's work across all 5 stages according to the instructions."""
 
-    async with httpx.AsyncClient(timeout=60) as client:
-        groq_resp = await client.post(
-            GROQ_URL,
-            headers={"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"},
-            json={
-                "model": GROQ_MODEL,
-                "messages": [
-                    {"role": "system", "content": EVALUATOR_SYSTEM},
-                    {"role": "user", "content": prompt}
-                ],
-                "response_format": {"type": "json_object"},
-                "temperature": 0.3
-            }
-        )
-    if groq_resp.status_code != 200:
-        raise HTTPException(502, "Review failed: the AI service is unavailable")
-
     try:
-        evaluation = json.loads(groq_resp.json()["choices"][0]["message"]["content"])
+        evaluation = json.loads(await request_evaluation([
+            {"role": "system", "content": EVALUATOR_SYSTEM},
+            {"role": "user", "content": prompt}
+        ]))
     except (KeyError, json.JSONDecodeError, IndexError):
         evaluation = {"positive_points": [], "negative_points": ["Failed to automatically review the attempt."]}
 
