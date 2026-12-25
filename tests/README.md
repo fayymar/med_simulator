@@ -14,7 +14,11 @@ python -m pytest
 | File | What it checks |
 |---|---|
 | `test_patient_golden.py` | The AI patient receives exactly the same request as before |
-| `test_api_baseline.py` | Backend behaviour over HTTP |
+| `test_access.py` | Who can see and do what: every address without sign-in, as another student, from another organisation |
+| `test_attempts.py` | An attempt from start to review, including lost connections and failures |
+| `test_api_baseline.py` | Pages and sign-in with a password |
+| `test_ai_provider.py` | The switch between Groq and Claude Haiku |
+| `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |
 | `test_e2e_baseline.py` | Student and instructor journeys in a browser |
 | `test_known_gaps.py` | Known problems that still exist. A failure means the gap was closed: replace the test with one for the correct behaviour |
 
@@ -23,8 +27,8 @@ python -m pytest
 The AI patient must not change. For each of the five cases the tests play the
 dialogues in `SCENARIOS` through the page and compare every request that reaches
 Groq: model, parameters, system prompt, and the order and text of all messages.
-The request is caught at the Groq end, so the same data stays valid when the
-prompt assembly moves to the server. Only `exam_ui.py` should need changes then.
+The request is caught at the Groq end, so the data recorded when the browser built the
+prompt stayed valid when phase 1 moved that to the server.
 
 `single_question`, `multi_turn` and `unknown_questions` are normal dialogues.
 `provider_failures` and `lost_connection` record what the app does today after an error.

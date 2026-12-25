@@ -1,0 +1,193 @@
+"""What staff can do. An instructor sees one organisation, a super admin all of them."""
+from datetime import timedelta
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from starlette.concurrency import run_in_threadpool
+
+from . import auth, config, db
+from .student import RESULT_FIELDS, asset_response
+from .web import as_uuid, limiter, read_json
+
+router = APIRouter(prefix="/api/admin")
+
+MAX_TOKENS_AT_ONCE = 100  # keeps database request addresses short
+
+
+def public(staff: dict) -> dict:
+    return {k: staff[k] for k in ("login", "role", "organization_id")}
+
+
+@router.post("/login")
+@limiter.limit("10/minute")
+async def login(request: Request, response: Response):
+    data = await read_json(request)
+    staff = await auth.find_by_password("admins", data.get("login"), data.get("password"))
+    await auth.open_session(response, admin_id=staff["id"])
+    return public(staff)
+
+
+@router.post("/logout")
+async def logout(request: Request, response: Response):
+    await auth.close_session(request, response, auth.STAFF_COOKIE)
+    return {"ok": True}
+
+
+@router.get("/me")
+async def me(request: Request):
+    return public(await auth.require_staff(request))
+
+
+def scope(staff: dict) -> dict:
+    """The filter that keeps a list inside what this person may see."""
+    if staff["role"] == auth.SUPER_ADMIN:
+        return {}
+    if not staff["organization_id"]:
+        raise HTTPException(403, "This account has no organisation")
+    return {"organization_id": db.eq(staff["organization_id"])}
+
+
+async def scoped(staff: dict, table: str, row_id, name: str, columns: str = "*") -> dict:
+    """One row, if it is inside this person's scope. Otherwise it does not exist for them."""
+    row = await db.select_one(table, columns, id=db.eq(as_uuid(row_id, name)))
+    if not row or not auth.may_access(staff, row["organization_id"]):
+        raise HTTPException(404, f"{name.capitalize()} not found")
+    return row
+
+
+# ── Students ─────────────────────────────────────────
+@router.get("/students")
+async def students(request: Request):
+    staff = await auth.require_staff(request)
+    rows = await db.select("students", "id,login,must_change_password", order="login", **scope(staff))
+    attempts = await db.select("attempts", "student_id", status="in.(submitted,completed)", **scope(staff))
+    tokens = await db.select("student_tokens", "student_id,issued_at,expires_at,last_used_at,revoked_at",
+                             order="issued_at")
+    latest = {t["student_id"]: t for t in tokens}
+    counts = {}
+    for a in attempts:
+        counts[a["student_id"]] = counts.get(a["student_id"], 0) + 1
+    return [{
+        "id": s["id"],
+        "login": s["login"],
+        "must_change_password": bool(s["must_change_password"]) and s["id"] not in latest,
+        "cases_completed": counts.get(s["id"], 0),
+        "token": token_status(latest.get(s["id"])),
+    } for s in rows]
+
+
+def token_status(token) -> dict:
+    """The state of the latest token, never the token itself. None: the student still uses a password."""
+    if not token:
+        return None
+    state = "revoked" if token["revoked_at"] else "expired" if auth.is_past(token["expires_at"]) else "active"
+    return {"state": state, **{k: token[k] for k in ("issued_at", "expires_at", "last_used_at")}}
+
+
+async def revoke_access(student_ids: list):
+    # Tokens first: otherwise a sign-in between the two steps would survive.
+    await db.update("student_tokens", {"revoked_at": auth.now().isoformat()},
+                    student_id=db.is_in(student_ids), revoked_at="is.null")
+    await auth.close_all_sessions(student_ids)
+
+
+@router.post("/student-tokens")
+@limiter.limit("20/minute")
+async def issue_tokens(request: Request, response: Response):
+    """Gives each student a new access token. The tokens are in this answer and nowhere else afterwards.
+
+    A student's previous token, password and open sessions stop working.
+    """
+    staff = await auth.require_staff(request)
+    ids = (await read_json(request)).get("student_ids")
+    if not isinstance(ids, list) or not 1 <= len(ids) <= MAX_TOKENS_AT_ONCE:
+        raise HTTPException(400, f"Choose from 1 to {MAX_TOKENS_AT_ONCE} students")
+    ids = list(dict.fromkeys(as_uuid(i, "student") for i in ids))
+    found = await db.select("students", "id,login,organization_id", id=db.is_in(ids), order="login")
+    if len(found) != len(ids) or not all(auth.may_access(staff, s["organization_id"]) for s in found):
+        raise HTTPException(404, "Student not found")
+
+    for organization_id in sorted({s["organization_id"] or "" for s in found}):
+        logins = [s["login"] for s in found if (s["organization_id"] or "") == organization_id]
+        await auth.audit(staff, "student_tokens_issued", organization_id or None, students=logins)
+    await revoke_access(ids)
+    issued = [(s, auth.make_student_token()) for s in found]
+    now = auth.now()
+    expires_at = (now + timedelta(days=config.STUDENT_TOKEN_DAYS)).isoformat()
+    await db.insert("student_tokens", [{
+        "student_id": s["id"], "token_hash": auth.digest(auth.normalize_token(token)), "issued_by": staff["id"],
+        "issued_at": now.isoformat(), "expires_at": expires_at} for s, token in issued])
+    return {"expires_at": expires_at, "tokens": [{"login": s["login"], "token": token} for s, token in issued]}
+
+
+@router.post("/students/{student_id}/revoke-token")
+async def revoke_token(student_id: str, request: Request):
+    staff = await auth.require_staff(request)
+    student = await scoped(staff, "students", student_id, "student", "id,login,organization_id")
+    await auth.audit(staff, "student_token_revoked", student["organization_id"], students=[student["login"]])
+    await revoke_access([student["id"]])
+    return {"ok": True}
+
+
+@router.post("/students/{student_id}/reset-password")
+@limiter.limit("20/minute")
+async def reset_password(student_id: str, request: Request, response: Response):
+    """For students who have not been given a token yet."""
+    staff = await auth.require_staff(request)
+    student = await scoped(staff, "students", student_id, "student", "id,login,organization_id")
+    if await db.select_one("student_tokens", "id", student_id=db.eq(student["id"])):
+        raise HTTPException(409, "This student signs in with an access token. Issue a new token instead.")
+    await auth.audit(staff, "student_password_reset", student["organization_id"], students=[student["login"]])
+    temp_password = auth.make_temp_password()
+    pwd_hash, salt = await run_in_threadpool(auth.hash_password, temp_password)
+    await db.update("students", {"password_hash": pwd_hash, "password_salt": salt, "must_change_password": True},
+                    id=db.eq(student["id"]))
+    await auth.close_all_sessions([student["id"]])
+    return {"temp_password": temp_password}
+
+
+# ── Attempts ─────────────────────────────────────────
+@router.get("/students/{student_id}/attempts")
+async def student_attempts(student_id: str, request: Request):
+    staff = await auth.require_staff(request)
+    student = await scoped(staff, "students", student_id, "student", "id,organization_id")
+    return await db.select("attempts", "id,case_title,status,finished_at,duration_seconds",
+                           student_id=db.eq(student["id"]), status="in.(submitted,completed)",
+                           order="finished_at.desc", **scope(staff))
+
+
+@router.get("/attempts/{attempt_id}")
+async def attempt_detail(attempt_id: str, request: Request):
+    staff = await auth.require_staff(request)
+    return {k: v for k, v in (await scoped(staff, "attempts", attempt_id, "attempt")).items()
+            if k in (*RESULT_FIELDS.split(","), "student_id")}
+
+
+@router.get("/attempts/{attempt_id}/assets/{asset_id}")
+async def asset(attempt_id: str, asset_id: str, request: Request):
+    staff = await auth.require_staff(request)
+    return await asset_response(await scoped(staff, "attempts", attempt_id, "attempt"), asset_id)
+
+
+# ── Feedback ─────────────────────────────────────────
+@router.get("/feedback")
+async def feedback(request: Request):
+    staff = await auth.require_staff(request)
+    rows = await db.select("feedback", "id,student_id,message,page,status,created_at", order="created_at.desc",
+                           **scope(staff))
+    ids = sorted({r["student_id"] for r in rows if r["student_id"]})
+    logins = {}
+    for i in range(0, len(ids), 100):  # keeps the address short
+        logins.update({s["id"]: s["login"] for s in await db.select("students", "id,login",
+                                                                    id=db.is_in(ids[i:i + 100]))})
+    return [{**r, "login": logins.get(r["student_id"], "")} for r in rows]
+
+
+@router.put("/feedback/{feedback_id}/status")
+async def feedback_status(feedback_id: str, request: Request):
+    staff = await auth.require_staff(request)
+    status = (await read_json(request)).get("status")
+    if status not in ("new", "resolved"):
+        raise HTTPException(400, "Unknown status")
+    row = await scoped(staff, "feedback", feedback_id, "feedback", "id,organization_id")
+    await db.update("feedback", {"status": status}, id=db.eq(row["id"]))
+    return {"ok": True}

@@ -148,6 +148,10 @@
     <div id="dashtab-students">
       <div class="dash-title" id="at-students-title"></div>
       <div class="dash-stats-row" id="dash-stats"></div>
+      <div class="reset-pass-box">
+        <button class="reset-pass-btn" id="issue-all-btn" onclick="issueAllTokens()" style="display:none;"></button>
+        <div class="reset-pass-result" id="issue-all-result"></div>
+      </div>
       <div id="students-list"><div class="loading js-loading-text"></div></div>
     </div>
     <div id="dashtab-feedback" style="display:none;">
@@ -166,6 +170,8 @@
   <div class="dash-body">
     <button class="back-btn" onclick="backToDash()" id="at-back-students"></button>
     <div class="reset-pass-box">
+      <button class="reset-pass-btn" id="issue-token-btn" onclick="issueStudentToken()"></button>
+      <button class="reset-pass-btn" id="revoke-token-btn" onclick="revokeStudentToken()"></button>
       <button class="reset-pass-btn" id="reset-pass-btn" onclick="resetStudentPassword()"></button>
       <div class="reset-pass-result" id="reset-pass-result"></div>
     </div>
@@ -205,9 +211,21 @@
 </div>
 
 <script>
-const BACKEND_URL = ''; // same service serves the pages and the API
-const SESSION_KEY = 'admin_session';
-let currentAdmin = null;
+let students = []; // as last loaded, by the scope of the signed-in instructor
+
+// Who is signed in is known only to the server (an HttpOnly cookie).
+async function api(path, body, method = 'POST'){
+  const res = await fetch('/api/admin' + path, body === undefined ? {} : {
+    method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if(!res.ok){
+    if(res.status === 401) showLogin();
+    throw new Error(data.detail || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
 let currentStudentId = null;
 let currentStudentName = '';
 
@@ -230,7 +248,17 @@ en: {
   no_name: 'No name', history_label: 'Attempt history',
   reset_pass_btn: '🔑 Reset password', reset_pass_confirm: 'Reset the password for {name}? The old password will stop working.',
   reset_pass_done: 'Temporary password for {name}:', reset_pass_note: 'Give it to the student. When they log in with it, they will set a new password right away.',
-  reset_pass_failed: 'Could not reset the password',
+  issue_btn: '🎫 Issue a new access token', revoke_btn: '⛔ Revoke access',
+  issue_confirm: 'Issue a new access token for {name}? Their previous token or password will stop working at once.',
+  issue_done: 'Access token for {name}:', issue_note: 'Give it to the student now: it cannot be shown again. If it is lost, issue a new one.',
+  revoke_confirm: 'Revoke access for {name}? They will be signed out and will not be able to sign in until you issue a new token.',
+  revoke_done: 'Access revoked for {name}.',
+  issue_all_btn: '🎫 Issue access tokens (students without one: {n})',
+  issue_all_confirm: 'Issue access tokens to all students without one ({n})? Their passwords will stop working at once. A file with the tokens will be downloaded: it is the only copy, keep it safe.',
+  issue_all_done: 'Tokens issued: {n}. The file is the only copy: keep it safe and hand the tokens out one by one.',
+  download_again: 'Download the file again', request_failed: 'The request failed',
+  token_states: { active: '', revoked: 'access revoked', expired: 'token expired' }, uses_password: 'signs in with a password',
+  review_pending: 'The AI review is not ready yet',
   no_attempts: 'This student has no attempts yet', load_attempts_failed: 'Failed to load attempts',
   case_default: 'Case', load_attempt_failed: 'Failed to load attempt',
   no_positive: 'No points noted', no_negative: 'No mistakes noted',
@@ -286,14 +314,6 @@ function translateAdminPage(){
   document.title = UI_T.login_title + ' — ' + UI_T.login_sub;
 }
 
-function saveAdminSession(admin){
-  localStorage.setItem(SESSION_KEY, JSON.stringify(admin));
-}
-function getAdminSession(){
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch(e){ return null; }
-}
-function clearAdminSession(){ localStorage.removeItem(SESSION_KEY); }
-
 async function adminLogin(){
   const login = document.getElementById('li-login').value.replace(/\s+/g,'').toUpperCase();
   const password = document.getElementById('li-password').value;
@@ -303,13 +323,8 @@ async function adminLogin(){
   if(!login || !password){ err.textContent = UI_T.err_fill_fields; return; }
   btn.disabled = true; btn.textContent = UI_T.err_logging_in;
   try{
-    const res = await fetch(`${BACKEND_URL}/api/admin-login`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({login, password})
-    });
-    if(!res.ok){ const d = await res.json(); throw new Error(d.detail || UI_T.err_login_failed); }
-    const admin = await res.json();
-    saveAdminSession(admin);
+    const admin = await api('/login', {login, password});
+    document.getElementById('li-password').value = '';
     enterDashboard(admin);
   }catch(e){
     err.textContent = e.message || UI_T.err_login_generic;
@@ -317,12 +332,18 @@ async function adminLogin(){
   btn.disabled = false; btn.textContent = UI_T.login_btn;
 }
 
-function adminLogout(){
-  clearAdminSession();
-  document.getElementById('screen-dash').style.display = 'none';
-  document.getElementById('screen-student').style.display = 'none';
-  document.getElementById('screen-attempt').style.display = 'none';
+function showLogin(){
+  ['screen-dash','screen-student','screen-attempt'].forEach(id => document.getElementById(id).style.display = 'none');
   document.getElementById('screen-login').style.display = 'flex';
+}
+
+async function adminLogout(){
+  try{
+    await api('/logout', {});
+    location.reload(); // nothing of the previous person stays on the page
+  }catch(e){
+    alert(UI_T.request_failed); // still signed in: do not pretend otherwise
+  }
 }
 
 
@@ -339,8 +360,7 @@ async function loadFeedback(){
   const listEl = document.getElementById('feedback-list');
   listEl.innerHTML = `<div class="loading">${UI_T.loading}</div>`;
   try{
-    const res = await fetch(`${BACKEND_URL}/api/feedback`, {headers:{'Authorization':`Bearer ${currentAdmin.token}`}});
-    const items = await res.json();
+    const items = await api('/feedback');
 
     const newCount = items.filter(i => i.status !== 'resolved').length;
     const badge = document.getElementById('fb-badge');
@@ -368,30 +388,30 @@ async function loadFeedback(){
 
 async function toggleFeedbackStatus(id, newStatus){
   try{
-    await fetch(`${BACKEND_URL}/api/feedback/${id}/status`, {
-      method:'PUT', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${currentAdmin.token}`},
-      body: JSON.stringify({status:newStatus})
-    });
+    await api(`/feedback/${id}/status`, {status:newStatus}, 'PUT');
     loadFeedback();
   }catch(e){}
 }
 
 async function enterDashboard(admin){
-  currentAdmin = admin;
   document.getElementById('screen-login').style.display = 'none';
   document.getElementById('screen-dash').style.display = 'block';
   document.getElementById('dash-who').textContent = admin.login || '';
-  fetch(`${BACKEND_URL}/api/feedback`, {headers:{'Authorization':`Bearer ${admin.token}`}}).then(r=>r.json()).then(items=>{
+  api('/feedback').then(items=>{
     const n = items.filter(i=>i.status!=='resolved').length;
     const badge = document.getElementById('fb-badge');
     if(n>0){ badge.style.display='inline-block'; badge.textContent=n; }
   }).catch(()=>{});
 
+  await loadStudents();
+}
+
+async function loadStudents(){
   const listEl = document.getElementById('students-list');
   listEl.innerHTML = `<div class="loading">${UI_T.loading}</div>`;
   try{
-    const res = await fetch(`${BACKEND_URL}/api/admin/students?organization_id=${admin.organization_id}`, {headers:{'Authorization':`Bearer ${admin.token}`}});
-    const students = await res.json();
+    students = await api('/students');
+    showIssueAll();
 
     const totalCases = students.reduce((s,x)=>s+x.cases_completed,0);
     document.getElementById('dash-stats').innerHTML = `
@@ -404,11 +424,11 @@ async function enterDashboard(admin){
       return;
     }
     listEl.innerHTML = students.map(s => `
-      <div class="student-row" onclick="openStudent('${s.id}','${escapeHtml(s.login)}')">
+      <div class="student-row" onclick="openStudent('${s.id}')">
         <div class="student-avatar">${escapeHtml((s.login||'?').replace(/\D/g,'').slice(-2) || '?')}</div>
         <div class="student-info">
           <div class="student-name">${escapeHtml(s.login)}</div>
-          <div class="student-meta">${s.must_change_password ? UI_T.must_change : ''}</div>
+          <div class="student-meta">${studentState(s)}</div>
         </div>
         <div class="student-count">${s.cases_completed}</div>
       </div>
@@ -418,23 +438,116 @@ async function enterDashboard(admin){
   }
 }
 
-async function openStudent(studentId, name){
+function studentState(s){
+  if(s.token) return UI_T.token_states[s.token.state];
+  return s.must_change_password ? UI_T.must_change : UI_T.uses_password;
+}
+
+// ── ACCESS TOKENS ─────────────────────────────────────
+function withoutToken(){ return students.filter(s => !s.token); }
+
+function showIssueAll(){
+  const n = withoutToken().length;
+  const btn = document.getElementById('issue-all-btn');
+  btn.style.display = n ? '' : 'none';
+  btn.textContent = UI_T.issue_all_btn.replace('{n}', n);
+}
+
+function downloadTokens(issued){
+  // A cell that starts with = + - @ could run as a formula in a spreadsheet.
+  const cell = v => `"${String(v).replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
+  const rows = [['student_id', 'access_token', 'valid_until'], ...issued.map(i => [i.login, i.token, i.expires_at.slice(0, 10)])];
+  const url = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'], {type:'text/csv'}));
+  const a = Object.assign(document.createElement('a'), {href: url, download: 'access-tokens.csv'});
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function issueAllTokens(){
+  const ids = withoutToken().map(s => s.id);
+  if(!confirm(UI_T.issue_all_confirm.replace('{n}', ids.length))) return;
+  const btn = document.getElementById('issue-all-btn');
+  btn.disabled = true;
+  const issued = [];
+  let failure = null;
+  try{
+    for(let i = 0; i < ids.length; i += 100){
+      const r = await api('/student-tokens', {student_ids: ids.slice(i, i + 100)});
+      issued.push(...r.tokens.map(t => ({...t, expires_at: r.expires_at})));
+    }
+  }catch(e){ failure = e; }
+  if(issued.length){ // even after a failure: these tokens are already in force
+    downloadTokens(issued);
+    const out = document.getElementById('issue-all-result');
+    out.innerHTML = `${escapeHtml(UI_T.issue_all_done.replace('{n}', issued.length))}<br><button class="back-btn">${UI_T.download_again}</button>`;
+    out.querySelector('button').onclick = () => downloadTokens(issued);
+    out.classList.add('show');
+  }
+  if(failure) alert(failure.message);
+  btn.disabled = false;
+  await loadStudents();
+}
+
+function showStudentAccess(message, secret, note){
+  const s = students.find(x => x.id === currentStudentId);
+  document.getElementById('revoke-token-btn').style.display = s?.token?.state === 'active' ? '' : 'none';
+  document.getElementById('reset-pass-btn').style.display = s?.token ? 'none' : '';
+  const out = document.getElementById('reset-pass-result');
+  out.innerHTML = message ? escapeHtml(message.replace('{name}', currentStudentName))
+    + (secret ? `<br><code>${escapeHtml(secret)}</code><br>${escapeHtml(note)}` : '') : '';
+  out.classList.toggle('show', !!message);
+}
+
+// One change of a student's access: confirm, do it, refresh the state, show the outcome.
+async function changeAccess(btnId, question, action){
+  if(!confirm(question.replace('{name}', currentStudentName))) return;
+  const btn = document.getElementById(btnId);
+  btn.disabled = true;
+  try{
+    const outcome = await action();
+    await loadStudents();
+    showStudentAccess(...outcome);
+  }catch(e){
+    alert(e.message || UI_T.request_failed);
+  }
+  btn.disabled = false;
+}
+
+function issueStudentToken(){
+  return changeAccess('issue-token-btn', UI_T.issue_confirm, async () => {
+    const r = await api('/student-tokens', {student_ids: [currentStudentId]});
+    return [UI_T.issue_done, r.tokens[0].token, UI_T.issue_note];
+  });
+}
+
+function revokeStudentToken(){
+  return changeAccess('revoke-token-btn', UI_T.revoke_confirm, async () => {
+    await api(`/students/${currentStudentId}/revoke-token`, {});
+    return [UI_T.revoke_done];
+  });
+}
+
+function resetStudentPassword(){
+  return changeAccess('reset-pass-btn', UI_T.reset_pass_confirm, async () => {
+    const r = await api(`/students/${currentStudentId}/reset-password`, {});
+    return [UI_T.reset_pass_done, r.temp_password, UI_T.reset_pass_note];
+  });
+}
+
+async function openStudent(studentId){
+  const name = students.find(s => s.id === studentId).login;
   currentStudentId = studentId;
   currentStudentName = name;
   document.getElementById('screen-dash').style.display = 'none';
   document.getElementById('screen-student').style.display = 'block';
   document.getElementById('stud-name').textContent = name;
   document.getElementById('stud-meta').textContent = UI_T.history_label;
-  const rpBtn = document.getElementById('reset-pass-btn');
-  rpBtn.textContent = UI_T.reset_pass_btn; rpBtn.disabled = false;
-  const rpRes = document.getElementById('reset-pass-result');
-  rpRes.classList.remove('show'); rpRes.innerHTML = '';
+  showStudentAccess();
 
   const listEl = document.getElementById('student-attempts-list');
   listEl.innerHTML = `<div class="loading">${UI_T.loading}</div>`;
   try{
-    const res = await fetch(`${BACKEND_URL}/api/admin/student-attempts?student_id=${studentId}`, {headers:{'Authorization':`Bearer ${currentAdmin.token}`}});
-    const attempts = await res.json();
+    const attempts = await api(`/students/${studentId}/attempts`);
     if(!attempts.length){
       listEl.innerHTML = `<div class="empty-msg">${UI_T.no_attempts}</div>`;
       return;
@@ -453,27 +566,6 @@ async function openStudent(studentId, name){
   }
 }
 
-async function resetStudentPassword(){
-  const name = currentStudentName || '';
-  if(!confirm(UI_T.reset_pass_confirm.replace('{name}', name))) return;
-  const btn = document.getElementById('reset-pass-btn');
-  const out = document.getElementById('reset-pass-result');
-  btn.disabled = true;
-  try{
-    const res = await fetch(`${BACKEND_URL}/api/admin/reset-student-password`, {
-      method:'POST', headers:{'Content-Type':'application/json', 'Authorization':`Bearer ${currentAdmin.token}`},
-      body: JSON.stringify({student_id: currentStudentId})
-    });
-    const data = await res.json().catch(()=>({}));
-    if(!res.ok) throw new Error(data.detail || UI_T.reset_pass_failed);
-    out.innerHTML = `${escapeHtml(UI_T.reset_pass_done.replace('{name}', name))}<br><code>${escapeHtml(data.temp_password)}</code><br>${escapeHtml(UI_T.reset_pass_note)}`;
-    out.classList.add('show');
-  }catch(e){
-    alert(e.message || UI_T.reset_pass_failed);
-  }
-  btn.disabled = false;
-}
-
 function backToDash(){
   document.getElementById('screen-student').style.display = 'none';
   document.getElementById('screen-dash').style.display = 'block';
@@ -490,9 +582,7 @@ async function openAttempt(attemptId){
   document.getElementById('attempt-content').style.display = 'none';
 
   try{
-    const res = await fetch(`${BACKEND_URL}/api/attempt-detail?attempt_id=${attemptId}`);
-    const a = await res.json();
-    renderAttempt(a);
+    renderAttempt(await api(`/attempts/${attemptId}`));
   }catch(e){
     document.getElementById('attempt-loading').textContent = UI_T.load_attempt_failed;
   }
@@ -509,10 +599,10 @@ function renderAttempt(a){
 
   document.getElementById('at-positive').innerHTML = (ev.positive_points||[]).length
     ? ev.positive_points.map(p=>`<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
-    : `<div class="point-item good">${UI_T.no_positive}</div>`;
+    : `<div class="point-item good">${a.status==='submitted' ? UI_T.review_pending : UI_T.no_positive}</div>`;
   document.getElementById('at-negative').innerHTML = (ev.negative_points||[]).length
     ? ev.negative_points.map(p=>`<div class="point-item bad">⚠️ ${escapeHtml(p)}</div>`).join('')
-    : `<div class="point-item bad">${UI_T.no_negative}</div>`;
+    : a.status==='submitted' ? '' : `<div class="point-item bad">${UI_T.no_negative}</div>`;
 
   const blocks = a.blocks || {};
   const anamnesis = blocks.anamnesis || {};
@@ -539,10 +629,11 @@ function renderAttempt(a){
 // ── INIT ──────────────────────────────────────────────
 (function init(){
   translateAdminPage();
-  const saved = getAdminSession();
-  if(saved && saved.admin_id){
-    enterDashboard(saved);
-  }
+  localStorage.removeItem('admin_session'); // left by the previous version
+  document.getElementById('issue-token-btn').textContent = UI_T.issue_btn;
+  document.getElementById('revoke-token-btn').textContent = UI_T.revoke_btn;
+  document.getElementById('reset-pass-btn').textContent = UI_T.reset_pass_btn;
+  api('/me').then(enterDashboard).catch(()=>{});
   document.addEventListener('keydown', e => {
     if(e.key !== 'Enter') return;
     if(document.getElementById('screen-login').style.display !== 'none'){
