@@ -5,7 +5,7 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import ai, attempts, auth, cases, config, db
+from . import ai, attempts, auth, cases, catalogue, config, db
 from .attempts import ANSWER_MAX_CHARS, TOTAL_SECONDS, Refused, lock
 from .evaluation import EVALUATOR_SYSTEM, evaluator_prompt
 from .web import Throttle, as_text, as_uuid, limiter, read_json
@@ -23,7 +23,7 @@ NO_REPLY = "Sorry, I didn't catch that..."
 chat_throttle = Throttle(limit=60, seconds=60)       # per attempt
 start_throttle = Throttle(limit=config.STARTS_PER_HOUR, seconds=3600)  # per student
 review_throttle = Throttle(limit=10, seconds=600)    # per attempt
-
+order_throttle = Throttle(limit=60, seconds=60)      # per attempt
 save_throttle = Throttle(limit=300, seconds=60)       # per attempt
 
 
@@ -142,6 +142,7 @@ async def ready(request: Request, attempt_id: str, data: dict, at, stage: str = 
     case = await cases.load(attempt["case_version_id"])
     if not attempts.has_clock(attempt):  # started before phase 2, on a page that knows nothing of the clock
         return attempt, case
+    await attempts.load_orders(attempt)
     if attempts.settle(attempt, case, at):
         await attempts.save(attempt, case)
         if attempt["status"] != "in_progress":
@@ -169,9 +170,11 @@ async def start_attempt(request: Request):
     """Starts a case. If the student has it unfinished, goes on with that attempt instead."""
     student = await auth.require_student(request)
     data = await read_json(request)
-    if "minutes" not in data:  # a page opened before phase 2
+    if "minutes" not in data or "difficulty" not in data:  # a page opened before phase 3
         raise Refused("reload", "The site has been updated. Please reload the page.")
     allocation, page_id = split_of_time(data["minutes"]), as_uuid(data.get("page"), "page")
+    if not isinstance(data["difficulty"], str) or data["difficulty"] not in cases.DIFFICULTY[cases.DIFFICULTY_VERSION]:
+        raise HTTPException(400, "Choose a difficulty level")
     version_id = await open_version(student, data.get("case_id"))
     case = await cases.load(version_id)
     async with lock(f"start {student['id']}"):
@@ -184,6 +187,7 @@ async def start_attempt(request: Request):
         [attempt] = await db.insert("attempts", {
             "student_id": student["id"], "organization_id": student["organization_id"], "case_version_id": version_id,
             "case_title": case["case_title"], "status": "in_progress", "mode": "practice", "page_id": page_id,
+            "difficulty": data["difficulty"], "difficulty_version": int(cases.DIFFICULTY_VERSION),
             "allocation": allocation, "stage": cases.STAGES[0], "started_at": now.isoformat(),
             "clock_started_at": now.isoformat(), "expires_at": (now + timedelta(seconds=TOTAL_SECONDS)).isoformat()})
     return await attempts.state(attempt, case)
@@ -198,6 +202,7 @@ async def open_attempt(attempt_id: str, page_id: str) -> dict:
         if not attempts.has_clock(attempt):
             raise Refused("old", "This attempt was started on an earlier version of the site and cannot be continued.")
         case = await cases.load(attempt["case_version_id"])
+        await attempts.load_orders(attempt)
         attempts.settle(attempt, case, auth.now())
         attempt["page_id"] = page_id
         await attempts.save(attempt, case)
@@ -360,20 +365,43 @@ async def patient_answer(case: dict, turns: list) -> str:
 
 @router.post("/attempts/{attempt_id}/orders")
 async def order(attempt_id: str, request: Request):
-    """Orders examinations or investigations and returns their results from the case."""
+    """Orders examinations or investigations and returns their results from the case.
+
+    `keys` are items of the catalogue. `text` is a request in the student's own words: it is carried out if it is
+    exactly the name of one item. If it may mean something in the catalogue, the answer is `choices` and nothing
+    is ordered; with `as_written` the student has seen them and wants none.
+    """
     at, data, attempt_id = auth.now(), await read_json(request), as_uuid(attempt_id, "attempt")
-    stage, keys = data.get("stage"), data.get("keys")
-    if not isinstance(stage, str) or stage not in cases.LABELS or not isinstance(keys, list) or not keys \
+    stage = data.get("stage")
+    if not isinstance(stage, str) or stage not in cases.LABELS:
+        raise HTTPException(400, "Unknown examination or investigation")
+    text, keys = None, data.get("keys")
+    if "text" in data:
+        text = " ".join(as_text(data["text"], "request", catalogue.REQUEST_MAX_CHARS).split())
+        if not attempts.is_answered(text):
+            raise HTTPException(400, "Write what you want to request")
+        keys = catalogue.exact(stage, text)
+    elif not isinstance(keys, list) or not keys \
             or not all(isinstance(k, str) and k in cases.LABELS[stage] for k in keys):
         raise HTTPException(400, "Unknown examination or investigation")
     keys = list(dict.fromkeys(keys))
     async with lock(attempt_id):
         attempt, case = await ready(request, attempt_id, data, at, stage)
-        results = [cases.result(case, attempt["id"], stage, key) for key in keys]
-        await db.insert("attempt_orders", [{
-            "attempt_id": attempt["id"], "stage": stage, "item_key": r["key"], "label": r["label"],
-            "available": r["available"]} for r in results], ignore_duplicates_on="attempt_id,stage,item_key")
-    return {"results": results}
+        order_throttle.check(attempt_id)
+        if text and len(keys) != 1:
+            if not data.get("as_written"):
+                other = next(s for s in cases.LABELS if s != stage)
+                if not keys and catalogue.exact(other, text):
+                    return {"results": [], "choices": [], "other_stage": other}
+                if choices := keys or catalogue.similar(stage, text):
+                    return {"results": [], "choices": choices}
+            keys = [catalogue.OWN_WORDS + catalogue.normalise(text)]
+        results = [cases.result(case, attempt["id"], stage, key, text) for key in keys]
+        rows = [{"attempt_id": attempt["id"], "stage": stage, "item_key": r["key"], "label": r["label"],
+                 "available": r["available"], "requested_as": text} for r in results]
+        await db.insert("attempt_orders", rows, ignore_duplicates_on="attempt_id,stage,item_key")
+    # The images just opened add their descriptions to the answers of the stage.
+    return {"results": results, "tasks": cases.tasks(case, attempt, attempt.get("orders", []) + rows)[stage]}
 
 
 async def asset_response(attempt: dict, asset_id: str) -> Response:
@@ -418,7 +446,7 @@ async def finish(attempt_id: str, request: Request):
         if attempts.has_clock(attempt):
             raise Refused("reload", "The site has been updated. Please reload the page.")
         case = await cases.load(attempt["case_version_id"])
-        blocks = await attempts.record(attempt, case)
+        blocks = attempts.record(case, *await attempts.dialogue_and_orders(attempt_id))
         for stage in cases.STAGES:
             blocks[stage]["duration_seconds"] = seconds(sent[stage])
         for stage, s in (case.get("stages") or {}).items():
@@ -455,7 +483,8 @@ async def review(attempt_id: str, request: Request):
                 raise ai.ReviewFailed
             evaluation = await ai.review([
                 {"role": "system", "content": EVALUATOR_SYSTEM},
-                {"role": "user", "content": evaluator_prompt(cases.evaluator_context(case), attempt["blocks"])}])
+                {"role": "user", "content": evaluator_prompt(
+                    cases.evaluator_context(case), attempt["blocks"], cases.level(attempt))}])
         except ai.ReviewFailed:
             raise HTTPException(502, "Your answers are saved, but the review is not ready. Please try again later.")
         await db.update("attempts", {"evaluation": evaluation, "status": "completed"},
@@ -464,13 +493,13 @@ async def review(attempt_id: str, request: Request):
 
 
 # ── Own results ──────────────────────────────────────
-RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,treatment_plan,blocks,evaluation,voided_at,void_reason"
+RESULT_FIELDS = "id,case_title,status,finished_at,duration_seconds,diagnosis,treatment_plan,blocks,evaluation,voided_at,void_reason,difficulty"
 
 
 @router.get("/attempts")
 async def history(request: Request):
     student = await auth.require_student(request)
-    finished = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds,voided_at",
+    finished = await db.select("attempts", "id,case_title,status,finished_at,duration_seconds,voided_at,difficulty",
                                student_id=db.eq(student["id"]), status="in.(submitted,completed)",
                                order="finished_at.desc")
     counted = [a for a in finished if not a["voided_at"]]

@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Patient Simulator</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
     --bg: #f7f6f2; --surface: #fff; --surface2: #f2f1ed;
     --border: #e2e0d8; --border2: #ccc9be;
-    --text: #1a1917; --text2: #6b6960; --text3: #9e9b90;
+    --text: #1a1917; --text2: #6b6960; --text3: #737065;
     --accent: #1a5276; --accent-light: #eaf1f8;
     --green: #0f6e56; --green-light: #e1f5ee;
     --amber: #854f0b; --amber-light: #faeeda;
@@ -32,8 +32,8 @@
   .ghost-btn { background: none; border: 1px solid var(--border2); color: var(--text2); border-radius: 12px; padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: var(--font); }
 
   /* ── INSTRUCTION SCREEN ── */
-  #screen-instruction { align-items: center; justify-content: center; padding: 24px; }
-  .instr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; max-width: 640px; width: 100%; padding: 32px 30px; box-shadow: 0 10px 40px rgba(0,0,0,.06); }
+  #screen-instruction { align-items: center; padding: 24px; }
+  .instr-card { margin: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 24px; max-width: 640px; width: 100%; padding: 32px 30px; box-shadow: 0 10px 40px rgba(0,0,0,.06); }
   .instr-logo { font-size: 32px; text-align: center; margin-bottom: 8px; }
   .instr-title { font-size: 22px; font-weight: 700; text-align: center; color: var(--text); margin-bottom: 4px; }
   .instr-sub { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 24px; }
@@ -54,47 +54,108 @@
 
   /* ── EXAM SCREEN ── */
   #screen-exam { height: 100vh; height: 100dvh; overflow: hidden; }
-  /* Экран кейса привязан к видимой области (visualViewport): при открытой
-     клавиатуре на телефоне он сжимается, а не уезжает вверх вместе с чатом. */
+  /* The case is tied to the visible area (visualViewport): when the keyboard opens on a phone
+     it shrinks instead of moving up together with the dialogue. */
   #screen-exam.active { position: fixed; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100dvh); min-height: 0; max-height: none; }
   .exam-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px; height: 50px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
   .exam-header .logo { font-size: 13px; font-weight: 700; color: var(--accent); }
   .exam-header .student-name { font-size: 12px; color: var(--text2); }
 
-  /* PROGRESS BAR */
-  .progress-bar { display: flex; gap: 6px; padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; overflow-x: auto; }
-  .progress-step { flex: 1; min-width: 90px; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: default; transition: all .15s; }
-  .progress-step .p-icon { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
-  .progress-step.done { background: var(--green-light); color: var(--green); }
-  .progress-step.done .p-icon { background: var(--green); color: #fff; }
-  .progress-step.active { background: var(--accent); color: #fff; }
-  .progress-step.active .p-icon { background: rgba(255,255,255,.25); color: #fff; }
-  .progress-step.locked { background: var(--surface2); color: var(--text3); }
-  .progress-step.locked .p-icon { background: var(--border2); color: var(--text3); }
+  /* WORKSPACE: a rail with the five stages, and the stage being worked on */
+  .workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .stage-rail { display: flex; gap: 6px; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .rail-step { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 36px; padding: 6px 9px; border: 1px solid transparent; border-radius: 10px; background: var(--surface2); color: var(--text3); font-size: 12.5px; font-weight: 600; text-align: left; cursor: default; }
+  .rail-step .p-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; background: var(--border); color: var(--text2); }
+  .rail-step .p-text { min-width: 0; display: none; }
+  .rail-step .p-label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rail-step .p-sub { display: none; font-size: 11.5px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .rail-step.done { background: var(--green-light); color: var(--green); cursor: pointer; }
+  .rail-step.done .p-icon { background: var(--green); color: #fff; }
+  .rail-step.active { background: var(--accent); color: #fff; cursor: pointer; flex: 1; justify-content: flex-start; }
+  .rail-step.active .p-icon { background: rgba(255,255,255,.25); color: #fff; }
+  .rail-step.active .p-text { display: block; }
+  .rail-step.shown:not(.active) { border-color: var(--green); }
+  button:focus-visible, summary:focus-visible, input:focus-visible, .col-title:focus-visible { outline: 3px solid #7fb0d6; outline-offset: 2px; }
 
-  /* COLUMN LAYOUT */
-  .columns-wrap { flex: 1; overflow-x: auto; overflow-y: hidden; display: flex; align-items: stretch; min-height: 0; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-  .exam-col { flex: 0 0 min(340px, 92vw); max-width: 340px; height: 100%; border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; scroll-snap-align: start; background: var(--surface); }
-  .exam-col:last-child { border-right: none; }
-  .exam-col.locked { background: var(--surface2); }
-  .exam-col.active { box-shadow: inset 0 0 0 2px var(--accent); }
+  .stage-area { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .viewing-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 14px; background: var(--green-light); color: var(--green); font-size: 13px; flex-shrink: 0; }
+  .viewing-bar.show { display: flex; }
+  .viewing-bar button { padding: 7px 12px; font-size: 13px; border-radius: 9px; flex-shrink: 0; }
+  .columns-wrap { flex: 1; min-height: 0; display: flex; }
+  .exam-col { flex: 1; min-width: 0; min-height: 0; display: none; flex-direction: column; background: var(--surface); }
+  .exam-col.shown { display: flex; }
   .col-content { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  @media (min-width: 1400px) { .exam-col { flex: 1 1 0; max-width: none; } }
-
-  .col-timer-bar { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-  .col-title { font-size: 13px; font-weight: 700; color: var(--text); }
-  .col-timer-val { font-size: 16px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .col-timer-bar { padding: 8px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+  .col-title { font-size: 15px; font-weight: 700; color: var(--text); outline-offset: 2px; }
+  .col-timer-val { font-size: 17px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
   .col-timer-val.warning { color: var(--amber); }
   .col-timer-val.danger { color: var(--red); animation: pulse 1s infinite; }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  @media (prefers-reduced-motion: reduce) { .col-timer-val.danger { animation: none; } }
   .col-timer-static { font-size: 12px; color: var(--text3); }
+  .col-footer { padding: 8px 14px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; justify-content: flex-end; }
 
-  .col-locked-msg { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; color: var(--text3); font-size: 12px; }
-  .col-locked-msg .lock-ic { font-size: 24px; }
+  .hints { background: var(--accent-light); border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.45; flex-shrink: 0; }
+  .hints summary { padding: 8px 14px; font-weight: 700; color: var(--accent); cursor: pointer; }
+  .hints ul { padding: 0 14px 10px 32px; max-height: 22vh; overflow-y: auto; columns: 2 320px; column-gap: 34px; }
+  .hints li { break-inside: avoid; margin-bottom: 3px; }
 
-  .col-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  /* Two panes side by side; on a phone one at a time, chosen with the tabs. */
+  .pane-tabs { display: none; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .pane-tabs button { flex: 1; min-height: 34px; border: 1px solid var(--border2); border-radius: 9px; background: var(--surface); color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .pane-tabs button[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+  .panes { flex: 1; min-height: 0; display: flex; }
+  .pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .pane + .pane { border-left: 1px solid var(--border); }
+  .pane-chat { flex-grow: 1.5; }
+  .pane-order { flex-grow: .75; background: #fbfaf7; }
+  .pane-answers { flex-grow: 1.35; }
+  .col-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .stage-tasks { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; flex-shrink: 0; }
+  .pane-answers .stage-tasks { border-top: 1px solid var(--border); }
+  .pane-summary { overflow-y: auto; }
+  .pane-summary .stage-tasks { flex: 1; }
+  .pane-summary .col-textarea-wrap { flex: 1; }
+  .pane-summary .col-textarea { flex: 1; min-height: 110px; }
+  .pane-summary .history-reminder { margin: 0 14px 12px; }
+  .writing-body { width: 100%; max-width: 920px; margin: 0 auto; gap: 16px; }
+  .writing-body .col-textarea { min-height: 130px; }
+  .writing-body .col-textarea-wrap:only-of-type { flex: 1; }
+  .writing-body .col-textarea-wrap:only-of-type .col-textarea { flex: 1; max-height: 480px; }
+  /* A finished stage is only read. */
+  .exam-col.closed .pane-order, .exam-col.closed .chat-input-row, .exam-col.closed .col-footer, .exam-col.closed .hints,
+  .exam-col.closed .history-reminder { display: none; }
+  .exam-col.closed.one-pane .pane-tabs { display: none; }
+  .exam-col.closed textarea { color: var(--text); opacity: 1; -webkit-text-fill-color: var(--text); }
 
-  .col-footer { padding: 10px 12px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  /* CATALOGUE */
+  .catalogue-head { padding: 12px 14px 8px; flex-shrink: 0; }
+  .catalogue-head label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+  .catalogue-search { width: 100%; min-height: 42px; border: 1px solid var(--border2); border-radius: 10px; padding: 8px 12px; font-size: 14px; color: var(--text); background: var(--surface); outline: none; }
+  .catalogue-search:focus { border-color: var(--accent); }
+  .catalogue-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 10px; }
+  .catalogue-list details { border-bottom: 1px solid var(--border); }
+  .catalogue-list details summary { padding: 10px 4px; font-size: 13px; font-weight: 700; color: var(--text2); cursor: pointer; }
+  .catalogue-item { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 6px; border-radius: 8px; font-size: 13.5px; line-height: 1.35; cursor: pointer; }
+  .catalogue-item:hover { background: var(--surface2); }
+  .catalogue-item input { accent-color: var(--accent); width: 18px; height: 18px; flex-shrink: 0; }
+  .catalogue-item small { color: var(--text3); font-size: 12px; }
+  .catalogue-item.ordered { color: var(--text3); cursor: default; }
+  .catalogue-note { font-size: 13px; line-height: 1.45; color: var(--text2); padding: 10px 6px 6px; }
+  .request-own { width: 100%; margin-top: 8px; padding: 10px 12px; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+  .catalogue-bar { padding: 8px 14px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  .picked { font-size: 12px; color: var(--text2); margin-bottom: 6px; max-height: 34px; overflow: hidden; }
+  .picked:empty { display: none; }
+  .order-btn { width: 100%; padding: 10px; font-size: 14px; }
+  .nothing-ordered { font-size: 13px; color: var(--text3); text-align: center; padding: 16px 8px; }
+
+  /* DIFFICULTY (start screen) */
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; }
+  .level { display: block; position: relative; border: 1px solid var(--border2); border-radius: 12px; padding: 11px 12px 11px 36px; cursor: pointer; font-size: 12.5px; line-height: 1.45; color: var(--text2); }
+  .level b { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 2px; }
+  .level input { position: absolute; left: 12px; top: 13px; accent-color: var(--accent); width: 16px; height: 16px; }
+  .level:has(input:checked) { border-color: var(--accent); background: var(--accent-light); }
+  .level-note { font-size: 12.5px; color: var(--text2); margin-top: 8px; line-height: 1.5; }
 
   /* CHAT (reused for anamnesis + exam blocks) */
   .msg { display: flex; gap: 8px; }
@@ -105,25 +166,25 @@
   .avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
   .avatar.p { background: var(--amber-light); color: var(--amber); border: 1px solid #fac775; }
   .avatar.s { background: var(--accent-light); color: var(--accent); border: 1px solid #b5d4f4; }
-  .bubble { padding: 8px 12px; border-radius: 13px; font-size: 13px; line-height: 1.55; }
+  .bubble { padding: 9px 13px; border-radius: 13px; font-size: 14px; overflow-wrap: anywhere; line-height: 1.55; }
   .msg.patient .bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
   .msg.student .bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
   .msg.system .bubble { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text2); font-size: 11px; text-align: center; padding: 6px 12px; width: 100%; }
 
-  .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; }
-  .result-card-title { font-size: 11px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+  .result-card { flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  .result-card-title { font-size: 13px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
   .stage-materials { border-color: #b5d4f4; background: #f5f9fd; margin-bottom: 10px; text-align: left; }
   .stage-materials-text { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
   .msg.stage-msg { width: 100%; }
   .stage-task { margin-bottom: 12px; }
-  .result-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 12px; gap: 8px; }
+  .result-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px; }
   .result-row:last-child { border-bottom: none; }
   .result-key { color: var(--text2); }
   .result-val { font-weight: 600; text-align: right; }
   .result-val.ab { color: var(--red); }
   .result-val.wa { color: var(--amber); }
   .result-val.ok { color: var(--green); }
-  .result-ref { font-size: 9px; color: var(--text3); }
+  .result-ref { font-size: 11.5px; color: var(--text3); }
 
   .typing-dots { display: flex; gap: 4px; align-items: center; padding: 3px 0; }
   .typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); animation: bounce 1.2s infinite; }
@@ -137,22 +198,14 @@
   .chat-send { height: 38px; width: 38px; background: var(--accent); color: #fff; border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
   .chat-send:disabled { background: var(--text3); cursor: not-allowed; }
 
-  .next-btn { width: 100%; padding: 10px; font-size: 13px; }
+  .next-btn { min-width: 200px; padding: 10px 18px; font-size: 14px; }
+  .chat-row-wrap { padding: 8px 14px; border-top: 1px solid var(--border); flex-shrink: 0; }
 
   /* PRELIM DIAGNOSIS / FINAL TEXTAREAS */
   .col-textarea-wrap { display: flex; flex-direction: column; gap: 6px; }
-  .col-textarea-wrap label { font-size: 12px; font-weight: 600; color: var(--text2); }
-  .col-textarea { width: 100%; min-height: 100px; border: 1px solid var(--border2); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text); background: var(--surface2); outline: none; resize: vertical; line-height: 1.5; }
+  .col-textarea-wrap label { font-size: 13px; font-weight: 600; color: var(--text2); }
+  .col-textarea { width: 100%; min-height: 100px; border: 1px solid var(--border2); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--text); background: var(--surface2); outline: none; resize: vertical; line-height: 1.5; }
   .col-textarea:focus { border-color: var(--accent); background: var(--surface); }
-
-  /* LAB GROUPS */
-  .lab-group-static { margin-bottom: 4px; }
-  .lab-group-static-title { padding: 10px 4px 6px; font-size: 11.5px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0; background: var(--surface); z-index: 1; }
-  .lab-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-  .lab-item:hover { background: var(--surface2); }
-  .lab-item input { accent-color: var(--accent); width: 14px; height: 14px; flex-shrink: 0; }
-  .lab-item.used { color: var(--text3); text-decoration: line-through; pointer-events: none; }
-  .lab-submit-btn { width: 100%; padding: 10px; font-size: 13px; margin-top: 4px; }
 
   /* RESULTS SCREEN */
   #screen-results { align-items: center; padding: 24px 16px; overflow-y: auto; }
@@ -178,47 +231,8 @@
   .timeup-overlay { position: fixed; inset: 0; background: rgba(30,32,36,.97); display: none; align-items: center; justify-content: center; z-index: 300; padding: 20px; }
   .timeup-overlay.show { display: flex; }
 
-  /* CATALOG MODAL (shared: exam + labs) */
-  .catalog-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 250; touch-action: none; overscroll-behavior: none; }
-  .catalog-modal-overlay.show { display: flex; }
-  @media (min-width: 700px) { .catalog-modal-overlay { align-items: center; padding: 20px; } }
-  .catalog-modal { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; display: block; position: relative; }
-  @media (min-width: 700px) { .catalog-modal { border-radius: 18px; } }
-  .catalog-modal-head { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-  .catalog-modal-head h3 { font-size: 15px; font-weight: 700; }
-  .catalog-modal-close { background: none; border: none; font-size: 20px; color: var(--text3); cursor: pointer; line-height: 1; }
-  .catalog-modal-body { overflow-y: scroll; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; }
-  .catalog-modal-footer { padding: 12px 14px; border-top: 1px solid var(--border); flex-shrink: 0; }
   .timeup-card { background: var(--surface); border-radius: 20px; padding: 26px; max-width: 340px; text-align: center; }
   .timeup-card .ic { font-size: 30px; margin-bottom: 10px; }
-
-  @media (max-width: 640px) {
-    .instr-card { padding: 24px 18px; }
-  }
-
-  /* ── MOBILE: different interaction model — one active block full-width, others hidden. Tap "done" step in progress bar to view. ── */
-  @media (max-width: 899px) {
-    .columns-wrap { overflow-x: hidden; }
-    .exam-col { display: none; border-right: none; }
-    .exam-col.active { display: flex; flex-direction: column; flex: 1 1 100%; max-width: 100%; height: 100%; min-height: 0; }
-    .progress-step { min-width: 0; flex: 0 0 auto; padding: 8px; }
-    .progress-step:not(.active) .p-label { display: none; }
-    .progress-step.active { flex: 1 1 auto; }
-    .progress-step.done { cursor: pointer; }
-    .progress-bar { justify-content: center; }
-    /* Открыта клавиатура: оставляем место переписке — прячем шапку, этапы и «Далее». */
-    body.kb-open .exam-header, body.kb-open .progress-bar, body.kb-open .next-btn { display: none; }
-  }
-  @media (min-width: 900px) {
-    .progress-step { cursor: default; }
-  }
-
-  /* Reused from cabinet review screen styling */
-  .rv-detail-block { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-  .rv-detail-block h4 { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
-  .rv-empty { font-size: 12px; color: var(--text3); font-style: italic; }
-  .rv-chat-line { font-size: 12.5px; line-height: 1.6; margin-bottom: 4px; }
-  .rv-chat-line b { color: var(--accent); }
 
   /* FLOATING FEEDBACK BUTTON */
   .fb-float-btn { position: fixed; bottom: 20px; right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; border: none; font-size: 22px; box-shadow: 0 8px 24px rgba(26,82,118,.3); cursor: pointer; z-index: 400; display: none; align-items: center; justify-content: center; }
@@ -241,32 +255,32 @@
   .fb-sent-msg { text-align: center; color: var(--green); font-size: 13px; font-weight: 700; padding: 8px 0; display: none; }
 
 
-  .lang-switch-instr { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
-  .lang-mini-btn { background: transparent; border: none; padding: 5px 11px; font-weight: 800; font-size: 11px; color: var(--text3); cursor: pointer; }
-  .lang-mini-btn.active { background: var(--accent-light); color: var(--accent); }
 
-  /* Снимки к результатам и просмотр на весь экран */
-  .result-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 8px; }
-  .result-image { margin: 0; cursor: zoom-in; }
-  .result-image img { width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); display: block; background: #000; }
-  .result-image figcaption { font-size: 10px; color: var(--text3); margin-top: 3px; line-height: 1.3; }
+  /* Images of the results and the full-screen view */
+  .image-task { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 1.6fr); gap: 12px; margin-top: 12px; }
+  .image-task .col-textarea { min-height: 110px; flex: 1; }
+  .result-image { margin: 0; }
+  .result-image button { display: block; width: 100%; padding: 0; border: none; background: none; cursor: zoom-in; border-radius: 8px; }
+  .result-image img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); display: block; background: #000; }
+  @media (max-width: 480px) { .image-task { grid-template-columns: 1fr; gap: 8px; } }
+  .result-image figcaption { font-size: 11.5px; color: var(--text3); margin-top: 3px; line-height: 1.3; }
   .img-credit { opacity: .8; }
   .img-viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; flex-direction: column; z-index: 400; }
   .img-viewer.show { display: flex; }
   .img-viewer-stage { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 56px 12px 8px; -webkit-overflow-scrolling: touch; }
   .img-viewer-stage img { max-width: 100%; max-height: 100%; border-radius: 8px; cursor: zoom-in; touch-action: manipulation; }
   .img-viewer.zoomed .img-viewer-stage { align-items: flex-start; justify-content: flex-start; }
-  .img-viewer.zoomed .img-viewer-stage img { max-width: none; max-height: none; width: 220%; cursor: zoom-out; }
+  .img-viewer.zoomed .img-viewer-stage img { max-width: none; max-height: none; width: 220%; cursor: grab; }
   .img-viewer-caption { color: #fff; font-size: 13px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
   .img-viewer-hint { color: rgba(255,255,255,.6); font-size: 11px; display: block; margin-top: 3px; }
   .img-viewer-close { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 10px; width: 44px; height: 44px; color: #fff; font-size: 30px; line-height: 1; background: rgba(255,255,255,.12); border: none; border-radius: 50%; cursor: pointer; z-index: 1; }
   @media (min-width: 900px) { .img-viewer.zoomed .img-viewer-stage img { width: 160%; } }
-  /* Телефоны: шрифт полей ≥16px, иначе iOS увеличивает страницу при фокусе */
+  /* Phones: fields of 16px or more, otherwise iOS zooms the page when one is focused */
   @media (max-width: 899px) {
-    .chat-input, .col-textarea, .fb-modal textarea { font-size: 16px; }
+    .chat-input, .col-textarea, .catalogue-search, .fb-modal textarea { font-size: 16px; }
     .result-image img { max-height: 200px; }
   }
-  .instr-case { margin-top: 6px; font-size: 13px; color: var(--text2); }
+  .instr-case { margin: -14px 0 20px; text-align: center; font-size: 13px; color: var(--text2); }
   .timing-hint { font-size: 12.5px; color: var(--text2); margin-bottom: 6px; line-height: 1.5; }
   .timing-main { flex: 1; min-width: 0; }
   .timing-row-slider .timing-min { min-width: 52px; text-align: right; font-size: 15px; }
@@ -277,9 +291,6 @@
   .unanswered { border-color: var(--red) !important; }
   .unanswered-note { color: var(--red); font-size: 12px; }
   .history-reminder { font-size: 12px; line-height: 1.45; color: var(--amber); background: var(--amber-light); border-radius: 8px; padding: 8px 10px; }
-  .stage-end { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-  .stage-end .col-textarea { min-height: 60px; }
-  .stage-tasks { display: flex; flex-direction: column; gap: 10px; order: 1; }
   .exam-header-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .total-time { font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .save-status { font-size: 11.5px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -289,12 +300,64 @@
   .notice.show { display: flex; }
   .notice button { background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; }
   .timing-reset { padding: 6px 12px; font-size: 12px; border-radius: 9px; margin-top: 10px; }
-  @media (max-width: 899px) {
-    /* The keyboard is open in the chat: the conclusion gives its place to the dialogue. */
-    body.kb-open .col-footer:has(.chat-input:focus) .stage-end { display: none; }
-    .exam-header .student-name { display: none; }
-  }
+  .level-name { font-size: 12px; font-weight: 600; color: var(--text2); background: var(--surface2); border-radius: 7px; padding: 4px 8px; white-space: nowrap; }
+  .header-fb { background: none; border: none; font-size: 17px; cursor: pointer; padding: 6px; min-width: 32px; }
+  #screen-exam.active ~ .fb-float-btn { display: none; } /* it would cover the answers: the header has its own */
+  .lang-note { display: none; color: var(--amber); font-size: 12px; margin-top: 4px; }
   .lang-warning { display: none; color: var(--red); font-size: 12px; margin-top: 4px; padding: 0 12px; }
+  @media (max-width: 640px) {
+    .instr-card { padding: 24px 18px; }
+  }
+
+  /* ── WIDE: the rail stands on the left and says how each stage is doing ── */
+  @media (min-width: 900px) {
+    .workspace { flex-direction: row; }
+    .stage-rail { flex-direction: column; width: 216px; padding: 12px 10px; border-bottom: none; border-right: 1px solid var(--border); overflow-y: auto; }
+    .rail-step, .rail-step.active { flex: 0 0 auto; justify-content: flex-start; align-items: flex-start; padding: 10px; }
+    .rail-step .p-text, .rail-step .p-sub { display: block; }
+    .rail-step .p-label { white-space: normal; }
+  }
+  /* ── PHONE: one pane at a time ── */
+  @media (max-width: 699px) {
+    .pane-tabs { display: flex; }
+    .pane + .pane { border-left: none; }
+    .pane { flex-grow: 1; }
+    .panes .pane:not(.open) { display: none; }
+    /* Results, descriptions and the conclusion scroll together. */
+    .pane-answers { overflow-y: auto; }
+    .pane-answers .col-body { flex: 0 0 auto; overflow: visible; }
+    .exam-col.closed.one-pane .pane-answers { display: flex; }
+    .hints ul { columns: 1; }
+    .col-footer .next-btn { width: 100%; }
+    .exam-header { height: 44px; padding: 0 10px; }
+    .exam-header .logo-text, .exam-header .level-name { display: none; }
+  }
+  @media (max-width: 899px) {
+    .exam-header .student-name { display: none; }
+    /* The keyboard is open: its place is taken from everything but the text being written. */
+    body.kb-open .exam-header, body.kb-open .stage-rail, body.kb-open .col-footer, body.kb-open .hints, body.kb-open .pane-tabs, body.kb-open .viewing-bar { display: none; }
+  }
+  /* ── LOW: a phone on its side, or a large zoom ── */
+  @media (max-height: 500px) {
+    .exam-header { height: 38px; }
+    .workspace { flex-direction: row; }
+    .stage-rail { flex-direction: column; width: 50px; padding: 6px; gap: 4px; border-bottom: none; border-right: 1px solid var(--border); overflow-y: auto; }
+    .rail-step, .rail-step.active { flex: 0 0 auto; min-height: 32px; padding: 4px; justify-content: center; align-items: center; }
+    .rail-step .p-text, .rail-step.active .p-text, .rail-step .p-sub { display: none; }
+    .col-timer-bar { padding: 3px 12px; }
+    .pane-tabs { padding: 4px 10px; }
+    .col-footer { padding: 4px 12px; }
+    .next-btn { padding: 7px 14px; }
+    .hints summary { padding: 4px 14px; }
+    .catalogue-head { padding: 6px 12px; }
+    .catalogue-head label { display: none; }
+    .catalogue-bar { padding: 4px 12px; }
+    .picked { display: none; }
+    .order-btn { padding: 7px; }
+    .pane-answers { overflow-y: auto; }
+    .pane-answers .col-body { flex: 0 0 auto; overflow: visible; }
+  }
+
 </style>
 </head>
 <body>
@@ -310,6 +373,12 @@
     <div class="instr-section">
       <h3 id="instr-purpose-h"></h3>
       <div class="instr-purpose" id="instr-purpose-text"></div>
+    </div>
+
+    <div class="instr-section">
+      <h3 id="instr-level-h"></h3>
+      <div class="levels" id="instr-levels" role="radiogroup" aria-labelledby="instr-level-h"></div>
+      <div class="level-note" id="instr-level-note"></div>
     </div>
 
     <div class="instr-section">
@@ -329,25 +398,31 @@
   </div>
 </div>
 
-<!-- ═══════════════ SCREEN 2: EXAM (5 columns) ═══════════════ -->
+<!-- ═══════════════ SCREEN 2: THE CASE ═══════════════ -->
 <div class="screen" id="screen-exam">
   <div class="exam-header">
     <div style="display:flex;align-items:center;gap:8px;">
       <span style="font-size:16px;">🏥</span>
-      <span class="logo" id="exam-header-logo"></span>
+      <span class="logo logo-text" id="exam-header-logo"></span>
+      <span class="level-name" id="level-name"></span>
     </div>
     <div class="exam-header-right">
       <span class="save-status" id="save-status" role="status"></span>
       <span class="total-time" id="total-time"></span>
       <button class="ghost-btn pause-btn" id="pause-btn" onclick="pauseCase()"></button>
+      <button class="header-fb" id="header-fb" onclick="openFeedbackModal()">💬</button>
       <span class="student-name" id="exam-student-name">—</span>
     </div>
   </div>
   <div class="notice" id="notice" role="alert"><span id="notice-text"></span><button aria-label="Close" onclick="showNotice('')">✕</button></div>
 
-  <div class="progress-bar" id="progress-bar"></div>
-
-  <div class="columns-wrap" id="columns-wrap"></div>
+  <div class="workspace">
+    <nav class="stage-rail" id="progress-bar" aria-label="Stages"></nav>
+    <main class="stage-area">
+      <div class="viewing-bar" id="viewing-bar"><span id="viewing-text"></span><button class="primary-btn" id="viewing-back" onclick="showStage(currentStage())"></button></div>
+      <div class="columns-wrap" id="columns-wrap"></div>
+    </main>
+  </div>
 </div>
 
 <!-- ═══════════════ SCREEN 3: RESULTS ═══════════════ -->
@@ -374,8 +449,8 @@
   </div>
 </div>
 
-<!-- TIME UP for whole case (safety net) -->
-<div class="img-viewer" id="img-viewer" onclick="if (event.target === this || event.target.classList.contains('img-viewer-stage')) closeImageViewer()">
+<!-- An image on the full screen -->
+<div class="img-viewer" id="img-viewer" role="dialog" aria-modal="true" aria-label="Image" onclick="if (event.target === this || event.target.classList.contains('img-viewer-stage')) closeImageViewer()">
   <button class="img-viewer-close" aria-label="Close" onclick="closeImageViewer()">×</button>
   <div class="img-viewer-stage"><img id="img-viewer-img" alt="" onclick="toggleImageZoom(event)"></div>
   <div class="img-viewer-caption"><span id="img-viewer-caption"></span><span class="img-viewer-hint" id="img-viewer-hint"></span></div>
@@ -391,20 +466,6 @@
     <div class="typing-dots" id="cover-dots" style="justify-content:center;"><span></span><span></span><span></span></div>
   </div>
 </div>
-
-<div class="catalog-modal-overlay" id="catalog-modal">
-  <div class="catalog-modal">
-    <div class="catalog-modal-head">
-      <h3 id="modal-title">Order</h3>
-      <button class="catalog-modal-close" onclick="closeCatalogModal()">✕</button>
-    </div>
-    <div class="catalog-modal-body" id="modal-body"></div>
-    <div class="catalog-modal-footer">
-      <button class="primary-btn green-btn" style="width:100%;" onclick="confirmCatalogModal()" id="modal-confirm-btn">Order selected</button>
-    </div>
-  </div>
-</div>
-
 
 <button class="fb-float-btn" id="fb-float-btn" onclick="openFeedbackModal()">💬</button>
 <div class="fb-modal-overlay" id="fb-modal-overlay">
@@ -444,14 +505,14 @@ const PAGE_ID = newId();  // the server takes changes only from the page that op
 const attemptApi = (action, body = {}) => api(`/attempts/${ATTEMPT_ID}/${action}`, { page: PAGE_ID, ...body });
 let CASE = null;          // what the server has opened so far
 
-// Материалы этапа из кейса (если есть) выдаются студенту сразу.
+// Materials of a stage, where a case has them, are given to the student at once.
 function renderStageMaterials(blockId) {
   const m = CASE.materials[blockId];
   if (!m) return '';
   return `<div class="result-card stage-materials">
     <div class="result-card-title">📎 ${escapeHtml(m.title)}</div>
     ${m.text ? `<div class="stage-materials-text">${escapeHtml(m.text)}</div>` : ''}
-    ${m.rows ? renderResultRows(m.rows) : ''}${renderResultImages(m.images)}
+    ${m.rows ? renderResultRows(m.rows) : ''}${renderResultImages(blockId, m.images)}
   </div>`;
 }
 
@@ -459,12 +520,15 @@ function renderStageMaterials(blockId) {
 const fieldId = (stage, task) => `answer-${stage}-${task}`;
 const currentStage = () => BLOCKS[currentBlockIdx].id;
 
-function renderTasks(stage) {
-  return CASE.tasks[stage].map(t => `<div class="col-textarea-wrap">
+// The description of an image stands next to the image, see renderResultImages.
+const renderTasks = stage => CASE.tasks[stage].filter(t => !t.image).map(t => renderTask(stage, t)).join('');
+
+function renderTask(stage, t) {
+  return `<div class="col-textarea-wrap">
     <label for="${fieldId(stage, t.id)}">✍️ ${escapeHtml(t.label)}</label>
     <textarea class="col-textarea" id="${fieldId(stage, t.id)}" maxlength="20000" data-task="${escapeHtml(t.id)}"
       placeholder="${escapeHtml(t.placeholder)}" oninput="answerChanged('${stage}', this)">${escapeHtml(CASE.answers[stage]?.[t.id])}</textarea>
-  </div>`).join('');
+  </div>`;
 }
 
 // ── AUTOSAVE ──────────────────────────────────────────
@@ -522,6 +586,7 @@ function showNotice(text) {
 function answerChanged(stage, el) {
   (CASE.answers[stage] ||= {})[el.dataset.task] = el.value;
   markAnswered(el, true);
+  updateRail();
   keepDraft();
   scheduleSave();
 }
@@ -639,7 +704,24 @@ function markLanguage(el) {
     anchor.insertAdjacentElement(anchor === el ? 'afterend' : 'beforebegin', warn);
   }
   if (warn) warn.style.display = ok ? 'none' : 'block';
+  // A guess, so it only asks: abbreviations and names must never block an answer.
+  let note = anchor.parentElement.querySelector(':scope > .lang-note');
+  const foreign = ok && looksForeign(el.value);
+  if (foreign && !note) {
+    anchor.insertAdjacentHTML(anchor === el ? 'afterend' : 'beforebegin', `<div class="lang-note" role="status">${L.english_check}</div>`);
+    note = anchor.parentElement.querySelector(':scope > .lang-note');
+  }
+  if (note) note.style.display = foreign ? 'block' : 'none';
   return ok;
+}
+// Uzbek or Russian in Latin letters: several of their common words and not one common English word.
+const FOREIGN_WORDS = new Set(('va bilan uchun bemor bemorda yoq bor kasallik kasal ogriq bosimi qon davolash tashxis kerak lekin emas '
+  + 'shikoyat siydik buyrak yurak qorin bolnoy bolit davlenie lechenie diagnoz nado bolshe opuhol pochka nadpochechnik krov zhaloby').split(' '));
+const ENGLISH_WORDS = new Set('the a an of and is was with no has had in on to for from he she his her patient this that not are by at pain'.split(' '));
+function looksForeign(text) {
+  const words = new Set(String(text).toLowerCase().replace(/['‘’ʻʼ`]/g, '').match(/[a-z]+/g) || []);
+  const foreign = [...words].filter(w => FOREIGN_WORDS.has(w)).length;
+  return foreign >= 3 && ![...words].some(w => ENGLISH_WORDS.has(w));
 }
 // Returns false (and highlights the fields) if any of them is not in English.
 function requireEnglish(ids) {
@@ -649,7 +731,7 @@ function requireEnglish(ids) {
   return ok;
 }
 document.addEventListener('input', e => {
-  if (e.target.matches('.col-textarea, .chat-input')) markLanguage(e.target);
+  if (e.target.matches('.col-textarea, .chat-input, .catalogue-search')) markLanguage(e.target);
 });
 
 // ── STAGE TIME ALLOCATION (student, before start) ─────
@@ -711,18 +793,14 @@ function updateTimeSliders() {
   document.getElementById('instr-start-btn').disabled = free > 0; // all 25 minutes must be given out
 }
 
-// Каталоги осмотра и исследований приходят с сервера при старте; они общие для
-// всех кейсов и не подсказывают, для чего в кейсе есть данные.
-let EXAM_GROUPS = [], LAB_GROUPS = [];
-
 // ── BLOCK CONFIG ──────────────────────────────────────
 const BLOCKS_DATA = {
 en: [
-  { id: 'anamnesis', title: 'History', icon: '💬' },
-  { id: 'exam', title: 'Examination', icon: '🩺' },
-  { id: 'preliminary_diagnosis', title: 'Prelim. Dx', icon: '📋' },
-  { id: 'labs', title: 'Labs', icon: '🧪' },
-  { id: 'final', title: 'Final', icon: '✅' }
+  { id: 'anamnesis', title: 'History taking', icon: '💬' },
+  { id: 'exam', title: 'Physical examination', icon: '🩺' },
+  { id: 'preliminary_diagnosis', title: 'Preliminary diagnosis', icon: '📋' },
+  { id: 'labs', title: 'Investigations', icon: '🧪' },
+  { id: 'final', title: 'Diagnosis and management', icon: '✅' }
 ]
 };
 const BLOCKS = BLOCKS_DATA[currentLang];
@@ -730,18 +808,26 @@ const BLOCKS = BLOCKS_DATA[currentLang];
 const UI = {
 en: {
   welcome_prefix: 'Welcome,',
-  chat_you: 'You', chat_patient: 'Patient',
-  rv_none_ordered: 'Nothing ordered', rv_not_specified: 'Not specified',
-  modal_view_suffix: '(view)',
-  locked_will_open: 'Will unlock after',
+  chat_you: 'You',
   chat_anamnesis_placeholder: 'Ask the patient...',
   next_btn: 'Next →',
   error_connection: 'Connection error. Please try again.',
-  label_exam: 'exam', label_labs: 'labs',
-  nothing_assigned: 'Nothing assigned yet',
-  assign_exam_title: '🩺 Order Examination', assign_labs_title: '🧪 Order Labs',
-  assign_exam_btn: '+ Order Examination', assign_labs_btn: '+ Order Labs',
-  result_label: 'Result', not_available: 'The information you requested is not available.', finding_label: 'Findings',
+  nothing_assigned: 'Nothing ordered yet. Results will appear here.',
+  not_available: 'The information you requested is not available.',
+  tab_patient: 'Patient', tab_summary: 'Summary', tab_order: 'Order', tab_results: 'Results and answers',
+  hints_title: '💡 Hints',
+  search_exam: 'Find an examination', search_labs: 'Find a test or imaging', search_placeholder: 'Name or abbreviation',
+  search_none: 'Nothing in the catalogue has this name. Check the spelling or try another name.',
+  already_ordered: 'ordered', order_btn: 'Order selected', order_none: 'Select items to order',
+  own_exam: 'Need something else? Request a specific examination:', own_labs: 'Need something else? Request a specific investigation:',
+  own_btn: 'Request', own_as_written: 'None of these. Request as written:',
+  did_you_mean: 'Your request may mean one of these. Select what you need:',
+  belongs_exam: 'this belongs to the physical examination stage.', belongs_labs: 'this can be ordered at the investigations stage.',
+  rail_used: 'used', rail_answers: 'Answers', rail_done: 'finished', rail_active: 'current stage', rail_locked: 'not open yet',
+  viewing_text: 'Read only. The clock is running.', viewing_back: 'Back to:',
+  level_h: 'Difficulty', level_note: 'The patient, the results and the time are the same at every level.', level_prefix: 'Level:',
+  image_name: 'Image', img_open: 'Open the image',
+  english_check: 'This does not look like English. Answers in other languages are not accepted.',
   submit_final_btn: 'Finish and get evaluation →',
   review_failed: 'Your answers are saved, but the review is not ready yet. Open this attempt from your dashboard later to get it.',
   save_pending: 'Saving...', save_done: 'Saved', save_offline: 'Offline. Kept on this device', save_error: 'Not saved. Reload the page',
@@ -756,33 +842,32 @@ en: {
   unanswered: 'Please complete this answer before you move on.', timeout_note: 'The time for the previous stage ran out. What you had written was saved.',
   chat_limit: 'The patient cannot answer more questions in this case. Please write your summary and go on.',
   time_reset: 'Reset to the suggested split',
-  block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   no_positive: 'No positive points noted', no_negative: 'No mistakes noted',
   page_instruction: 'Instruction', page_results: 'Results', page_case_prefix: 'Case —',
   fb_sending: 'Sending...', fb_failed: 'Failed to send. Please try again.', fb_send_btn: 'Send',
   // Static screen text
   instr_title: 'Patient Simulator',
   instr_purpose_h: 'Why This Platform',
-  instr_purpose: 'A clinical thinking simulator. You conduct a virtual patient visit just like in real practice: take a history, perform an examination, form a hypothesis, order investigations, and finally make a diagnosis with a treatment plan. After completion — a detailed breakdown of your strengths and weaknesses.',
+  instr_purpose: 'A clinical thinking simulator. You conduct a virtual patient visit just like in real practice: take a history, perform an examination, form a hypothesis, order investigations, and finally make a diagnosis with a management plan. Afterwards you get a detailed breakdown of your strengths and weaknesses.',
   instr_timing_h: 'Time per stage (25 min in total)',
   timing_anamnesis_name: 'History Taking', timing_anamnesis_desc: 'Free-form dialogue with the patient about complaints and history',
-  timing_exam_name: 'Physical Examination', timing_exam_desc: 'Select the needed examination groups from the list',
-  timing_prelim_name: 'Preliminary Diagnosis', timing_prelim_desc: 'Your working hypothesis before lab results',
-  timing_labs_name: 'Labs and Investigations', timing_labs_desc: 'Select the needed investigation groups',
-  timing_final_name: 'Diagnosis and Treatment Plan', timing_final_desc: 'Final diagnosis and detailed plan',
+  timing_exam_name: 'Physical Examination', timing_exam_desc: 'Find the examinations you need and read the findings',
+  timing_prelim_name: 'Preliminary Diagnosis', timing_prelim_desc: 'Your working hypothesis before the investigations',
+  timing_labs_name: 'Labs and Investigations', timing_labs_desc: 'Order tests and imaging, describe every image you open',
+  timing_final_name: 'Diagnosis and Management', timing_final_desc: 'Clinical and non-clinical diagnosis, and the plan',
   timing_total_label: 'Allocated time', min_short: 'min', unallocated: 'unallocated',
   timing_hint: 'Use the sliders to split exactly 25 minutes between the stages before you start. To give a stage more time, first take it from another one.',
   english_only: 'Please write in English. Answers in other languages are not accepted.',
-  modal_order_title: 'Order', modal_order_btn: 'Order selected',
   instr_rules_h: 'Rules',
   rule1: 'When the time for a stage runs out, what you have written is saved and the next stage opens. You cannot go back.',
   rule2: 'You can finish a stage early with the "Next" button, once every answer in it is complete. The time you save is added to the next stage.',
   rule5: 'This exam is in English only: questions to the patient and all written answers must be in English.',
-  rule3: 'All 5 stages are visible on screen at once, but you can only work in the active one (highlighted with a border).',
-  rule4: 'The examination and labs stages show a large general list, not only what applies to this case. Choose thoughtfully.',
+  rule3: 'You work on one stage at a time. Finished stages stay open for reading: select them in the list of stages.',
+  rule4: 'The catalogue of examinations and investigations is the same in every case. It does not show what matters here, and some items have no result. Choose thoughtfully.',
+  rule7: 'Each image you open needs a description in your own words before you go on.',
   rule6: 'Your work is saved as you type. If you close the page, the clock keeps running, and you can go on from the same place. Use "Pause" to stop the clock.',
   instr_start_btn: 'Start Case →',
-  img_zoom_hint: 'Tap the image to zoom',
+  img_zoom_hint: 'Select the image to zoom, then drag to move',
   case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.', case_start_failed: 'Failed to start the case. Please try again.',
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
@@ -796,8 +881,6 @@ const L = UI[currentLang];
 
 
 let currentBlockIdx = 0;
-// For viewing finished stages; the server keeps its own record.
-let blockData = {};
 let unanswered = []; // questions the server has not confirmed: they are sent again with the next one
 let isLoading = false;
 
@@ -819,12 +902,17 @@ function showScreen(id) {
   document.getElementById(id).classList.add('active');
 }
 
+function renderLevels() {
+  document.getElementById('instr-levels').innerHTML = CASE.levels.map(l => `<label class="level">
+    <input type="radio" name="level" value="${escapeHtml(l.id)}" ${l.id === 'intermediate' ? 'checked' : ''}><b>${escapeHtml(l.name)}</b>${escapeHtml(l.description)}</label>`).join('');
+}
+
 async function startExam() {
   const btn = document.getElementById('instr-start-btn');
   btn.disabled = true;
   try {
     // Trying again after a lost answer is safe: the server goes on with the attempt it has.
-    showAttempt(await api('/attempts', { case_id: CASE_ID, minutes: stageMinutes, page: PAGE_ID }));
+    showAttempt(await api('/attempts', { case_id: CASE_ID, minutes: stageMinutes, difficulty: document.querySelector('[name=level]:checked').value, page: PAGE_ID }));
   } catch (e) {
     document.getElementById('instr-case').textContent = e.code === 'reload' ? e.message : L.case_start_failed;
     btn.disabled = false;
@@ -853,20 +941,17 @@ function showAttempt(opened) {
   if (opened.clock.status !== 'in_progress') return showReview();
   CASE = opened;
   savedAnswers = structuredClone(opened.answers);
-  EXAM_GROUPS = opened.catalogue.exam;
-  LAB_GROUPS = opened.catalogue.labs;
   currentBlockIdx = BLOCKS.findIndex(b => b.id === opened.clock.stage);
   unanswered = [];
   isLoading = false;
-  closeCatalogModal();
+  closeImageViewer();
   restoreDraft();
 
   uncover();
   showScreen('screen-exam');
   document.getElementById('pause-btn').style.display = opened.mode === 'practice' ? '' : 'none';
-  BLOCKS.forEach(b => { blockData[b.id] = { transcript: [], ordered: [] }; });
-  modalUsedKeys = { exam: new Set(), labs: new Set() };
-  renderProgressBar();
+  document.getElementById('level-name').textContent = opened.difficulty ? `${L.level_prefix} ${opened.difficulty}` : '';
+  renderRail();
   renderColumns();
   for (let i = 0; i <= currentBlockIdx; i++) {
     renderBlockContent(BLOCKS[i].id);
@@ -922,63 +1007,79 @@ async function resumeCase() {
   }
 }
 
-// ── PROGRESS BAR ──────────────────────────────────────
-function renderProgressBar() {
-  const bar = document.getElementById('progress-bar');
-  bar.innerHTML = BLOCKS.map((b, i) => {
-    const state = i < currentBlockIdx ? 'done' : i === currentBlockIdx ? 'active' : 'locked';
-    const icon = state === 'done' ? '✓' : state === 'locked' ? '🔒' : (i + 1);
-    const click = state === 'done' ? ` onclick="viewBlockModal('${b.id}')"` : '';
-    return `<div class="progress-step ${state}" id="pstep-${b.id}"${click}><span class="p-icon">${icon}</span><span class="p-label">${b.title}</span></div>`;
-  }).join('');
+// ── STAGE RAIL ────────────────────────────────────────
+let shownStage = null; // the current stage, or a finished one being read
+
+function renderRail() {
+  document.getElementById('progress-bar').innerHTML = BLOCKS.map(b => `
+    <button class="rail-step" id="pstep-${b.id}" onclick="showStage('${b.id}')">
+      <span class="p-icon" aria-hidden="true"></span>
+      <span class="p-text"><span class="p-label">${b.title}</span><span class="p-sub"></span></span>
+    </button>`).join('');
 }
 
-function updateProgressBar() {
+function updateRail() {
   BLOCKS.forEach((b, i) => {
     const el = document.getElementById(`pstep-${b.id}`);
-    if (!el) return;
     const state = i < currentBlockIdx ? 'done' : i === currentBlockIdx ? 'active' : 'locked';
-    el.className = `progress-step ${state}`;
-    el.querySelector('.p-icon').textContent = state === 'done' ? '✓' : state === 'locked' ? '🔒' : (i + 1);
-    el.onclick = state === 'done' ? () => viewBlockModal(b.id) : null;
+    el.className = `rail-step ${state} ${b.id === shownStage ? 'shown' : ''}`;
+    el.disabled = state === 'locked';
+    el.setAttribute('aria-current', state === 'active' ? 'step' : 'false');
+    el.querySelector('.p-icon').textContent = state === 'done' ? '✓' : i + 1;
+    const tasks = CASE.tasks[b.id], done = tasks.filter(t => isAnswered(CASE.answers[b.id]?.[t.id])).length;
+    const sub = state === 'done' ? `${fmtTime(Math.round(CASE.stage_log[b.id].seconds))} ${L.rail_used}`
+      : state === 'active' ? `${L.rail_answers} ${done}/${tasks.length}` : `🔒 ${Math.round(CASE.allocation[b.id] / 60)} ${L.min_short}`;
+    el.querySelector('.p-sub').textContent = sub;
+    el.setAttribute('aria-label', `${b.title}, ${L[`rail_${state}`]}, ${sub.replace('🔒 ', '')}`);
   });
 }
 
-// ── VIEW COMPLETED BLOCK (mobile: tap done step in progress bar) ──
-function viewBlockModal(blockId) {
-  const block = BLOCKS.find(b => b.id === blockId);
-  const data = blockData[blockId];
-  let bodyHtml = '';
-
-  if (blockId === 'anamnesis') {
-    bodyHtml = data.transcript.map(m => `<div class="rv-chat-line"><b>${m.role === 'student' ? L.chat_you : L.chat_patient}:</b> ${escapeHtml(m.text)}</div>`).join('');
-  } else if (blockId === 'exam' || blockId === 'labs') {
-    bodyHtml = data.ordered.length
-      ? data.ordered.map(i => `<div class="rv-chat-line">• ${escapeHtml(i)}</div>`).join('')
-      : `<div class="rv-empty">${L.rv_none_ordered}</div>`;
-  }
-  bodyHtml += CASE.tasks[blockId].map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(CASE.answers[blockId]?.[t.id]) || L.rv_not_specified}</div>`).join('');
-
-  document.getElementById('modal-title').textContent = `${block.icon} ${block.title} ${L.modal_view_suffix}`;
-  document.getElementById('modal-body').innerHTML = `<div class="rv-detail-block" style="border:none;padding:0;">${bodyHtml}</div>`;
-  document.getElementById('catalog-modal').classList.add('show');
-  document.querySelector('.catalog-modal-footer').style.display = 'none';
-  document.body.style.overflow = 'hidden';
-  sizeCatalogModal();
+// Shows the current stage, or a finished one to read again. The clock runs on.
+function showStage(stage) {
+  shownStage = stage;
+  document.querySelectorAll('.exam-col').forEach(col => col.classList.toggle('shown', col.id === `col-${stage}`));
+  const current = stage === currentStage();
+  document.getElementById('viewing-bar').classList.toggle('show', !current);
+  document.getElementById('viewing-back').textContent = `${L.viewing_back} ${BLOCKS[currentBlockIdx].title}`;
+  updateRail();
+  const chat = document.querySelector(`#col-${stage} [id^="chatbody-"]`);
+  if (chat) chat.scrollTop = chat.scrollHeight;
 }
 
-// ── COLUMNS ───────────────────────────────────────────
+// ── STAGES ────────────────────────────────────────────
 function renderColumns() {
-  const wrap = document.getElementById('columns-wrap');
-  wrap.innerHTML = BLOCKS.map((b, i) => `
-    <div class="exam-col" id="col-${b.id}" data-idx="${i}">
+  document.getElementById('columns-wrap').innerHTML = BLOCKS.map(b => `
+    <section class="exam-col" id="col-${b.id}" aria-labelledby="coltitle-${b.id}">
       <div class="col-timer-bar">
-        <span class="col-title">${b.icon} ${b.title}</span>
-        <span id="coltimer-${b.id}"></span>
+        <h2 class="col-title" id="coltitle-${b.id}" tabindex="-1">${b.icon} ${b.title}</h2>
+        <span id="coltimer-${b.id}" role="timer"></span>
       </div>
       <div id="colcontent-${b.id}" class="col-content"></div>
-    </div>
+    </section>
   `).join('');
+}
+
+function renderHints(stage) {
+  const hints = CASE.hints?.[stage] || [];
+  if (!hints.length) return '';
+  const roomy = matchMedia('(min-width: 700px) and (min-height: 700px)').matches;
+  return `<details class="hints" ${roomy ? 'open' : ''}><summary>${L.hints_title}</summary><ul>${hints.map(h => `<li>${escapeHtml(h)}</li>`).join('')}</ul></details>`;
+}
+
+// On a phone only one pane is on the screen; on wider screens the tabs are hidden.
+function renderPaneTabs(tabs) {
+  return `<div class="pane-tabs">${tabs.map(([pane, label], i) =>
+    `<button class="always" data-tab="${pane}" aria-pressed="${!i}" onclick="openPane(this.closest('.exam-col').id.slice(4), '${pane}')">${label}</button>`).join('')}</div>`;
+}
+function openPane(stage, pane) {
+  const col = document.getElementById(`col-${stage}`);
+  col.querySelectorAll('.pane').forEach(p => p.classList.toggle('open', p.dataset.pane === pane));
+  col.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tab === pane)));
+}
+
+function renderNext(stage) {
+  const last = stage === BLOCKS.at(-1).id;
+  return `<div class="col-footer"><button class="primary-btn next-btn ${last ? 'green-btn' : ''}" onclick="nextStage()">${last ? L.submit_final_btn : L.next_btn}</button></div>`;
 }
 
 function fmtTime(s) {
@@ -987,17 +1088,16 @@ function fmtTime(s) {
 }
 
 function activateBlock() {
-  updateProgressBar();
   BLOCKS.forEach((b, i) => {
     const col = document.getElementById(`col-${b.id}`);
     col.classList.toggle('active', i === currentBlockIdx);
-    col.classList.toggle('locked', i > currentBlockIdx);
-    if (i > currentBlockIdx) renderLockedPlaceholder(b.id);
+    col.classList.toggle('closed', i < currentBlockIdx);
+    col.classList.toggle('one-pane', i < currentBlockIdx && ORDER_STAGES.includes(b.id));
   });
+  showStage(currentStage());
   clock = CASE.clock; clockAt = performance.now();
   startClock();
   scheduleSave(); // what was restored from this device
-  document.getElementById(`col-${currentStage()}`).scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
 }
 
 function renderColTimer(blockId, seconds, active) {
@@ -1019,15 +1119,24 @@ function markAnswered(el, ok) {
 }
 function showMissing(stage, missing) {
   const fields = missing.map(task => document.getElementById(fieldId(stage, task)));
+  if (fields.includes(null)) return openAttempt(); // an image whose result was lost on its way here
+  showStage(stage);
   fields.forEach(el => markAnswered(el, false));
-  fields[0]?.focus();
+  const pane = fields[0].closest('.pane');
+  if (pane) openPane(stage, pane.dataset.pane);
+  fields[0].focus();
 }
 
 // "Next": every answer must be there and in English. The server checks the answers again.
+const isAnswered = text => /[\p{L}\p{N}]/u.test(text || '');
 function nextStage() {
   const stage = currentStage(), ids = CASE.tasks[stage].map(t => t.id);
-  if (!requireEnglish(ids.map(task => fieldId(stage, task)))) return;
-  const missing = ids.filter(task => !/[\p{L}\p{N}]/u.test(CASE.answers[stage]?.[task] || ''));
+  if (!requireEnglish(ids.map(task => fieldId(stage, task)))) {
+    const pane = document.querySelector(`#col-${stage} .col-textarea.non-english`)?.closest('.pane');
+    if (pane) { openPane(stage, pane.dataset.pane); pane.querySelector('.non-english').focus(); }
+    return;
+  }
+  const missing = ids.filter(task => !isAnswered(CASE.answers[stage]?.[task]));
   if (missing.length) return showMissing(stage, missing);
   closeStage();
 }
@@ -1042,7 +1151,7 @@ async function closeStage() {
   clearTimeout(saveTimer);
   const stage = currentStage();
   setDisabled(stage, true);
-  closeCatalogModal();
+  closeImageViewer();
   if (stage === 'final') cover({ icon: '⏱', title: L.submit_title, text: L.submit_desc });
   else setSaveStatus('pending');
   try {
@@ -1061,9 +1170,9 @@ async function closeStage() {
     if (e.code === 'missing') {
       uncover();
       setDisabled(stage, false);
+      startClock();
       showMissing(stage, e.missing);
-      await syncClock();
-      return startClock();
+      return syncClock();
     }
     if (attemptChanged(e)) return;
     cover({ icon: '📡', title: L.open_failed_title, text: stage === 'final' ? L.submit_failed : L.save_failed,
@@ -1083,6 +1192,7 @@ function enterStage(opened) {
   showStageClosed(left);
   renderBlockContent(expected);
   activateBlock();
+  document.getElementById(`coltitle-${expected}`).focus({ preventScroll: true });
   showNotice(opened.stage_log[left].ended === 'timeout' ? L.timeout_note : '');
 }
 
@@ -1091,39 +1201,38 @@ function showStageClosed(stage) {
   setDisabled(stage, true);
 }
 
+// Reading goes on in a finished stage: its tabs and images still work.
 function setDisabled(blockId, disabled) {
-  document.getElementById(`colcontent-${blockId}`).querySelectorAll('input, textarea, button').forEach(el => { el.disabled = disabled; });
-}
-
-function renderLockedPlaceholder(blockId) {
-  const content = document.getElementById(`colcontent-${blockId}`);
-  content.innerHTML = `<div class="col-locked-msg"><span class="lock-ic">🔒</span>${L.locked_will_open} «${BLOCKS[BLOCKS.findIndex(x=>x.id===blockId)-1]?.title || '—'}»<br><span class="col-timer-static">${fmtTime(CASE.allocation[blockId])}</span></div>`;
+  document.getElementById(`colcontent-${blockId}`).querySelectorAll('input, textarea, button:not(.always)').forEach(el => { el.disabled = disabled; });
 }
 
 // ── BLOCK CONTENT RENDERERS ───────────────────────────
 function renderBlockContent(blockId) {
   const content = document.getElementById(`colcontent-${blockId}`);
   if (blockId === 'anamnesis') renderChatBlock(blockId, content);
-  else if (blockId === 'exam') renderGroupBlock('exam', content, EXAM_GROUPS);
-  else if (blockId === 'labs') renderGroupBlock('labs', content, LAB_GROUPS);
+  else if (ORDER_STAGES.includes(blockId)) renderGroupBlock(blockId, content);
   else renderWritingBlock(blockId, content);
 }
 
 // -- CHAT (anamnesis only) --
 function renderChatBlock(blockId, content) {
   content.innerHTML = `
-    <div class="col-body" id="chatbody-${blockId}"></div>
-    <div class="col-footer">
-      <div class="chat-input-row">
-        <textarea class="chat-input" id="chatinput-${blockId}" rows="1" maxlength="6000" placeholder="${L.chat_anamnesis_placeholder}"></textarea>
-        <button class="chat-send" id="chatsend-${blockId}" onmousedown="event.preventDefault() /* keeps the focus: otherwise the layout moves under the finger */" onclick="sendChatMsg('${blockId}')">➤</button>
+    ${renderHints(blockId)}
+    ${renderPaneTabs([['chat', L.tab_patient], ['summary', L.tab_summary]])}
+    <div class="panes">
+      <div class="pane pane-chat open" data-pane="chat">
+        <div class="col-body" id="chatbody-${blockId}" role="log"></div>
+        <div class="chat-row-wrap"><div class="chat-input-row">
+          <textarea class="chat-input" id="chatinput-${blockId}" rows="1" maxlength="6000" placeholder="${L.chat_anamnesis_placeholder}" aria-label="${L.chat_anamnesis_placeholder}"></textarea>
+          <button class="chat-send" id="chatsend-${blockId}" aria-label="Send" onmousedown="event.preventDefault() /* keeps the focus: otherwise the layout moves under the finger */" onclick="sendChatMsg('${blockId}')">➤</button>
+        </div></div>
       </div>
-      <div class="stage-end">
-        ${renderTasks(blockId)}
+      <div class="pane pane-summary" data-pane="summary">
+        <div class="stage-tasks">${renderTasks(blockId)}</div>
         <div class="history-reminder">${escapeHtml(CASE.history_reminder)}</div>
-        <button class="primary-btn next-btn" onclick="nextStage()">${L.next_btn}</button>
       </div>
     </div>
+    ${renderNext(blockId)}
   `;
   addChatMessage(blockId, 'patient', CASE.greeting);
   const mat = renderStageMaterials(blockId);
@@ -1157,7 +1266,6 @@ function addChatMessage(blockId, role, text) {
   }
   body.appendChild(d);
   body.scrollTop = body.scrollHeight;
-  if (role !== 'system') blockData[blockId].transcript.push({ role, text });
 }
 
 function showTypingIn(blockId) {
@@ -1207,37 +1315,52 @@ async function sendChatMsg(blockId) {
   }
 }
 
-// ── RESULTS (осмотр и анализы) ────────────────────────
+// ── RESULTS (examination and investigations) ────────────────────────
 function renderResultRows(rows) {
   return (rows || []).map(r => `<div class="result-row"><span class="result-key">${escapeHtml(r.k)}</span><div style="text-align:right"><div class="result-val ${r.s || ''}">${escapeHtml(r.v)}</div>${r.r ? `<div class="result-ref">${escapeHtml(r.r)}</div>` : ''}</div></div>`).join('');
 }
 
-// Снимки к результату (КТ, МРТ, ЭКГ и т.п.): клик — открыть на весь экран
-function renderResultImages(images) {
-  if (!images || !images.length) return '';
-  return `<div class="result-images">${images.map(img => `
-    <figure class="result-image" onclick="openImageViewer('${encodeURI(img.src)}', this.querySelector('figcaption')?.textContent || '')">
-      <img src="${encodeURI(img.src)}" alt="${escapeHtml(img.caption || '')}" loading="lazy">
-      ${img.caption || img.credit ? `<figcaption>${escapeHtml(img.caption || '')}${img.credit ? ` <span class="img-credit">© ${escapeHtml(img.credit)}</span>` : ''}</figcaption>` : ''}
-    </figure>`).join('')}</div>`;
+// Images that go with a result (CT, MRI, ECG): each opens full screen and has a field for its description.
+function renderResultImages(stage, images) {
+  return (images || []).map(img => {
+    const task = CASE.tasks[stage].find(t => t.image === img.id);
+    const caption = img.caption || L.image_name;
+    return `<div class="image-task">
+      <figure class="result-image">
+        <button class="always" data-caption="${escapeHtml(caption)}" onclick="openImageViewer(this)" aria-label="${L.img_open}: ${escapeHtml(caption)}">
+          <img src="${encodeURI(img.src)}" alt="${escapeHtml(caption)}" loading="lazy">
+        </button>
+        <figcaption>${escapeHtml(caption)}${img.credit ? ` <span class="img-credit">© ${escapeHtml(img.credit)}</span>` : ''}</figcaption>
+      </figure>
+      ${task ? renderTask(stage, task) : ''}
+    </div>`;
+  }).join('');
 }
 
-function openImageViewer(src, caption) {
+let viewerOpener = null;
+function openImageViewer(button) {
   const viewer = document.getElementById('img-viewer');
+  viewerOpener = button;
   viewer.classList.remove('zoomed');
-  document.getElementById('img-viewer-img').src = src;
-  document.getElementById('img-viewer-caption').textContent = caption;
+  document.getElementById('img-viewer-img').src = button.querySelector('img').src;
+  document.getElementById('img-viewer-img').alt = button.dataset.caption;
+  document.getElementById('img-viewer-caption').textContent = button.dataset.caption;
   document.getElementById('img-viewer-hint').textContent = L.img_zoom_hint;
   viewer.classList.add('show');
+  viewer.querySelector('.img-viewer-close').focus();
 }
 function closeImageViewer() {
   const viewer = document.getElementById('img-viewer');
+  if (!viewer.classList.contains('show')) return;
   viewer.classList.remove('show', 'zoomed');
-  document.getElementById('img-viewer-img').src = '';
+  document.getElementById('img-viewer-img').removeAttribute('src');
+  viewerOpener?.focus();
 }
-// Касание снимка — увеличить/уменьшить; увеличенный снимок прокручивается пальцем
+// A tap zooms in or out; a zoomed image moves with a finger or with the mouse button held down.
+let dragged = false;
 function toggleImageZoom(e) {
   e.stopPropagation();
+  if (dragged) { dragged = false; return; }
   const viewer = document.getElementById('img-viewer');
   const stage = viewer.querySelector('.img-viewer-stage');
   const img = e.currentTarget;
@@ -1251,130 +1374,229 @@ function toggleImageZoom(e) {
     });
   }
 }
+document.querySelector('.img-viewer-stage').addEventListener('mousedown', e => {
+  dragged = false;
+  if (!document.getElementById('img-viewer').classList.contains('zoomed')) return;
+  e.preventDefault();
+  const stage = e.currentTarget, from = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop };
+  const move = m => {
+    if (Math.abs(m.clientX - from.x) + Math.abs(m.clientY - from.y) > 4) dragged = true;
+    stage.scrollLeft = from.left - (m.clientX - from.x);
+    stage.scrollTop = from.top - (m.clientY - from.y);
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', () => window.removeEventListener('mousemove', move), { once: true });
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImageViewer(); });
 
-// ── GROUP BLOCK (used by both Осмотр и Анализы) ───────
-function renderGroupBlock(blockId, content, groups) {
-  const btnLabel = blockId === 'exam' ? L.assign_exam_btn : L.assign_labs_btn;
+// ── EXAMINATIONS AND INVESTIGATIONS ───────────────────
+// One catalogue with search, the same in every case. It does not know what the case has results for.
+const ORDER_STAGES = ['exam', 'labs'];
+let picked = {}, ordered = {};   // item keys: ticked, and already ordered
+let openGroups = {};             // categories the student has unfolded
+let ordering = false;
+
+const catalogueItems = stage => CASE.catalogue[stage].flatMap(g => g.items.map(item => ({ ...item, group: g.title })));
+
+function renderGroupBlock(stage, content) {
+  picked[stage] = new Set(); ordered[stage] = new Set(); openGroups[stage] = new Set();
   content.innerHTML = `
-    <div class="col-body" id="groupresults-${blockId}">
-      ${renderStageMaterials(blockId)}
-      <div class="stage-tasks">${renderTasks(blockId)}</div>
-      <div style="font-size:12px;color:var(--text3);text-align:center;padding:16px 8px;" id="groupempty-${blockId}">${L.nothing_assigned}</div>
+    ${renderHints(stage)}
+    ${renderPaneTabs([['order', L.tab_order], ['answers', L.tab_results]])}
+    <div class="panes">
+      <div class="pane pane-order open" data-pane="order">
+        <div class="catalogue-head">
+          <label for="search-${stage}">${L[`search_${stage}`]}</label>
+          <input class="catalogue-search" id="search-${stage}" type="search" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${L.search_placeholder}" oninput="renderCatalogue('${stage}')">
+        </div>
+        <div class="catalogue-list" id="catalogue-${stage}" onchange="pickItem('${stage}', event.target)"></div>
+        <div class="catalogue-bar">
+          <div class="picked" id="picked-${stage}"></div>
+          <button class="primary-btn green-btn order-btn" id="order-btn-${stage}" onclick="orderPicked('${stage}')"></button>
+        </div>
+      </div>
+      <div class="pane pane-answers" data-pane="answers">
+        <div class="col-body" id="groupresults-${stage}" aria-live="polite">
+          ${renderStageMaterials(stage)}
+          <div class="nothing-ordered" id="groupempty-${stage}">${L.nothing_assigned}</div>
+        </div>
+        <div class="stage-tasks">${renderTasks(stage)}</div>
+      </div>
     </div>
-    <div class="col-footer">
-      <button class="primary-btn green-btn" style="width:100%;margin-bottom:8px;" onclick="openCatalogModal('${blockId}')">${btnLabel}</button>
-      <button class="primary-btn next-btn" onclick="nextStage()">${L.next_btn}</button>
-    </div>
-  `;
-  showResultCards(blockId, CASE.results[blockId]);
+    ${renderNext(stage)}`;
+  showResultCards(stage, CASE.results[stage]);
+  renderCatalogue(stage);
 }
 
-let modalBlockId = null;
-let modalUsedKeys = { exam: new Set(), labs: new Set() };
+// Lower case, letters and digits only: the same as normalise() in api/catalogue.py.
+const normalise = text => (String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
 
-function openCatalogModal(blockId) {
-  modalBlockId = blockId;
-  const groups = blockId === 'exam' ? EXAM_GROUPS : LAB_GROUPS;
-  const title = blockId === 'exam' ? L.assign_exam_title : L.assign_labs_title;
-  document.getElementById('modal-title').textContent = title;
-  document.getElementById('modal-body').innerHTML = groups.map((g, gi) => `
-    <div class="lab-group-static">
-      <div class="lab-group-static-title">${g.title}</div>
-      ${g.items.map((it, ii) => {
-        const used = modalUsedKeys[blockId].has(it.key);
-        return `<label class="lab-item ${used ? 'used' : ''}">
-          <input type="checkbox" value="${escapeHtml(it.key)}" class="modal-checkbox" ${used ? 'disabled checked' : ''}>
-          ${escapeHtml(it.label)} ${used ? '✓' : ''}
-        </label>`;
-      }).join('')}
-    </div>
-  `).join('');
-  document.getElementById('catalog-modal').classList.add('show');
-  document.body.style.overflow = 'hidden';
-  sizeCatalogModal();
-}
-
-function sizeCatalogModal() {
-  requestAnimationFrame(() => {
-    const overlay = document.getElementById('catalog-modal');
-    const modalEl = overlay.querySelector('.catalog-modal');
-    const head = overlay.querySelector('.catalog-modal-head');
-    const body = document.getElementById('modal-body');
-    const footer = overlay.querySelector('.catalog-modal-footer');
-
-    const vh = window.innerHeight;
-    const maxModalHeight = Math.round(vh * 0.82);
-    const headH = head.offsetHeight;
-    const footerH = footer.style.display === 'none' ? 0 : footer.offsetHeight;
-    const bodyH = maxModalHeight - headH - footerH;
-
-    modalEl.style.maxHeight = maxModalHeight + 'px';
-    body.style.height = bodyH + 'px';
-    body.style.maxHeight = bodyH + 'px';
-  });
-}
-
-function closeCatalogModal() {
-  const overlay = document.getElementById('catalog-modal');
-  overlay.classList.remove('show');
-  document.querySelector('.catalog-modal-footer').style.display = 'block';
-  document.body.style.overflow = '';
-  const modalEl = overlay.querySelector('.catalog-modal');
-  const body = document.getElementById('modal-body');
-  modalEl.style.maxHeight = '';
-  body.style.height = '';
-  body.style.maxHeight = '';
-  modalBlockId = null;
-}
-
-async function confirmCatalogModal() {
-  const checked = [...document.querySelectorAll('.modal-checkbox:checked:not(:disabled)')];
-  if (checked.length === 0) { closeCatalogModal(); return; }
-  const blockId = modalBlockId;
-  const btn = document.getElementById('modal-confirm-btn');
-  btn.disabled = true;
-  let results;
-  try {
-    ({ results } = await attemptApi('orders', { stage: blockId, keys: checked.map(cb => cb.value) }));
-  } catch (e) {
-    if (!attemptChanged(e)) alert(L.error_connection);
-    return;
-  } finally {
-    btn.disabled = false;
+// The number of single-letter mistakes between two words, or more than `limit`.
+function mistakes(a, b, limit) {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  let previous = [], row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const before = previous;
+    previous = row;
+    row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1); // swapped
+    }
   }
-  if (currentStage() !== blockId) return;
-  showResultCards(blockId, results);
-  if (modalBlockId === blockId) closeCatalogModal();
+  return row[b.length];
 }
 
-function showResultCards(blockId, results) {
-  if (!results.length) return;
-  const resultsWrap = document.getElementById(`groupresults-${blockId}`);
-  document.getElementById(`groupempty-${blockId}`)?.remove();
+// How well a name fits what was typed: 0 is best, null is not at all.
+function fit(name, query) {
+  if (name === query) return 0;
+  if (name.startsWith(query)) return 1;
+  const words = name.split(' '), wanted = query.split(' ');
+  if (wanted.every(w => words.some(n => n.startsWith(w)))) return 2;
+  if (query.length > 2 && name.includes(query)) return 3;
+  const close = w => words.some(n => n.startsWith(w) || (w.length > 3 && [n, n.slice(0, w.length)].some(
+    x => mistakes(w, x, w.length > 7 ? 2 : 1) <= (w.length > 7 ? 2 : 1))));
+  return wanted.every(close) ? 5 : null;
+}
 
+function searchCatalogue(stage, text) {
+  const query = normalise(text), found = [];
+  if (!query) return found;
+  for (const item of catalogueItems(stage)) {
+    let best = null;
+    for (const name of [item.label, ...item.aliases]) {
+      const f = fit(normalise(name), query);
+      if (f !== null && (!best || f < best.fit)) best = { item, fit: f, alias: name === item.label ? '' : name };
+    }
+    if (!best && query.length > 3 && normalise(item.group).includes(query)) best = { item, fit: 4, alias: '' };
+    if (best) found.push(best);
+  }
+  found.sort((a, b) => a.fit - b.fit); // equal ones stay in the order of the catalogue
+  // Guesses at misspelt words only when nothing fits as typed.
+  return found[0]?.fit < 5 ? found.filter(f => f.fit < 5) : found;
+}
+
+function itemHtml(stage, item, alias) {
+  const done = ordered[stage].has(item.key);
+  return `<label class="catalogue-item ${done ? 'ordered' : ''}">
+    <input type="checkbox" value="${escapeHtml(item.key)}" ${done ? 'disabled' : ''} ${done || picked[stage].has(item.key) ? 'checked' : ''}>
+    <span>${escapeHtml(item.label)}${alias ? ` <small>${escapeHtml(alias)}</small>` : ''}${done ? ` <small>· ${L.already_ordered}</small>` : ''}</span>
+  </label>`;
+}
+
+function renderCatalogue(stage) {
+  const list = document.getElementById(`catalogue-${stage}`);
+  const text = document.getElementById(`search-${stage}`).value.trim();
+  if (!normalise(text)) {
+    list.innerHTML = CASE.catalogue[stage].map((g, i) => `
+      <details ${openGroups[stage].has(i) ? 'open' : ''} ontoggle="openGroups['${stage}'][this.open ? 'add' : 'delete'](${i})">
+        <summary>${escapeHtml(g.title)}</summary>${g.items.map(item => itemHtml(stage, item)).join('')}
+      </details>`).join('');
+  } else {
+    const found = searchCatalogue(stage, text);
+    const other = ORDER_STAGES.find(s => s !== stage);
+    const elsewhere = searchCatalogue(other, text).filter(f => f.fit < 2);
+    list.innerHTML = (found.length ? found.slice(0, 40).map(f => itemHtml(stage, f.item, f.alias)).join('') : `<div class="catalogue-note">${L.search_none}</div>`)
+      + (elsewhere.length ? `<div class="catalogue-note">${otherStageNote(other, elsewhere[0].item.label)}</div>` : '')
+      + `<div class="catalogue-note">${L[`own_${stage}`]}</div>${ownButton(stage, text, false)}`;
+    list.scrollTop = 0;
+  }
+  showPicked(stage);
+}
+
+const otherStageNote = (other, name) => `${escapeHtml(name)}: ${L[`belongs_${other}`]}`;
+const ownButton = (stage, text, asWritten) =>
+  `<button class="ghost-btn request-own" onclick="requestOwn('${stage}', ${asWritten})">${asWritten ? L.own_as_written : L.own_btn} “${escapeHtml(text)}”</button>`;
+
+function pickItem(stage, box) {
+  if (!box.matches('input[type=checkbox]')) return;
+  picked[stage][box.checked ? 'add' : 'delete'](box.value);
+  showPicked(stage);
+}
+function showPicked(stage) {
+  const labels = catalogueItems(stage).filter(i => picked[stage].has(i.key)).map(i => i.label);
+  document.getElementById(`picked-${stage}`).textContent = labels.join('; ');
+  const btn = document.getElementById(`order-btn-${stage}`);
+  btn.textContent = labels.length ? `${L.order_btn} (${labels.length})` : L.order_none;
+  btn.disabled = !labels.length || ordering;
+}
+
+// Sends an order. Repeating it after a lost answer is safe: the server records an item once.
+async function sendOrder(stage, body) {
+  if (ordering) return null;
+  ordering = true;
+  showPicked(stage);
+  try {
+    const answer = await attemptApi('orders', { stage, ...body });
+    return currentStage() === stage && !closing ? answer : null;
+  } catch (e) {
+    if (!attemptChanged(e)) showNotice(e.status === 429 || e.status === 400 ? e.message : L.error_connection);
+    return null;
+  } finally {
+    ordering = false;
+    if (currentStage() === stage) showPicked(stage);
+  }
+}
+
+async function orderPicked(stage) {
+  const answer = await sendOrder(stage, { keys: [...picked[stage]] });
+  if (answer) showOrdered(stage, answer);
+}
+
+// A request in the student's own words. The server never guesses: it offers what it may mean.
+async function requestOwn(stage, asWritten) {
+  const search = document.getElementById(`search-${stage}`);
+  const text = search.value.trim();
+  if (!text || !requireEnglish([search.id])) return;
+  const answer = await sendOrder(stage, { text, as_written: asWritten });
+  if (!answer) return;
+  if (answer.results.length) return showOrdered(stage, answer);
+  const list = document.getElementById(`catalogue-${stage}`);
+  if (answer.other_stage) {
+    list.innerHTML = `<div class="catalogue-note">${otherStageNote(answer.other_stage, text)}</div>`;
+    return;
+  }
+  const items = catalogueItems(stage);
+  list.innerHTML = `<div class="catalogue-note">${L.did_you_mean}</div>`
+    + answer.choices.map(key => itemHtml(stage, items.find(i => i.key === key))).join('') + ownButton(stage, text, true);
+  list.scrollTop = 0;
+}
+
+function showOrdered(stage, { results, tasks }) {
+  CASE.tasks[stage] = tasks; // the images just opened need descriptions
+  const first = showResultCards(stage, results);
+  results.forEach(r => picked[stage].delete(r.key));
+  document.getElementById(`search-${stage}`).value = '';
+  renderCatalogue(stage);
+  updateRail();
+  openPane(stage, 'answers');
+  first?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+// Adds the results that are not on the page yet and returns the first of them.
+function showResultCards(stage, results) {
+  const list = document.getElementById(`groupresults-${stage}`);
+  let first = null;
   results.forEach(r => {
-    modalUsedKeys[blockId].add(r.key);
-    blockData[blockId].ordered.push(r.label);
-    const d = document.createElement('div');
-    d.className = 'result-card';
-    d.style.marginBottom = '8px';
-    d.innerHTML = r.available
-      ? `<div class="result-card-title">${escapeHtml(r.title)}</div>${renderResultRows(r.rows)}${renderResultImages(r.images)}`
+    if (ordered[stage].has(r.key)) return;
+    ordered[stage].add(r.key);
+    document.getElementById(`groupempty-${stage}`)?.remove();
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = r.available
+      ? `<div class="result-card-title">${escapeHtml(r.title)}</div>${renderResultRows(r.rows)}${renderResultImages(stage, r.images)}`
       : `<div class="result-card-title">${escapeHtml(r.label)}</div><div class="result-row"><span class="result-val">${L.not_available}</span></div>`;
-    resultsWrap.appendChild(d);
+    list.appendChild(card);
+    first ||= card;
   });
+  return first;
 }
 
 // -- STAGES WITH WRITTEN ANSWERS ONLY --
 function renderWritingBlock(blockId, content) {
-  const last = blockId === BLOCKS.at(-1).id;
-  content.innerHTML = `
-    <div class="col-body">${renderStageMaterials(blockId)}${renderTasks(blockId)}</div>
-    <div class="col-footer">
-      <button class="primary-btn next-btn ${last ? 'green-btn' : ''}" onclick="nextStage()">${last ? L.submit_final_btn : L.next_btn}</button>
-    </div>
-  `;
+  content.innerHTML = `${renderHints(blockId)}
+    <div class="col-body writing-body">${renderStageMaterials(blockId)}${renderTasks(blockId)}</div>
+    ${renderNext(blockId)}`;
 }
 
 // ── REVIEW ────────────────────────────────────────────
@@ -1453,6 +1675,10 @@ function translateInstructionScreen() {
   document.getElementById('instr-title-text').textContent = L.instr_title;
   document.getElementById('instr-purpose-h').textContent = L.instr_purpose_h;
   document.getElementById('instr-purpose-text').textContent = L.instr_purpose;
+  document.getElementById('instr-level-h').textContent = L.level_h;
+  document.getElementById('instr-level-note').textContent = L.level_note;
+  document.getElementById('viewing-text').textContent = L.viewing_text;
+  for (const id of ['header-fb', 'fb-float-btn']) document.getElementById(id).setAttribute('aria-label', L.fb_modal_title);
   document.getElementById('instr-timing-h').textContent = L.instr_timing_h;
   document.getElementById('instr-total-label').textContent = L.timing_total_label;
   document.getElementById('instr-rules-h').textContent = L.instr_rules_h;
@@ -1461,7 +1687,7 @@ function translateInstructionScreen() {
   document.getElementById('timing-reset-btn').textContent = L.time_reset;
   document.getElementById('pause-btn').textContent = L.pause_btn;
 
-  const rules = [L.rule1, L.rule2, L.rule6, L.rule3, L.rule4, L.rule5];
+  const rules = [L.rule1, L.rule2, L.rule6, L.rule3, L.rule4, L.rule7, L.rule5];
   document.getElementById('instr-timing-hint').textContent = L.timing_hint;
   document.getElementById('instr-rules-list').innerHTML = rules.map(r => `<div class="instr-rule"><b>—</b> ${r}</div>`).join('');
 
@@ -1483,8 +1709,8 @@ function translateInstructionScreen() {
   document.title = L.instr_title;
 }
 
-// Телефоны: подстраиваем экран кейса под видимую область, когда открыта
-// клавиатура (iOS иначе сдвигает страницу вверх и чат уезжает из вида).
+// Phones: fits the case to the visible area when the keyboard is open
+// (otherwise iOS moves the page up and the dialogue goes out of sight).
 (function fitToVisualViewport() {
   const vv = window.visualViewport;
   if (!vv) return;
@@ -1492,6 +1718,7 @@ function translateInstructionScreen() {
   let raf = 0, prevH = vv.height;
   const apply = () => {
     raf = 0;
+    if (vv.scale > 1.01) return; // zoomed in with the fingers, not a keyboard
     root.style.setProperty('--vv-h', `${vv.height}px`);
     root.style.setProperty('--vv-top', `${vv.offsetTop}px`);
     const kbOpen = window.innerHeight - vv.height > 120;
@@ -1499,12 +1726,12 @@ function translateInstructionScreen() {
     const shrank = vv.height < prevH - 1;
     prevH = vv.height;
     if (kbOpen || shrank) {
-      const chat = document.querySelector('.exam-col.active [id^="chatbody-"]');
+      const chat = document.querySelector('.exam-col.shown [id^="chatbody-"]');
       if (chat) chat.scrollTop = chat.scrollHeight;
     }
   };
   const schedule = () => { if (!raf) raf = requestAnimationFrame(apply); };
-  // Пока печатают — прячем плавающую кнопку отзыва, чтобы не перекрывала «Отправить».
+  // While typing, the floating feedback button is hidden so that it does not cover "Send".
   document.addEventListener('focusin', e => {
     if (!e.target.matches('input, textarea')) return;
     document.body.classList.add('typing');
@@ -1532,6 +1759,7 @@ function translateInstructionScreen() {
     CASE = await api(`/cases/${encodeURIComponent(CASE_ID)}`);
     if (CASE.unfinished) { ATTEMPT_ID = CASE.unfinished; return openAttempt(); }
     resetStageMinutes();
+    renderLevels();
     const p = CASE.patient || {};
     document.getElementById('instr-case').textContent = `${L.case_label} ${[p.gender, p.age].filter(Boolean).join(', ')}`;
   } catch (e) {

@@ -105,13 +105,14 @@ class FakeSupabase(_Server):
         "attempts": {"status": "completed", "case_version_id": None, "evaluation": None, "blocks": {}, "mode": "practice",
                      "allocation": None, "stage": None, "active_seconds": 0, "clock_started_at": None, "expires_at": None,
                      "stage_log": {}, "answers": {}, "page_id": None, "revision": 0, "finished_at": None,
-                     "voided_at": None, "voided_by": None, "void_reason": None},
+                     "voided_at": None, "voided_by": None, "void_reason": None, "difficulty": None, "difficulty_version": None},
         "feedback": {"status": "new", "organization_id": None},
         "student_tokens": {"revoked_at": None, "last_used_at": None},
         "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
         "cases": {"organization_id": None, "is_active": True},
         "case_versions": {"status": "draft"},
         "attempt_messages": {"client_id": None},
+        "attempt_orders": {"requested_as": None},
     }
 
     def __init__(self):

@@ -80,9 +80,19 @@ def is_answered(text) -> bool:
     return any(c.isalnum() for c in text or "")
 
 
+async def load_orders(attempt: dict):
+    """What was ordered decides which images need a description. Call it before anything that reads the tasks.
+
+    Nothing can be ordered in the other stages, so they do not cost a query.
+    """
+    attempt["orders"] = await db.select(
+        "attempt_orders", "stage,item_key", attempt_id=db.eq(attempt["id"]), order="id"
+    ) if attempt["stage"] in cases.LABELS else []
+
+
 def missing(attempt: dict, case: dict) -> list:
     given = attempt["answers"].get(attempt["stage"], {})
-    return [t["id"] for t in cases.tasks(case)[attempt["stage"]] if not is_answered(given.get(t["id"]))]
+    return [t["id"] for t in cases.tasks(case, attempt, attempt["orders"])[attempt["stage"]] if not is_answered(given.get(t["id"]))]
 
 
 def close_stage(attempt: dict, case: dict, end: float, ended: str):
@@ -114,7 +124,7 @@ def settle(attempt: dict, case: dict, at: datetime, grace: float = GRACE_SECONDS
 
 def put_answers(attempt: dict, case: dict, sent):
     """Saves answers of the current stage. `sent` is {task ID: text}."""
-    known = {t["id"] for t in cases.tasks(case)[attempt["stage"]]}
+    known = {t["id"] for t in cases.tasks(case, attempt, attempt["orders"])[attempt["stage"]]}
     if not isinstance(sent, dict) or not set(sent) <= known:
         raise HTTPException(400, "Invalid answers")
     texts = {task: as_text(text, "answer", ANSWER_MAX_CHARS) for task, text in sent.items()}
@@ -125,27 +135,35 @@ def put_answers(attempt: dict, case: dict, sent):
 async def dialogue_and_orders(attempt_id: str) -> tuple:
     return await asyncio.gather(
         db.select("attempt_messages", "role,content,client_id", attempt_id=db.eq(attempt_id), order="seq"),
-        db.select("attempt_orders", "stage,item_key,label", attempt_id=db.eq(attempt_id), order="id"))
+        db.select("attempt_orders", "stage,item_key,label,available,requested_as", attempt_id=db.eq(attempt_id), order="id"))
 
 
-async def record(attempt: dict, case: dict) -> dict:
+def order_line(order: dict) -> str:
+    """An order in the submitted work. A request in own words keeps its wording."""
+    if order["item_key"].startswith(cases.OWN_WORDS):
+        return f"{order['label']} (own request, not available)"
+    return order["label"]
+
+
+def record(case: dict, turns: list, orders: list) -> dict:
     """What the student did, stage by stage, apart from the written answers."""
-    turns, orders = await dialogue_and_orders(attempt["id"])
     blocks = {stage: {} for stage in STAGES}
     blocks["anamnesis"]["transcript"] = [{"role": "patient", "text": case["greeting"]}] + [
         {"role": t["role"], "text": t["content"]} for t in turns]
     for stage in cases.LABELS:
-        blocks[stage]["ordered"] = [o["label"] for o in orders if o["stage"] == stage]
+        blocks[stage]["ordered"] = [order_line(o) for o in orders if o["stage"] == stage]
     return blocks
 
 
 async def submission(attempt: dict, case: dict) -> dict:
     """The finished work as instructors and the reviewer see it."""
-    blocks = await record(attempt, case)
-    for stage, tasks in cases.tasks(case).items():
+    turns, orders = await dialogue_and_orders(attempt["id"])
+    blocks = record(case, turns, orders)
+    for stage, tasks in cases.tasks(case, attempt, orders).items():
         done, given = attempt["stage_log"][stage], attempt["answers"].get(stage, {})
         blocks[stage].update(
-            {t["id"]: given.get(t["id"], "") for t in tasks}, tasks=[{k: t[k] for k in ("id", "label")} for t in tasks],
+            {t["id"]: given.get(t["id"], "") for t in tasks}, 
+            tasks=[{k: t[k] for k in ("id", "label", "image") if k in t} for t in tasks],
             duration_seconds=round(done["seconds"]), ended=done["ended"], missing=done["missing"])
     return {"blocks": blocks, "diagnosis": blocks["final"]["diagnosis"],
             "treatment_plan": blocks["final"]["treatment_plan"], "duration_seconds": round(attempt["active_seconds"])}
@@ -173,9 +191,9 @@ async def state(attempt: dict, case: dict) -> dict:
     return {
         "attempt_id": attempt["id"], "mode": attempt["mode"], "clock": clock(attempt),
         "allocation": attempt["allocation"], "stage_log": attempt["stage_log"], "answers": attempt["answers"],
-        **cases.opening(case, attempt["id"], STAGES[:STAGES.index(attempt["stage"]) + 1]),
+        **cases.opening(case, attempt, orders, STAGES[:STAGES.index(attempt["stage"]) + 1]),
         "turns": [{"id": t["client_id"], "role": t["role"], "text": t["content"]} for t in turns],
-        "results": {stage: [cases.result(case, attempt["id"], stage, o["item_key"]) for o in orders
+        "results": {stage: [cases.result(case, attempt["id"], stage, o["item_key"], o["label"]) for o in orders
                             if o["stage"] == stage] for stage in cases.LABELS},
     }
 
@@ -189,6 +207,7 @@ async def submit_expired():
             attempt = await db.select_one("attempts", id=db.eq(row["id"]), status="eq.in_progress")
             if attempt:
                 case = await cases.load(attempt["case_version_id"])
+                await load_orders(attempt)
                 if settle(attempt, case, auth.now()):
                     await save(attempt, case)
 

@@ -27,8 +27,9 @@ ANSWERS = {
 }
 
 
-def begin(app, client, slug=CASE_IDS[0], minutes=MINUTES, page=PAGE):
-    return client.post("/api/attempts", json={"case_id": app.case_id(slug), "minutes": minutes, "page": page})
+def begin(app, client, slug=CASE_IDS[0], minutes=MINUTES, page=PAGE, difficulty="intermediate"):
+    return client.post("/api/attempts", json={"case_id": app.case_id(slug), "minutes": minutes, "page": page,
+                                              "difficulty": difficulty})
 
 
 def start(app, client, slug=CASE_IDS[0]):
@@ -71,9 +72,10 @@ def finish(client, attempt_id):
 
 
 def make_old(app, attempt_id):
-    """Turns an attempt into one started before phase 2, as the migration leaves it."""
+    """Turns an attempt into one started before phase 2, as the migrations leave it."""
     attempt = next(a for a in app.db.tables["attempts"] if a["id"] == attempt_id)
-    attempt.update(allocation=None, stage=None, clock_started_at=None, expires_at=None, page_id=None)
+    attempt.update(allocation=None, stage=None, clock_started_at=None, expires_at=None, page_id=None, difficulty=None,
+                   difficulty_version=None)
 
 
 # ── Dialogue ─────────────────────────────────────────
@@ -295,7 +297,7 @@ def test_history(app, student):
     finish(student, second)
     history = student.get("/api/attempts").json()
     assert [a["id"] for a in history["attempts"]] == [second, first]
-    assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds", "voided_at"}
+    assert set(history["attempts"][0]) == {"id", "case_title", "status", "finished_at", "duration_seconds", "voided_at", "difficulty"}
     assert history["stats"] == {"cases_completed": 2, "total_practice_hours": 0.0}
     [going] = history["unfinished"]
     assert going["id"] == unfinished and not going["paused"] and 1490 < going["total_left"] <= 1500

@@ -4,7 +4,7 @@ import re
 from playwright.sync_api import expect
 
 from conftest import CASE_IDS
-from exam_ui import ask, expect_stage, field, next_stage, open_case, order, sign_in, start_case
+from exam_ui import ask, cards, expect_stage, field, next_stage, open_case, order, sign_in, start_case
 from test_attempt_clock import OTHER_PAGE, pass_time, reopen, saved
 from test_attempts import make_old
 
@@ -85,16 +85,14 @@ def test_reload_goes_on_from_the_same_place(app, page):
     field(page, "exam").fill("Autosaved draft")
     expect(status(page)).to_have_text("Saved")
     assert saved(app)["answers"]["exam"]["summary"] == "Autosaved draft"
-    cards = page.locator("#groupresults-exam > .result-card").all_inner_texts()
+    before = cards(page, "exam").all_inner_texts()
 
     page.reload()
     expect_stage(page, "exam")
     expect(field(page, "exam")).to_have_value("Autosaved draft")
     expect(page.locator("#chatbody-anamnesis .bubble").last).to_have_text("It hurts here")
-    assert page.locator("#groupresults-exam > .result-card").all_inner_texts() == cards
-    page.click("#colcontent-exam .green-btn")
-    expect(page.locator(".modal-checkbox[value='vitals']")).to_be_disabled()
-    page.click(".catalog-modal-close")
+    assert cards(page, "exam").all_inner_texts() == before
+    expect(page.locator("#catalogue-exam input[value='vitals']")).to_be_disabled()
     assert len(app.db.tables["attempts"]) == 1
 
     page.goto("/index.html")

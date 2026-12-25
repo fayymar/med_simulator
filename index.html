@@ -836,6 +836,9 @@ async function changePassword() {
 }
 
 // ── CABINET ───────────────────────────────────────────
+// Attempts from before the levels were introduced have none.
+const levelName = a => a.difficulty ? ` · ${a.difficulty[0].toUpperCase()}${a.difficulty.slice(1)}` : '';
+
 function formatCabDate(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -875,7 +878,7 @@ async function showCabinet(login) {
         <div class="cab-attempt" onclick="openReviewScreen('${a.id}')" style="cursor:pointer;">
           <div class="cab-attempt-info">
             <div class="cab-attempt-title">${escapeHtml(a.case_title || 'Case')}</div>
-            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${a.voided_at ? ' · Annulled' : ''}</div>
+            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${levelName(a)}${a.voided_at ? ' · Annulled' : ''}</div>
           </div>
         </div>
       `).join('');
@@ -928,7 +931,7 @@ function renderReview(a) {
   document.getElementById('review-content').style.display = 'block';
 
   document.getElementById('rv-title').textContent = a.case_title || 'Case';
-  document.getElementById('rv-date').textContent = formatCabDate(a.finished_at)
+  document.getElementById('rv-date').textContent = formatCabDate(a.finished_at) + levelName(a)
     + (a.voided_at ? `. Annulled by an instructor: ${a.void_reason}` : '');
 
   const ev = a.evaluation || {};
@@ -957,8 +960,8 @@ function renderReview(a) {
   const ended = b => ({ timeout: ', time ran out', annulled: ', annulled' })[b.ended] || '';
 
   document.getElementById('rv-details').innerHTML = `
-    <div class="rv-detail-block"><h4>💬 History (${anamnesis.duration_seconds || 0} s${ended(anamnesis)})</h4>${chatHtml(anamnesis.transcript)}${tasksHtml(anamnesis)}</div>
-    <div class="rv-detail-block"><h4>🩺 Examination (${exam.duration_seconds || 0} s${ended(exam)})</h4>${listHtml(exam.ordered)}${tasksHtml(exam)}</div>
+    <div class="rv-detail-block"><h4>💬 History taking (${anamnesis.duration_seconds || 0} s${ended(anamnesis)})</h4>${chatHtml(anamnesis.transcript)}${tasksHtml(anamnesis)}</div>
+    <div class="rv-detail-block"><h4>🩺 Physical examination (${exam.duration_seconds || 0} s${ended(exam)})</h4>${listHtml(exam.ordered)}${tasksHtml(exam)}</div>
     <div class="rv-detail-block"><h4>📋 Preliminary diagnosis (${prelim.duration_seconds || 0} s${ended(prelim)})</h4>${tasksHtml(prelim, { text: 'Preliminary diagnosis' })}</div>
     <div class="rv-detail-block"><h4>🧪 Investigations (${labs.duration_seconds || 0} s${ended(labs)})</h4>${listHtml(labs.ordered)}${tasksHtml(labs)}</div>
     <div class="rv-detail-block"><h4>✅ Diagnosis and management (${final.duration_seconds || 0} s${ended(final)})</h4>${tasksHtml(final, { diagnosis: 'Diagnosis', treatment_plan: 'Management' })}</div>

@@ -88,8 +88,7 @@ def test_every_result_of_the_case_is_shown_as_written(page, case_id):
     start_case(page, case_id)
     next_stage(page, "anamnesis")
     for stage in ("exam", "labs"):
-        catalogue = page.evaluate(
-            f"{'EXAM' if stage == 'exam' else 'LAB'}_GROUPS.flatMap(g => g.items.map(i => [i.key, i.label]))")
+        catalogue = page.evaluate("s => catalogueItems(s).map(i => [i.key, i.label])", stage)
         order(page, stage)
         shown = page.evaluate("""s => [...document.querySelectorAll(`#groupresults-${s} > .result-card`)].map(c => ({
             title: c.querySelector('.result-card-title').textContent,
@@ -102,7 +101,8 @@ def test_every_result_of_the_case_is_shown_as_written(page, case_id):
             result = case[stage].get(key)
             if result:
                 title = result.get("name") or label if stage == "labs" else label
-                rows = [[r["k"], r["v"], r.get("r") or ""] for r in result.get("rows") or []]
+                rows = [] if result.get("images") else [  # an image comes without its report
+                    [r["k"], r["v"], r.get("r") or ""] for r in result.get("rows") or []]
                 expected.append({"title": title, "rows": rows, "images": [(ROOT / i["src"]).read_bytes() for i in result.get("images") or []]})
             else:
                 expected.append({"title": label, "rows": [["", NOT_AVAILABLE, ""]], "images": []})

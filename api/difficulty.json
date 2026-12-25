@@ -1,0 +1,60 @@
+{
+ "1": {
+  "easy": {
+   "name": "Easy",
+   "description": "Guiding questions at every stage. A correct conclusion is enough.",
+   "hints": {
+    "anamnesis": [
+     "What is the main problem, when did it start and how has it changed?",
+     "What else has the patient noticed, even if they see no connection?",
+     "Which past illnesses, medicines, allergies and family illnesses matter?",
+     "How do the illness and everyday life affect each other: work, home, mood, habits, worries?"
+    ],
+    "exam": [
+     "Which body systems does the history point to? Examine these first.",
+     "Which findings support your idea, and which speak against it?",
+     "Which normal findings matter here?"
+    ],
+    "preliminary_diagnosis": [
+     "Which single diagnosis explains most of what you have found?",
+     "Which facts from the history and examination support it?",
+     "What else could it be, and what would help you to tell them apart?"
+    ],
+    "labs": [
+     "What question should each investigation answer?",
+     "Which results are outside the reference range, and which normal results matter?",
+     "On each image: what is shown, where is the finding, and what does it look like?",
+     "What do the results together confirm, and what do they exclude?"
+    ],
+    "final": [
+     "Is the diagnosis complete: cause, severity and complications, where they apply?",
+     "Which results support it?",
+     "Which problems other than the disease matter for this patient?",
+     "What happens next: further tests, treatment, follow-up, and who is responsible?"
+    ]
+   },
+   "required_depth": "A correct conclusion is enough. Do not list a missing explanation or a missing differential diagnosis as a mistake.",
+   "partial_credit_policy": "Count a partly correct answer as partly correct: name what is right in it before what is missing."
+  },
+  "intermediate": {
+   "name": "Intermediate",
+   "description": "A short reminder at every stage. Conclusions need reasons from the case.",
+   "hints": {
+    "anamnesis": ["Your summary should cover the complaints, the background and the non-clinical information."],
+    "exam": ["Your conclusion should name the key findings and what they suggest."],
+    "preliminary_diagnosis": ["Give a working diagnosis and the facts that support it."],
+    "labs": ["Interpret the results as a whole and describe every image you open."],
+    "final": ["Give the full diagnosis with reasons, the non-clinical problems and a plan."]
+   },
+   "required_depth": "A correct conclusion must be supported with data from the case. A conclusion without reasons is incomplete.",
+   "partial_credit_policy": "Count a correct conclusion without reasons as partly correct, and say which data were needed."
+  },
+  "advanced": {
+   "name": "Advanced",
+   "description": "No hints. Conclusions need reasons, alternative diagnoses and limitations.",
+   "hints": {},
+   "required_depth": "A correct conclusion must be supported with data from the case, weighed against the alternative diagnoses, and state its limitations: what remains uncertain or was not checked.",
+   "partial_credit_policy": "Be strict: list every missing part (reasons, alternatives, limitations) among the mistakes, even when the conclusion is correct."
+  }
+ }
+}

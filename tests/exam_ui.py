@@ -47,9 +47,17 @@ def field(page: Page, stage: str, task: str = "summary"):
     return page.locator(f"#answer-{stage}-{task}")
 
 
+def show(page: Page, stage: str, pane: str):
+    """On a phone only one part of a stage is on the screen; on a computer there is nothing to do."""
+    tab = page.locator(f"#col-{stage} [data-tab='{pane}']")
+    if tab.count() and tab.is_visible():
+        tab.click()
+
+
 def next_stage(page: Page, stage: str):
     """Fills in the answers that are still empty and leaves the stage."""
     expect_stage(page, stage)
+    show(page, stage, "summary" if stage == "anamnesis" else "answers")
     for answer in page.locator(f"#colcontent-{stage} .col-textarea").all():
         if not answer.input_value():
             answer.fill("My notes")
@@ -58,11 +66,14 @@ def next_stage(page: Page, stage: str):
 
 def order(page: Page, stage: str, keys=None):
     """Orders catalogue items by key; all of them when keys is None."""
-    page.click(f"#colcontent-{stage} .green-btn")
-    if keys is None:
-        page.evaluate("document.querySelectorAll('.modal-checkbox').forEach(c => { c.checked = true; })")
-    else:
-        for key in keys:
-            page.check(f".modal-checkbox[value='{key}']")
-    page.click("#modal-confirm-btn")
-    expect(page.locator("#catalog-modal")).not_to_have_class(re.compile(r"\bshow\b"))
+    expect_stage(page, stage)
+    show(page, stage, "order")
+    page.fill(f"#search-{stage}", "")
+    page.evaluate("""([stage, keys]) => document.querySelectorAll(`#catalogue-${stage} input`).forEach(box => {
+        if (!keys || keys.includes(box.value)) box.click(); })""", [stage, keys])
+    page.click(f"#order-btn-{stage}")
+    expect(page.locator(f"#order-btn-{stage}")).to_have_text("Select items to order")
+
+
+def cards(page: Page, stage: str):
+    return page.locator(f"#groupresults-{stage} > .result-card")
