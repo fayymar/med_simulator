@@ -34,7 +34,11 @@ def evaluator_prompt(context: str, blocks: dict) -> str:
         msgs = block.get("transcript", [])
         return "\n".join(f"{m.get('role','?')}: {m.get('text','')}" for m in msgs) or empty
 
-    def fmt_task(block):
+    def fmt_task(block, shown=()):
+        if "tasks" in block:
+            return "".join(f"\nStage task: {t['label']}\nStudent's answer: {block.get(t['id'], '').strip() or not_specified}"
+                           for t in block["tasks"] if t["id"] not in shown)
+        # Work submitted before phase 2.
         q = (block.get("task_question") or "").strip()
         if not q:
             return ""
@@ -61,13 +65,13 @@ def evaluator_prompt(context: str, blocks: dict) -> str:
 {fmt_list(exam, '(nothing selected)')}{fmt_task(exam)}
 
 ═══ STAGE 3: PRELIMINARY DIAGNOSIS ═══
-{prelim.get('text') or not_specified}{fmt_task(prelim)}
+{prelim.get('text') or not_specified}{fmt_task(prelim, ['text'])}
 
 ═══ STAGE 4: ORDERED LABS/INVESTIGATIONS ═══
 {fmt_list(labs, '(nothing ordered)')}{fmt_task(labs)}
 
 ═══ STAGE 5: FINAL DIAGNOSIS AND TREATMENT PLAN ═══
 Diagnosis: {final.get('diagnosis') or not_specified}
-Treatment plan: {final.get('treatment_plan') or not_specified}{fmt_task(final)}
+Treatment plan: {final.get('treatment_plan') or not_specified}{fmt_task(final, ['diagnosis', 'treatment_plan'])}
 
 Evaluate the student's work across all 5 stages according to the instructions."""

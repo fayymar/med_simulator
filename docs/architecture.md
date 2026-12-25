@@ -1,13 +1,13 @@
 # Access, API and data
 
-Status after phase 1 (security and data). Later phases are marked.
+Status after phase 2 (attempts). Later phases are marked.
 
 ## Roles
 
 | | Student | Instructor | Super admin |
 |---|---|---|---|
 | Cases | teaser; in an own attempt, what it has opened | – (editor: phase 4) | – (phase 4) |
-| Attempts | own | own organisation, finished ones | all |
+| Attempts | own | own organisation; can annul | all |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
 
@@ -37,16 +37,21 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/login` | `{token}` or `{login, password}` |
 | `POST /api/change-password`, `POST /api/logout`, `GET /api/me` | |
 | `GET /api/cases`, `GET /api/cases/{id}` | Teasers; patient's age and gender before the start |
-| `POST /api/attempts` | `{case_id}`: starts an attempt, returns the greeting, stage tasks and the common catalogue |
-| `POST /api/attempts/{id}/chat` | `{questions: [{id, text}]}`: questions not answered yet; returns the turns from the first of them |
-| `POST /api/attempts/{id}/orders` | `{stage, keys}`: results of examinations or investigations |
+| `POST /api/attempts` | `{case_id, minutes: {stage: n}, page}`: starts an attempt, or goes on with the unfinished one. Returns the state: clock, tasks, answers, dialogue, results, the common catalogue |
+| `POST /api/attempts/{id}/open` | `{page}`: the same state after a reload; from now on only this page may change it |
+| `POST /api/attempts/{id}/answers` | `{page, stage, answers: {task: text}}`: autosave; without answers it returns only the clock |
+| `POST /api/attempts/{id}/advance` | `{page, stage, answers}`: closes a stage; repeating it is safe |
+| `POST /api/attempts/{id}/pause`, `/resume` | `{page}`: practice only |
+| `POST /api/attempts/{id}/chat` | `{page, questions: [{id, text}]}`: questions not answered yet; returns the turns from the first of them |
+| `POST /api/attempts/{id}/orders` | `{page, stage, keys}`: results of examinations or investigations |
 | `GET /api/attempts/{id}/assets/{id}` | An image, once its investigation has been ordered |
-| `POST /api/attempts/{id}/finish` | Saves the answers |
+| `POST /api/attempts/{id}/finish` | Only for attempts started before phase 2 |
 | `POST /api/attempts/{id}/review` | AI review of saved work; repeat it if it failed |
 | `GET /api/attempts`, `GET /api/attempts/{id}` | Own results |
 | `POST /api/feedback` | |
 | `POST /api/admin/login`, `/logout`, `GET /api/admin/me` | |
 | `GET /api/admin/students`, `/students/{id}/attempts`, `/attempts/{id}`, `/attempts/{id}/assets/{id}` | |
+| `POST /api/admin/attempts/{id}/annul` | `{reason}` |
 | `POST /api/admin/student-tokens` | `{student_ids}` (up to 100): issues tokens, the only time they are shown |
 | `POST /api/admin/students/{id}/revoke-token`, `/reset-password` | |
 | `GET /api/admin/feedback`, `PUT /api/admin/feedback/{id}/status` | |
@@ -54,15 +59,33 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 ## An attempt
 
 ```
-in_progress ──finish──▶ submitted ──review──▶ completed
-                            └── AI failed: stays here, review can be repeated
+in_progress ──last stage closed, or 25 minutes used──▶ submitted ──review──▶ completed
+  anamnesis → exam → preliminary_diagnosis → labs → final    └── AI failed: stays here, review can be repeated
 ```
 
-The server keeps the dialogue (`attempt_messages`), the orders (`attempt_orders`) and the case version, and builds
-the inputs of both models itself. **The patient's input is byte for byte what it was**, checked by
-`tests/test_patient_golden.py`.
+The rules are in `api/attempts.py`. The server keeps the clock, the stages, the answers, the dialogue
+(`attempt_messages`), the orders (`attempt_orders`) and the case version, and builds the inputs of both models itself.
+**The patient's input is byte for byte what it was**, checked by `tests/test_patient_golden.py`.
 
-The timer, the order of stages and required answers are still checked only in the browser: phase 2.
+- **Clock.** The student splits exactly 25 minutes, at least 1 per stage (`allocation`). Time used is `active_seconds`
+  plus the time since `clock_started_at`. Stage *k* ends when it reaches the sum of the first *k* allocations, so saved
+  time moves on by itself. Nothing has to run for this: each request first closes the stages whose time is over.
+- **Leaving a stage** needs every answer (`cases.tasks`), checked by the server; punctuation or spaces are not an answer.
+  When the time runs out nothing is required: what was saved stays, and `stage_log` lists what is missing.
+- **Grace.** The last answers may arrive up to 5 seconds late. The next stage still began on time.
+- **Autosave.** The page saves 2 seconds after the student stops typing, at the latest every 8 seconds, and when it is
+  hidden. Until the server confirms, the text is also in `localStorage`, and it is removed on sign-out.
+- **One page at a time.** The page that opened the attempt last may change it (`page_id`); others get `elsewhere`.
+  `revision` stops two server processes from overwriting each other, which matters during a release.
+- **Pause** is for `practice`. Every attempt is `practice` until phase 6 adds exams.
+- **Students who never return**: every 30 seconds (`EXPIRY_CHECK_SECONDS`) the server submits attempts whose 25 minutes
+  are over. Their AI review is made when the student opens the attempt; a queue comes in phase 5.
+- **Submitted work** cannot be changed, which the database enforces. An instructor can annul an attempt with a reason: it
+  stays readable, does not count, and the student can start again.
+
+A refused change answers with a `code` that tells the page what to do: `stage`, `finished`, `paused`, `changed` (load
+the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `reload` (page older than the server), `old`
+(attempt from before phase 2).
 
 ## Case versions
 
@@ -85,8 +108,8 @@ Tables are added by the phase that uses them. Agreed shape, so that content can 
   `advanced`) changes only the hints and how demanding the grading is: `{hints: {stage: text}, required_depth,
   partial_credit_policy}`. It never changes the AI patient, the tasks or the criteria. Hints are the same for every
   case, so they cannot give away an answer.
-- **Attempt** (phase 2): mode, difficulty level and version of the rules, time allocation, stage states with server deadlines, answers
-  with revisions. Pinned at the start.
+- **Attempt**: phase 3 adds the difficulty level and the version of its rules, pinned at the start. Written tasks come from
+  `cases.tasks` until phase 4 moves them into the rubric; their IDs stay.
 - **Grading queue** (phase 5): one job per submitted attempt with state, number of tries and time of the next one;
   the AI evaluation is never overwritten, instructor corrections are separate rows.
 - **Groups and exam sessions** (phase 6): groups and members by anonymous ID; exam with window, cases, order, limit.

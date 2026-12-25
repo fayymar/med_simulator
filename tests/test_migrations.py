@@ -11,7 +11,8 @@ from conftest import CASE_IDS, ROOT
 from fakes import FakeSupabase
 
 MIGRATIONS = ROOT / "api" / "migrations"
-FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql"]
+FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql",
+         "004_attempt_workflow.sql"]
 BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
     Path(p).parent for p in [shutil.which("initdb")] if p]
 
@@ -96,6 +97,39 @@ def test_existing_data_survives_and_the_files_can_run_twice(sql):
     assert sql("SELECT count(*) FROM medsim_en.attempts WHERE status = 'completed'") == ["2"]
     migrate(sql, FILES[2], FILES[2])
     assert sql("SELECT session_token IS NULL, password_hash FROM medsim_en.admins") == ["t|h"]
+
+
+ATTEMPT = """INSERT INTO medsim_en.attempts (student_id, organization_id, case_version_id, status, allocation, stage)
+  SELECT s.id, s.organization_id, v.id, 'in_progress', {}, 'anamnesis' FROM medsim_en.students s, medsim_en.case_versions v;"""
+
+
+def test_phase_2_keeps_attempts_and_the_previous_version_working(sql):
+    migrate(sql, *FILES[:3])
+    sql(OLD_DATA + OLD_ATTEMPT + "INSERT INTO medsim_en.attempts (student_id, status) SELECT id, 'in_progress' FROM medsim_en.students")
+    before = sql("SELECT id, status, blocks, evaluation, started_at, finished_at FROM medsim_en.attempts ORDER BY id")
+    migrate(sql, FILES[3], FILES[3])
+    assert sql("SELECT id, status, blocks, evaluation, started_at, finished_at FROM medsim_en.attempts ORDER BY id") == before
+    assert sql("SELECT DISTINCT mode, allocation IS NULL, revision, answers FROM medsim_en.attempts") == ["practice|t|0|{}"]
+    # What the previous version does: starts, submits and reviews an attempt.
+    sql("""INSERT INTO medsim_en.attempts (student_id, status) SELECT id, 'in_progress' FROM medsim_en.students;
+           UPDATE medsim_en.attempts SET status = 'submitted', blocks = '{"b": 2}', diagnosis = 'd' WHERE status = 'in_progress';
+           UPDATE medsim_en.attempts SET status = 'completed', evaluation = '{"c": 3}' WHERE status = 'submitted';""")
+    assert sql("SELECT count(*) FROM medsim_en.attempts WHERE status = 'completed'") == ["3"]
+
+
+def test_rules_for_attempts(sql, case):
+    sql(OLD_DATA + ATTEMPT.format("'{}'"))
+    with pytest.raises(Refused, match="one_unfinished"):
+        sql(ATTEMPT.format("'{}'"))
+    sql(ATTEMPT.format("NULL"))  # from before phase 2: any number of them
+    sql("UPDATE medsim_en.attempts SET answers = '{\"a\": 1}', status = 'submitted', stage = NULL WHERE allocation IS NOT NULL")
+    sql(ATTEMPT.format("'{}'"))
+    submitted = "WHERE status = 'submitted'"
+    for change in ("answers = '{}'", "blocks = '{\"x\": 1}'", "status = 'in_progress'", "diagnosis = 'x'", "stage_log = '{\"x\": 1}'"):
+        with pytest.raises(Refused, match="cannot be changed"):
+            sql(f"SET ROLE service_role; UPDATE medsim_en.attempts SET {change} {submitted}")
+    sql(f"UPDATE medsim_en.attempts SET voided_at = NOW(), void_reason = 'x' {submitted}")
+    sql(f"SET ROLE service_role; UPDATE medsim_en.attempts SET status = 'completed', evaluation = '{{}}' {submitted}")
 
 
 def test_only_the_backend_key_has_access(sql):

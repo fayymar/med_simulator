@@ -30,5 +30,6 @@ STUDENT_SESSION_HOURS = int(os.environ.get("STUDENT_SESSION_HOURS", "12"))
 STAFF_SESSION_HOURS = int(os.environ.get("STAFF_SESSION_HOURS", "12"))
 STUDENT_TOKEN_DAYS = int(os.environ.get("STUDENT_TOKEN_DAYS", "180"))
 STARTS_PER_HOUR = int(os.environ.get("STARTS_PER_HOUR", "30"))  # attempts one student may begin
+EXPIRY_CHECK_SECONDS = float(os.environ.get("EXPIRY_CHECK_SECONDS", "30"))  # how often abandoned attempts are submitted
 # Set to 0 only for local work over plain http.
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") != "0"

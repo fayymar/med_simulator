@@ -7,7 +7,9 @@ and password), instructors with an ID and password. No personal data is stored.
     auth.py        sessions, roles, audit              ai.py          calls to the AI providers
     student.py     student API                         evaluation.py  the evaluator's instructions
     staff.py       instructor API                      db.py          Supabase
+    attempts.py    clock, stages and saved work
 """
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from . import ai, db, staff, student
+from . import ai, attempts, db, staff, student
 from .web import limiter
 
 log = logging.getLogger("uvicorn.error")
@@ -26,7 +28,9 @@ log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    watcher = asyncio.create_task(attempts.watch())
     yield
+    watcher.cancel()
     await db.client.aclose()
     await ai.client.aclose()
 
@@ -68,6 +72,11 @@ async def database_error(request: Request, error: db.DatabaseError):
     if error.conflict:
         return JSONResponse({"detail": "This was changed at the same time elsewhere. Please try again."}, status_code=409)
     return JSONResponse({"detail": "The database is not available. Please try again in a minute."}, status_code=503)
+
+
+@app.exception_handler(attempts.Refused)
+async def refused(request: Request, error: attempts.Refused):
+    return JSONResponse(error.body, status_code=error.status)
 
 
 # ── Health ───────────────────────────────────────────

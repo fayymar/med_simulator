@@ -175,7 +175,7 @@
   .results-btns .primary-btn { flex: 1; }
 
   /* TIME UP OVERLAY */
-  .timeup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 300; padding: 20px; }
+  .timeup-overlay { position: fixed; inset: 0; background: rgba(30,32,36,.97); display: none; align-items: center; justify-content: center; z-index: 300; padding: 20px; }
   .timeup-overlay.show { display: flex; }
 
   /* CATALOG MODAL (shared: exam + labs) */
@@ -207,9 +207,7 @@
     .progress-step.done { cursor: pointer; }
     .progress-bar { justify-content: center; }
     /* Открыта клавиатура: оставляем место переписке — прячем шапку, этапы и «Далее». */
-    body.typing .exam-header, body.kb-open .exam-header,
-    body.typing .progress-bar, body.kb-open .progress-bar,
-    body.typing .next-btn, body.kb-open .next-btn { display: none; }
+    body.kb-open .exam-header, body.kb-open .progress-bar, body.kb-open .next-btn { display: none; }
   }
   @media (min-width: 900px) {
     .progress-step { cursor: default; }
@@ -276,6 +274,26 @@
   .time-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
   .time-slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
   .non-english { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(220,38,38,.12) !important; }
+  .unanswered { border-color: var(--red) !important; }
+  .unanswered-note { color: var(--red); font-size: 12px; }
+  .history-reminder { font-size: 12px; line-height: 1.45; color: var(--amber); background: var(--amber-light); border-radius: 8px; padding: 8px 10px; }
+  .stage-end { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .stage-end .col-textarea { min-height: 60px; }
+  .stage-tasks { display: flex; flex-direction: column; gap: 10px; order: 1; }
+  .exam-header-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .total-time { font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .save-status { font-size: 11.5px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .save-status.bad { color: var(--red); font-weight: 600; }
+  .pause-btn { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
+  .notice { display: none; background: var(--amber-light); color: var(--amber); font-size: 13px; padding: 8px 14px; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 10px; }
+  .notice.show { display: flex; }
+  .notice button { background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; }
+  .timing-reset { padding: 6px 12px; font-size: 12px; border-radius: 9px; margin-top: 10px; }
+  @media (max-width: 899px) {
+    /* The keyboard is open in the chat: the conclusion gives its place to the dialogue. */
+    body.kb-open .col-footer:has(.chat-input:focus) .stage-end { display: none; }
+    .exam-header .student-name { display: none; }
+  }
   .lang-warning { display: none; color: var(--red); font-size: 12px; margin-top: 4px; padding: 0 12px; }
 </style>
 </head>
@@ -299,6 +317,7 @@
       <div class="timing-hint" id="instr-timing-hint"></div>
       <div id="instr-timing-rows"></div>
       <div class="timing-total"><span id="instr-total-label"></span><span id="instr-total-value"></span></div>
+      <button class="ghost-btn timing-reset" id="timing-reset-btn" onclick="resetStageMinutes()"></button>
     </div>
 
     <div class="instr-section">
@@ -317,8 +336,14 @@
       <span style="font-size:16px;">🏥</span>
       <span class="logo" id="exam-header-logo"></span>
     </div>
-    <div class="student-name" id="exam-student-name">—</div>
+    <div class="exam-header-right">
+      <span class="save-status" id="save-status" role="status"></span>
+      <span class="total-time" id="total-time"></span>
+      <button class="ghost-btn pause-btn" id="pause-btn" onclick="pauseCase()"></button>
+      <span class="student-name" id="exam-student-name">—</span>
+    </div>
   </div>
+  <div class="notice" id="notice" role="alert"><span id="notice-text"></span><button aria-label="Close" onclick="showNotice('')">✕</button></div>
 
   <div class="progress-bar" id="progress-bar"></div>
 
@@ -356,13 +381,14 @@
   <div class="img-viewer-caption"><span id="img-viewer-caption"></span><span class="img-viewer-hint" id="img-viewer-hint"></span></div>
 </div>
 
-<div class="timeup-overlay" id="timeup-overlay">
+<!-- Paused, open in another tab, being submitted, not saved: the case itself is covered. -->
+<div class="timeup-overlay" id="cover">
   <div class="timeup-card">
-    <div class="ic">⏱</div>
-    <div style="font-weight:700;margin-bottom:6px;" id="timeup-title-text"></div>
-    <div style="font-size:13px;color:var(--text2);margin-bottom:16px;" id="timeup-desc-text"></div>
-    <button class="primary-btn" id="save-retry-btn" style="display:none;margin-bottom:16px;" onclick="finishAllBlocks()"></button>
-    <div class="typing-dots" style="justify-content:center;"><span></span><span></span><span></span></div>
+    <div class="ic" id="cover-icon"></div>
+    <div style="font-weight:700;margin-bottom:6px;" id="cover-title"></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:16px;" id="cover-text"></div>
+    <button class="primary-btn" id="cover-btn"></button>
+    <div class="typing-dots" id="cover-dots" style="justify-content:center;"><span></span><span></span><span></span></div>
   </div>
 </div>
 
@@ -405,19 +431,22 @@ async function api(path, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
   if (res.status === 401) window.location.href = 'index.html';
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+  const data = await res.json().catch(() => ({}));
+  // No status: the connection was lost. `code` says what state the attempt is in.
+  if (!res.ok) throw Object.assign(new Error(data.detail || `HTTP ${res.status}`), { status: res.status, code: data.code, missing: data.missing });
   return data;
 }
 
-const CASE_ID = new URLSearchParams(window.location.search).get('case') || '';
-let ATTEMPT_ID = null;
+const PARAMS = new URLSearchParams(window.location.search);
+const CASE_ID = PARAMS.get('case') || '';
+let ATTEMPT_ID = PARAMS.get('attempt');
+const PAGE_ID = newId();  // the server takes changes only from the page that opened the attempt last
+const attemptApi = (action, body = {}) => api(`/attempts/${ATTEMPT_ID}/${action}`, { page: PAGE_ID, ...body });
 let CASE = null;          // what the server has opened so far
 
-// Материалы и задания этапа из кейса (stages[blockId]):
-// materials выдаются студенту сразу, question — письменное задание этапа.
+// Материалы этапа из кейса (если есть) выдаются студенту сразу.
 function renderStageMaterials(blockId) {
-  const m = CASE.stages?.[blockId]?.materials;
+  const m = CASE.materials[blockId];
   if (!m) return '';
   return `<div class="result-card stage-materials">
     <div class="result-card-title">📎 ${escapeHtml(m.title)}</div>
@@ -425,14 +454,167 @@ function renderStageMaterials(blockId) {
     ${m.rows ? renderResultRows(m.rows) : ''}${renderResultImages(m.images)}
   </div>`;
 }
-function renderStageTask(blockId) {
-  const q = CASE.stages?.[blockId]?.question;
-  if (!q) return '';
-  return `<div class="col-textarea-wrap stage-task">
-    <label for="task-${blockId}">✍️ ${escapeHtml(q)}</label>
-    <textarea class="col-textarea" id="task-${blockId}" style="min-height:90px;" placeholder="${L.task_placeholder}"
-      oninput="blockData['${blockId}'].task_answer = this.value.trim()"></textarea>
-  </div>`;
+
+// ── WRITTEN ANSWERS ───────────────────────────────────
+const fieldId = (stage, task) => `answer-${stage}-${task}`;
+const currentStage = () => BLOCKS[currentBlockIdx].id;
+
+function renderTasks(stage) {
+  return CASE.tasks[stage].map(t => `<div class="col-textarea-wrap">
+    <label for="${fieldId(stage, t.id)}">✍️ ${escapeHtml(t.label)}</label>
+    <textarea class="col-textarea" id="${fieldId(stage, t.id)}" maxlength="20000" data-task="${escapeHtml(t.id)}"
+      placeholder="${escapeHtml(t.placeholder)}" oninput="answerChanged('${stage}', this)">${escapeHtml(CASE.answers[stage]?.[t.id])}</textarea>
+  </div>`).join('');
+}
+
+// ── AUTOSAVE ──────────────────────────────────────────
+// `CASE.answers` is what the student sees, `savedAnswers` what the server has confirmed.
+// The difference is kept on this device too, until it is saved.
+const SAVE_AFTER_PAUSE = 2000, SAVE_WHILE_TYPING = 8000, SAVE_RETRY = 4000;
+let savedAnswers = {};
+let saveTimer = null, saving = null, lastSaveAt = 0;
+
+const draftKey = () => `medsim-draft:${ATTEMPT_ID}`;
+
+function unsaved(stage) {
+  const mine = CASE.answers[stage] || {}, theirs = savedAnswers[stage] || {};
+  return Object.fromEntries(Object.entries(mine).filter(([task, text]) => text !== (theirs[task] || '')));
+}
+
+function keepDraft() {
+  const stage = currentStage(), answers = unsaved(stage);
+  try {
+    if (!Object.keys(answers).length && !unanswered.length) return localStorage.removeItem(draftKey());
+    localStorage.setItem(draftKey(), JSON.stringify({ login: studentName, stage, answers, base: savedAnswers[stage] || {}, unanswered }));
+  } catch (e) { /* storage is full or switched off: the server copy is what counts */ }
+}
+
+// Puts back what this device could not send. An answer changed elsewhere since then wins.
+function restoreDraft() {
+  let draft;
+  try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch (e) { /* unreadable */ }
+  if (!draft) return;
+  const late = draft.stage !== currentStage();
+  let lost = false;
+  for (const [task, text] of Object.entries(draft.answers)) {
+    const theirs = savedAnswers[draft.stage]?.[task] || '';
+    if (text === theirs) continue;
+    if (late || theirs !== (draft.base[task] || '')) lost = true;
+    else (CASE.answers[draft.stage] ||= {})[task] = text;
+  }
+  const known = new Set(CASE.turns.map(t => t.id));
+  unanswered = late ? [] : draft.unanswered.filter(q => !known.has(q.id));
+  if (lost) showNotice(late ? L.draft_late : L.draft_conflict);
+  keepDraft();
+}
+
+function setSaveStatus(kind) {
+  const el = document.getElementById('save-status');
+  el.textContent = kind ? L[`save_${kind}`] : '';
+  el.classList.toggle('bad', kind === 'offline' || kind === 'error');
+}
+
+function showNotice(text) {
+  document.getElementById('notice-text').textContent = text;
+  document.getElementById('notice').classList.toggle('show', !!text);
+}
+
+function answerChanged(stage, el) {
+  (CASE.answers[stage] ||= {})[el.dataset.task] = el.value;
+  markAnswered(el, true);
+  keepDraft();
+  scheduleSave();
+}
+
+function scheduleSave(delay) {
+  clearTimeout(saveTimer);
+  if (clock?.paused) return;
+  if (!Object.keys(unsaved(currentStage())).length) return setSaveStatus('done');
+  setSaveStatus('pending');
+  saveTimer = setTimeout(saveNow, delay ?? Math.max(0, Math.min(SAVE_AFTER_PAUSE, lastSaveAt + SAVE_WHILE_TYPING - Date.now())));
+}
+
+// One save at a time; resolves when it is over, whether it succeeded or not.
+function saveNow() {
+  clearTimeout(saveTimer);
+  saving ||= (async () => {
+    const stage = currentStage(), answers = unsaved(stage);
+    if (!Object.keys(answers).length) return;
+    lastSaveAt = Date.now();
+    try {
+      const { clock: c } = await attemptApi('answers', { stage, answers });
+      confirmSaved(stage, answers);
+      setClock(c);
+    } catch (e) {
+      if (closing || stage !== currentStage()) return; // the last answers go with the end of the stage
+      if (attemptChanged(e)) return;
+      setSaveStatus(e.status && e.status !== 503 ? 'error' : 'offline');
+      saveTimer = setTimeout(saveNow, SAVE_RETRY);
+    }
+  })().finally(() => { saving = null; });
+  return saving;
+}
+
+function confirmSaved(stage, answers) {
+  savedAnswers[stage] = { ...savedAnswers[stage], ...answers };
+  if (stage !== currentStage()) return;
+  keepDraft();
+  if (Object.keys(unsaved(stage)).length) scheduleSave(); else setSaveStatus('done');
+}
+
+// Answers of the server that mean "your picture of the attempt is out of date".
+function attemptChanged(e) {
+  if (e.code === 'elsewhere') {
+    stopClock();
+    cover({ icon: '🗂', title: L.elsewhere_title, text: L.elsewhere_text, button: L.elsewhere_btn, action: openAttempt });
+    return true;
+  }
+  if (['stage', 'finished', 'paused', 'changed'].includes(e.code)) { openAttempt(); return true; }
+  return false;
+}
+
+window.addEventListener('online', () => { if (running()) { saveNow(); syncClock(); } });
+document.addEventListener('visibilitychange', () => {
+  if (!running()) return;
+  if (document.visibilityState === 'visible') return syncClock();
+  // The page may be closing: the request outlives it.
+  const stage = currentStage(), answers = unsaved(stage);
+  if (Object.keys(answers).length) fetch(`/api/attempts/${ATTEMPT_ID}/answers`, {
+    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ page: PAGE_ID, stage, answers })
+  }).then(r => { if (r.ok) confirmSaved(stage, answers); }).catch(() => {});
+});
+
+// ── CLOCK ─────────────────────────────────────────────
+// The server says how much time is left; between its answers the page only counts
+// down, by a clock that does not depend on the time set on the computer.
+let clock = null, clockAt = 0, activeInterval = null;
+const elapsed = () => clock.paused ? 0 : (performance.now() - clockAt) / 1000;
+const running = () => !!activeInterval;
+
+function setClock(c) {
+  if (closing) return;
+  if (c.status !== 'in_progress' || c.stage !== currentStage()) return openAttempt();
+  clock = c; clockAt = performance.now();
+  tick();
+}
+function startClock() {
+  clearInterval(activeInterval);
+  activeInterval = setInterval(tick, 500);
+  tick();
+}
+function stopClock() { clearInterval(activeInterval); activeInterval = null; }
+
+async function syncClock() {
+  try { setClock((await attemptApi('answers')).clock); } catch (e) { if (!closing) attemptChanged(e); }
+}
+
+function tick() {
+  if (!clock || !running()) return;
+  const left = Math.max(0, clock.stage_left - elapsed());
+  renderColTimer(currentStage(), Math.ceil(left), true);
+  document.getElementById('total-time').textContent = `⏱ ${fmtTime(Math.ceil(Math.max(0, clock.total_left - elapsed())))}`;
+  if (left <= 0 && !clock.paused) closeStage();
 }
 
 // ── ENGLISH-ONLY ANSWERS ──────────────────────────────
@@ -473,20 +655,12 @@ document.addEventListener('input', e => {
 // ── STAGE TIME ALLOCATION (student, before start) ─────
 const TOTAL_MINUTES = 25;
 const MIN_STAGE_MINUTES = 1;
-const DEFAULT_STAGE_MINUTES = { anamnesis: 5, exam: 3, preliminary_diagnosis: 3, labs: 6, final: 8 };
-let stageMinutes = { ...DEFAULT_STAGE_MINUTES };
+let stageMinutes = {};
 
 function allocatedMinutes() { return BLOCKS.reduce((sum, b) => sum + stageMinutes[b.id], 0); }
 
-function initStageMinutes() {
-  // A case may suggest a split (stages[id].duration, in seconds); use it if it fits.
-  const suggested = {};
-  BLOCKS.forEach(b => {
-    const d = CASE?.durations?.[b.id];
-    suggested[b.id] = d ? Math.max(MIN_STAGE_MINUTES, Math.round(d / 60)) : DEFAULT_STAGE_MINUTES[b.id];
-  });
-  const total = Object.values(suggested).reduce((a, b) => a + b, 0);
-  stageMinutes = total <= TOTAL_MINUTES ? suggested : { ...DEFAULT_STAGE_MINUTES };
+function resetStageMinutes() {
+  stageMinutes = { ...CASE.minutes };
   renderTimeSliders();
 }
 
@@ -534,10 +708,7 @@ function updateTimeSliders() {
   const free = TOTAL_MINUTES - used;
   document.getElementById('instr-total-value').textContent =
     `${used} / ${TOTAL_MINUTES} ${L.min_short}` + (free > 0 ? ` · ${free} ${L.min_short} ${L.unallocated}` : '');
-}
-
-function applyStageMinutes() {
-  BLOCKS.forEach(b => { b.duration = stageMinutes[b.id] * 60; blockTimers[b.id] = b.duration; });
+  document.getElementById('instr-start-btn').disabled = free > 0; // all 25 minutes must be given out
 }
 
 // Каталоги осмотра и исследований приходят с сервера при старте; они общие для
@@ -547,11 +718,11 @@ let EXAM_GROUPS = [], LAB_GROUPS = [];
 // ── BLOCK CONFIG ──────────────────────────────────────
 const BLOCKS_DATA = {
 en: [
-  { id: 'anamnesis', title: 'History', icon: '💬', duration: 300 },
-  { id: 'exam', title: 'Examination', icon: '🩺', duration: 300 },
-  { id: 'preliminary_diagnosis', title: 'Prelim. Dx', icon: '📋', duration: 300 },
-  { id: 'labs', title: 'Labs', icon: '🧪', duration: 300 },
-  { id: 'final', title: 'Final', icon: '✅', duration: 600 }
+  { id: 'anamnesis', title: 'History', icon: '💬' },
+  { id: 'exam', title: 'Examination', icon: '🩺' },
+  { id: 'preliminary_diagnosis', title: 'Prelim. Dx', icon: '📋' },
+  { id: 'labs', title: 'Labs', icon: '🧪' },
+  { id: 'final', title: 'Final', icon: '✅' }
 ]
 };
 const BLOCKS = BLOCKS_DATA[currentLang];
@@ -560,12 +731,10 @@ const UI = {
 en: {
   welcome_prefix: 'Welcome,',
   chat_you: 'You', chat_patient: 'Patient',
-  rv_empty: 'Empty', rv_none_ordered: 'Nothing ordered', rv_not_specified: 'Not specified',
-  rv_diagnosis_label: 'Diagnosis:', rv_treatment_label: 'Treatment:',
+  rv_none_ordered: 'Nothing ordered', rv_not_specified: 'Not specified',
   modal_view_suffix: '(view)',
   locked_will_open: 'Will unlock after',
-  chat_anamnesis_placeholder: 'Ask about complaints, history...',
-  task_placeholder: 'Your answer...',
+  chat_anamnesis_placeholder: 'Ask the patient...',
   next_btn: 'Next →',
   error_connection: 'Connection error. Please try again.',
   label_exam: 'exam', label_labs: 'labs',
@@ -573,15 +742,20 @@ en: {
   assign_exam_title: '🩺 Order Examination', assign_labs_title: '🧪 Order Labs',
   assign_exam_btn: '+ Order Examination', assign_labs_btn: '+ Order Labs',
   result_label: 'Result', not_available: 'The information you requested is not available.', finding_label: 'Findings',
-  prelim_label: 'Your preliminary diagnosis',
-  prelim_placeholder: 'Based on the history and examination — what is your working hypothesis?',
-  final_diagnosis_label: 'Final diagnosis',
-  final_diagnosis_placeholder: 'Complete diagnosis statement',
-  final_treatment_label: 'Management plan for the MDT (clinical and non-clinical)',
-  final_treatment_placeholder: 'Detailed plan: further work-up, treatment, follow-up, non-clinical measures, etc.',
-  submit_final_btn: 'Finish and get evaluation →', evaluating: 'Evaluating...',
+  submit_final_btn: 'Finish and get evaluation →',
   review_failed: 'Your answers are saved, but the review is not ready yet. Open this attempt from your dashboard later to get it.',
-  save_failed: 'Your answers are not saved yet. Do not close this page: check your connection and try again.', save_retry: 'Try again',
+  save_pending: 'Saving...', save_done: 'Saved', save_offline: 'Offline. Kept on this device', save_error: 'Not saved. Reload the page',
+  save_failed: 'Your last answers are not saved yet. Do not close this page: check your connection and try again. The clock is still running.', save_retry: 'Try again',
+  submit_failed: 'Your answers are not saved yet. Do not close this page: check your connection and try again.',
+  draft_late: 'Some text was written while you were offline and arrived after the stage had ended, so it was not counted.',
+  draft_conflict: 'This case was continued on another page. The newer answers are shown.',
+  pause_btn: 'Pause', paused_title: 'The case is paused', paused_text: 'The clock is stopped and your answers are saved.', resume_btn: 'Continue',
+  pause_failed: 'Could not pause: check your connection. The clock is still running.',
+  elsewhere_title: 'Open in another tab', elsewhere_text: 'This case was opened in another tab or on another device. The clock is still running.', elsewhere_btn: 'Continue here',
+  open_failed_title: 'Connection lost', open_failed: 'The clock is still running. Check your connection and try again.',
+  unanswered: 'Please complete this answer before you move on.', timeout_note: 'The time for the previous stage ran out. What you had written was saved.',
+  chat_limit: 'The patient cannot answer more questions in this case. Please write your summary and go on.',
+  time_reset: 'Reset to the suggested split',
   block_labels: { anamnesis: 'History', exam: 'Examination', preliminary_diagnosis: 'Prelim. Dx', labs: 'Labs', final: 'Final' },
   no_positive: 'No positive points noted', no_negative: 'No mistakes noted',
   page_instruction: 'Instruction', page_results: 'Results', page_case_prefix: 'Case —',
@@ -590,29 +764,30 @@ en: {
   instr_title: 'Patient Simulator',
   instr_purpose_h: 'Why This Platform',
   instr_purpose: 'A clinical thinking simulator. You conduct a virtual patient visit just like in real practice: take a history, perform an examination, form a hypothesis, order investigations, and finally make a diagnosis with a treatment plan. After completion — a detailed breakdown of your strengths and weaknesses.',
-  instr_timing_h: 'Time per stage (up to 25 min in total)',
+  instr_timing_h: 'Time per stage (25 min in total)',
   timing_anamnesis_name: 'History Taking', timing_anamnesis_desc: 'Free-form dialogue with the patient about complaints and history',
   timing_exam_name: 'Physical Examination', timing_exam_desc: 'Select the needed examination groups from the list',
   timing_prelim_name: 'Preliminary Diagnosis', timing_prelim_desc: 'Your working hypothesis before lab results',
   timing_labs_name: 'Labs and Investigations', timing_labs_desc: 'Select the needed investigation groups',
   timing_final_name: 'Diagnosis and Treatment Plan', timing_final_desc: 'Final diagnosis and detailed plan',
   timing_total_label: 'Allocated time', min_short: 'min', unallocated: 'unallocated',
-  timing_hint: 'Use the sliders to split up to 25 minutes between the stages before you start. Time you do not allocate is not used.',
+  timing_hint: 'Use the sliders to split exactly 25 minutes between the stages before you start. To give a stage more time, first take it from another one.',
   english_only: 'Please write in English. Answers in other languages are not accepted.',
   modal_order_title: 'Order', modal_order_btn: 'Order selected',
   instr_rules_h: 'Rules',
-  rule1: 'When the time for a stage runs out, it closes automatically and the next one opens. You cannot go back.',
-  rule2: 'You can finish a stage early with the "Next" button — remaining time does not carry over to the next stage.',
+  rule1: 'When the time for a stage runs out, what you have written is saved and the next stage opens. You cannot go back.',
+  rule2: 'You can finish a stage early with the "Next" button, once every answer in it is complete. The time you save is added to the next stage.',
   rule5: 'This exam is in English only: questions to the patient and all written answers must be in English.',
   rule3: 'All 5 stages are visible on screen at once, but you can only work in the active one (highlighted with a border).',
   rule4: 'The examination and labs stages show a large general list, not only what applies to this case. Choose thoughtfully.',
+  rule6: 'Your work is saved as you type. If you close the page, the clock keeps running, and you can go on from the same place. Use "Pause" to stop the clock.',
   instr_start_btn: 'Start Case →',
   img_zoom_hint: 'Tap the image to zoom',
   case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.', case_start_failed: 'Failed to start the case. Please try again.',
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
   back_to_cabinet: '← Back to dashboard',
-  timeup_title: 'Case time is up', timeup_desc: 'Generating the final evaluation based on what you managed to complete...',
+  submit_title: 'Submitting your work', submit_desc: 'Your answers are being saved and reviewed. This may take a few seconds.',
   fb_modal_title: 'Feedback', fb_modal_desc: 'Noticed a bug or have an idea? Write it here.',
   fb_placeholder: 'Describe what you noticed...', fb_sent: 'Thank you! Sent.', fb_cancel: 'Cancel',
 }
@@ -621,16 +796,8 @@ const L = UI[currentLang];
 
 
 let currentBlockIdx = 0;
-let blockData = {
-  anamnesis: { transcript: [], duration_seconds: 0 },  // transcript and ordered: for viewing; the server keeps its own
-  exam: { ordered: [], duration_seconds: 0 },
-  preliminary_diagnosis: { text: '', duration_seconds: 0 },
-  labs: { ordered: [], duration_seconds: 0 },
-  final: { diagnosis: '', treatment_plan: '', duration_seconds: 0 }
-};
-let blockTimers = {};
-BLOCKS.forEach(b => blockTimers[b.id] = b.duration);
-let activeInterval = null;
+// For viewing finished stages; the server keeps its own record.
+let blockData = {};
 let unanswered = []; // questions the server has not confirmed: they are sent again with the next one
 let isLoading = false;
 
@@ -656,21 +823,103 @@ async function startExam() {
   const btn = document.getElementById('instr-start-btn');
   btn.disabled = true;
   try {
-    const opened = await api('/attempts', { case_id: CASE_ID });
-    ATTEMPT_ID = opened.attempt_id;
-    CASE = { ...CASE, ...opened };
-    EXAM_GROUPS = opened.catalogue.exam;
-    LAB_GROUPS = opened.catalogue.labs;
+    // Trying again after a lost answer is safe: the server goes on with the attempt it has.
+    showAttempt(await api('/attempts', { case_id: CASE_ID, minutes: stageMinutes, page: PAGE_ID }));
   } catch (e) {
-    document.getElementById('instr-case').textContent = L.case_start_failed;
+    document.getElementById('instr-case').textContent = e.code === 'reload' ? e.message : L.case_start_failed;
     btn.disabled = false;
-    return;
   }
-  applyStageMinutes();
+}
+
+// ── OPENING AN ATTEMPT ────────────────────────────────
+// Draws the whole case from what the server has: after the start, a reload, a lost
+// connection, or whenever the server is not where this page thought it was.
+async function openAttempt() {
+  stopClock();
+  clearTimeout(saveTimer);
+  keepOpenDraft();
+  try {
+    showAttempt(await attemptApi('open'));
+  } catch (e) {
+    if (e.status && e.status < 500 && e.code !== 'changed') { backToCabinet(); return; } // not the student's, or from an old version
+    cover({ icon: '📡', title: L.open_failed_title, text: L.open_failed, button: L.save_retry, action: openAttempt });
+  }
+}
+function keepOpenDraft() { if (CASE?.answers) keepDraft(); }
+
+function showAttempt(opened) {
+  ATTEMPT_ID = opened.attempt_id;
+  history.replaceState(null, '', `exam.html?attempt=${ATTEMPT_ID}`);
+  if (opened.clock.status !== 'in_progress') return showReview();
+  CASE = opened;
+  savedAnswers = structuredClone(opened.answers);
+  EXAM_GROUPS = opened.catalogue.exam;
+  LAB_GROUPS = opened.catalogue.labs;
+  currentBlockIdx = BLOCKS.findIndex(b => b.id === opened.clock.stage);
+  unanswered = [];
+  isLoading = false;
+  closeCatalogModal();
+  restoreDraft();
+
+  uncover();
   showScreen('screen-exam');
+  document.getElementById('pause-btn').style.display = opened.mode === 'practice' ? '' : 'none';
+  BLOCKS.forEach(b => { blockData[b.id] = { transcript: [], ordered: [] }; });
+  modalUsedKeys = { exam: new Set(), labs: new Set() };
   renderProgressBar();
   renderColumns();
-  activateBlock(0);
+  for (let i = 0; i <= currentBlockIdx; i++) {
+    renderBlockContent(BLOCKS[i].id);
+    if (i < currentBlockIdx) showStageClosed(BLOCKS[i].id);
+  }
+  activateBlock();
+  if (opened.clock.paused) showPaused();
+}
+
+// ── COVER ─────────────────────────────────────────────
+function cover({ icon, title, text, button, action }) {
+  const btn = document.getElementById('cover-btn');
+  document.getElementById('cover-icon').textContent = icon;
+  document.getElementById('cover-title').textContent = title;
+  document.getElementById('cover-text').textContent = text;
+  document.getElementById('cover-dots').style.display = button ? 'none' : '';
+  btn.style.display = button ? '' : 'none';
+  btn.textContent = button || '';
+  btn.disabled = false;
+  btn.onclick = () => { btn.disabled = true; action(); };
+  document.getElementById('cover').classList.add('show');
+}
+function uncover() { document.getElementById('cover').classList.remove('show'); }
+
+// ── PAUSE (practice only) ─────────────────────────────
+async function pauseCase() {
+  const btn = document.getElementById('pause-btn'), stage = currentStage();
+  btn.disabled = true;
+  await saving;
+  const answers = unsaved(stage);
+  try {
+    const { clock: c } = await attemptApi('pause', { stage, answers });
+    clearTimeout(saveTimer);
+    if (c.stage === stage) confirmSaved(stage, answers);
+    setClock(c);
+    showPaused();
+  } catch (e) {
+    if (!attemptChanged(e)) showNotice(L.pause_failed);
+  }
+  btn.disabled = false;
+}
+function showPaused() {
+  cover({ icon: '⏸', title: L.paused_title, text: L.paused_text, button: L.resume_btn, action: resumeCase });
+}
+async function resumeCase() {
+  try {
+    const { clock: c } = await attemptApi('resume');
+    uncover();
+    setClock(c);
+    scheduleSave();
+  } catch (e) {
+    if (!attemptChanged(e)) cover({ icon: '📡', title: L.paused_title, text: L.error_connection, button: L.resume_btn, action: resumeCase });
+  }
 }
 
 // ── PROGRESS BAR ──────────────────────────────────────
@@ -702,18 +951,13 @@ function viewBlockModal(blockId) {
   let bodyHtml = '';
 
   if (blockId === 'anamnesis') {
-    bodyHtml = (data.transcript || []).length
-      ? data.transcript.map(m => `<div class="rv-chat-line"><b>${m.role === 'student' ? L.chat_you : L.chat_patient}:</b> ${escapeHtml(m.text)}</div>`).join('')
-      : `<div class="rv-empty">${L.rv_empty}</div>`;
+    bodyHtml = data.transcript.map(m => `<div class="rv-chat-line"><b>${m.role === 'student' ? L.chat_you : L.chat_patient}:</b> ${escapeHtml(m.text)}</div>`).join('');
   } else if (blockId === 'exam' || blockId === 'labs') {
-    bodyHtml = (data.ordered || []).length
+    bodyHtml = data.ordered.length
       ? data.ordered.map(i => `<div class="rv-chat-line">• ${escapeHtml(i)}</div>`).join('')
       : `<div class="rv-empty">${L.rv_none_ordered}</div>`;
-  } else if (blockId === 'preliminary_diagnosis') {
-    bodyHtml = data.text ? `<div class="rv-chat-line">${escapeHtml(data.text)}</div>` : `<div class="rv-empty">${L.rv_not_specified}</div>`;
-  } else if (blockId === 'final') {
-    bodyHtml = `<div class="rv-chat-line"><b>${L.rv_diagnosis_label}</b> ${escapeHtml(data.diagnosis) || `(${L.rv_not_specified})`}</div><div class="rv-chat-line"><b>${L.rv_treatment_label}</b> ${escapeHtml(data.treatment_plan) || `(${L.rv_not_specified})`}</div>`;
   }
+  bodyHtml += CASE.tasks[blockId].map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(CASE.answers[blockId]?.[t.id]) || L.rv_not_specified}</div>`).join('');
 
   document.getElementById('modal-title').textContent = `${block.icon} ${block.title} ${L.modal_view_suffix}`;
   document.getElementById('modal-body').innerHTML = `<div class="rv-detail-block" style="border:none;padding:0;">${bodyHtml}</div>`;
@@ -742,31 +986,18 @@ function fmtTime(s) {
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-function activateBlock(idx) {
-  currentBlockIdx = idx;
+function activateBlock() {
   updateProgressBar();
-
   BLOCKS.forEach((b, i) => {
     const col = document.getElementById(`col-${b.id}`);
-    col.classList.remove('active', 'locked');
-    if (i === idx) col.classList.add('active');
-    else if (i > idx) col.classList.add('locked');
+    col.classList.toggle('active', i === currentBlockIdx);
+    col.classList.toggle('locked', i > currentBlockIdx);
+    if (i > currentBlockIdx) renderLockedPlaceholder(b.id);
   });
-
-  const block = BLOCKS[idx];
-  renderColTimer(block.id, blockTimers[block.id], true);
-  renderBlockContent(block.id);
-
-  clearInterval(activeInterval);
-  activeInterval = setInterval(() => tickBlockTimer(block.id), 1000);
-
-  // Scroll active column into view
-  document.getElementById(`col-${block.id}`).scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
-
-  // Render locked (future) placeholders
-  BLOCKS.forEach((b, i) => {
-    if (i > idx) renderLockedPlaceholder(b.id);
-  });
+  clock = CASE.clock; clockAt = performance.now();
+  startClock();
+  scheduleSave(); // what was restored from this device
+  document.getElementById(`col-${currentStage()}`).scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
 }
 
 function renderColTimer(blockId, seconds, active) {
@@ -778,46 +1009,95 @@ function renderColTimer(blockId, seconds, active) {
   el.innerHTML = `<span class="${cls}">${fmtTime(seconds)}</span>`;
 }
 
-function tickBlockTimer(blockId) {
-  blockTimers[blockId]--;
-  if (blockTimers[blockId] < 0) blockTimers[blockId] = 0;
-  renderColTimer(blockId, blockTimers[blockId], true);
-  if (blockTimers[blockId] <= 0) {
-    clearInterval(activeInterval);
-    advanceBlock(true);
-  }
+// ── LEAVING A STAGE ───────────────────────────────────
+function markAnswered(el, ok) {
+  el.classList.toggle('unanswered', !ok);
+  el.setAttribute('aria-invalid', String(!ok));
+  const note = el.parentElement.querySelector('.unanswered-note');
+  if (ok) note?.remove();
+  else if (!note) el.insertAdjacentHTML('afterend', `<div class="unanswered-note">${L.unanswered}</div>`);
+}
+function showMissing(stage, missing) {
+  const fields = missing.map(task => document.getElementById(fieldId(stage, task)));
+  fields.forEach(el => markAnswered(el, false));
+  fields[0]?.focus();
 }
 
-function advanceBlock(byTimeout) {
-  const block = BLOCKS[currentBlockIdx];
-  const spent = block.duration - blockTimers[block.id];
-  blockData[block.id].duration_seconds = spent;
-  renderColTimer(block.id, spent, false);
-  freezeBlockContent(block.id);
-
-  if (currentBlockIdx >= BLOCKS.length - 1) {
-    finishAllBlocks();
-    return;
-  }
-  activateBlock(currentBlockIdx + 1);
-}
-
-// "Next" button: the stage task answer must be in English too.
+// "Next": every answer must be there and in English. The server checks the answers again.
 function nextStage() {
-  const id = BLOCKS[currentBlockIdx].id;
-  if (!requireEnglish([`task-${id}`])) return;
-  advanceBlock(false);
+  const stage = currentStage(), ids = CASE.tasks[stage].map(t => t.id);
+  if (!requireEnglish(ids.map(task => fieldId(stage, task)))) return;
+  const missing = ids.filter(task => !/[\p{L}\p{N}]/u.test(CASE.answers[stage]?.[task] || ''));
+  if (missing.length) return showMissing(stage, missing);
+  closeStage();
 }
 
-function freezeBlockContent(blockId) {
-  const content = document.getElementById(`colcontent-${blockId}`);
-  content.querySelectorAll('input, textarea, button').forEach(el => el.disabled = true);
+// Sends the last answers and moves on. Also called when the time runs out: then
+// nothing is required, and the server decides whether it really has.
+let closing = false;
+async function closeStage() {
+  if (closing) return;
+  closing = true;
+  stopClock();
+  clearTimeout(saveTimer);
+  const stage = currentStage();
+  setDisabled(stage, true);
+  closeCatalogModal();
+  if (stage === 'final') cover({ icon: '⏱', title: L.submit_title, text: L.submit_desc });
+  else setSaveStatus('pending');
+  try {
+    const answers = unsaved(stage);
+    const opened = await attemptApi('advance', { stage, answers });
+    // After a long break in the connection the stage may have ended without these.
+    const late = Object.entries(answers).some(([task, text]) => (opened.answers[stage]?.[task] || '') !== text);
+    unanswered = [];
+    forgetDraft();
+    closing = false;
+    if (opened.clock.status !== 'in_progress') return showReview(late);
+    enterStage(opened);
+    if (late) showNotice(L.draft_late);
+  } catch (e) {
+    closing = false;
+    if (e.code === 'missing') {
+      uncover();
+      setDisabled(stage, false);
+      showMissing(stage, e.missing);
+      await syncClock();
+      return startClock();
+    }
+    if (attemptChanged(e)) return;
+    cover({ icon: '📡', title: L.open_failed_title, text: stage === 'final' ? L.submit_failed : L.save_failed,
+            button: L.save_retry, action: closeStage });
+  }
+}
+function forgetDraft() { try { localStorage.removeItem(draftKey()); } catch (e) { /* switched off */ } }
+
+// The usual step to the next stage keeps the finished ones on the page as they are.
+function enterStage(opened) {
+  const left = currentStage(), expected = BLOCKS[currentBlockIdx + 1]?.id;
+  if (opened.clock.stage !== expected) return showAttempt(opened);
+  uncover();
+  CASE = opened;
+  savedAnswers = structuredClone(opened.answers);
+  currentBlockIdx++;
+  showStageClosed(left);
+  renderBlockContent(expected);
+  activateBlock();
+  showNotice(opened.stage_log[left].ended === 'timeout' ? L.timeout_note : '');
+}
+
+function showStageClosed(stage) {
+  renderColTimer(stage, Math.round(CASE.stage_log[stage].seconds), false);
+  setDisabled(stage, true);
+}
+
+function setDisabled(blockId, disabled) {
+  document.getElementById(`colcontent-${blockId}`).querySelectorAll('input, textarea, button').forEach(el => { el.disabled = disabled; });
 }
 
 function renderLockedPlaceholder(blockId) {
   const content = document.getElementById(`colcontent-${blockId}`);
-  const b = BLOCKS.find(x => x.id === blockId);
-  content.innerHTML = `<div class="col-locked-msg"><span class="lock-ic">🔒</span>${L.locked_will_open} «${BLOCKS[BLOCKS.findIndex(x=>x.id===blockId)-1]?.title || '—'}»<br><span class="col-timer-static">${fmtTime(b.duration)}</span></div>`;
+  content.innerHTML = `<div class="col-locked-msg"><span class="lock-ic">🔒</span>${L.locked_will_open} «${BLOCKS[BLOCKS.findIndex(x=>x.id===blockId)-1]?.title || '—'}»<br><span class="col-timer-static">${fmtTime(CASE.allocation[blockId])}</span></div>`;
 }
 
 // ── BLOCK CONTENT RENDERERS ───────────────────────────
@@ -825,9 +1105,8 @@ function renderBlockContent(blockId) {
   const content = document.getElementById(`colcontent-${blockId}`);
   if (blockId === 'anamnesis') renderChatBlock(blockId, content);
   else if (blockId === 'exam') renderGroupBlock('exam', content, EXAM_GROUPS);
-  else if (blockId === 'preliminary_diagnosis') renderPrelimBlock(content);
   else if (blockId === 'labs') renderGroupBlock('labs', content, LAB_GROUPS);
-  else if (blockId === 'final') renderFinalBlock(content);
+  else renderWritingBlock(blockId, content);
 }
 
 // -- CHAT (anamnesis only) --
@@ -837,21 +1116,27 @@ function renderChatBlock(blockId, content) {
     <div class="col-footer">
       <div class="chat-input-row">
         <textarea class="chat-input" id="chatinput-${blockId}" rows="1" maxlength="6000" placeholder="${L.chat_anamnesis_placeholder}"></textarea>
-        <button class="chat-send" id="chatsend-${blockId}" onclick="sendChatMsg('${blockId}')">➤</button>
+        <button class="chat-send" id="chatsend-${blockId}" onmousedown="event.preventDefault() /* keeps the focus: otherwise the layout moves under the finger */" onclick="sendChatMsg('${blockId}')">➤</button>
       </div>
-      <button class="primary-btn next-btn" style="margin-top:8px;" onclick="nextStage()">${L.next_btn}</button>
+      <div class="stage-end">
+        ${renderTasks(blockId)}
+        <div class="history-reminder">${escapeHtml(CASE.history_reminder)}</div>
+        <button class="primary-btn next-btn" onclick="nextStage()">${L.next_btn}</button>
+      </div>
     </div>
   `;
-  const initialMsg = CASE.greeting;
-  if (blockData[blockId].transcript.length === 0) {
-    addChatMessage(blockId, 'patient', initialMsg);
-    const mat = renderStageMaterials(blockId);
-    if (mat) {
-      const d = document.createElement('div');
-      d.className = 'msg system stage-msg';
-      d.innerHTML = mat;
-      document.getElementById(`chatbody-${blockId}`).appendChild(d);
-    }
+  addChatMessage(blockId, 'patient', CASE.greeting);
+  const mat = renderStageMaterials(blockId);
+  if (mat) {
+    const d = document.createElement('div');
+    d.className = 'msg system stage-msg';
+    d.innerHTML = mat;
+    document.getElementById(`chatbody-${blockId}`).appendChild(d);
+  }
+  CASE.turns.forEach(t => addChatMessage(blockId, t.role, t.text));
+  if (unanswered.length) { // asked while offline: they go with the next question
+    unanswered.forEach(q => addChatMessage(blockId, 'student', q.text));
+    addChatMessage(blockId, 'system', L.error_connection);
   }
   const input = document.getElementById(`chatinput-${blockId}`);
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMsg(blockId); } });
@@ -872,7 +1157,7 @@ function addChatMessage(blockId, role, text) {
   }
   body.appendChild(d);
   body.scrollTop = body.scrollHeight;
-  blockData[blockId].transcript.push({ role, text });
+  if (role !== 'system') blockData[blockId].transcript.push({ role, text });
 }
 
 function showTypingIn(blockId) {
@@ -901,19 +1186,25 @@ async function sendChatMsg(blockId) {
   input.value = ''; input.style.height = 'auto';
   addChatMessage(blockId, 'student', text);
   unanswered.push({ id: newId(), text });
+  keepDraft();
 
   isLoading = true;
   showTypingIn(blockId);
   try {
-    const { turns } = await api(`/attempts/${ATTEMPT_ID}/chat`, { questions: unanswered });
+    const { turns, limit_reached } = await attemptApi('chat', { questions: unanswered });
     unanswered = [];
+    if (currentStage() !== blockId) return; // the time ran out meanwhile; the server has the answer
+    keepDraft();
     hideTypingIn(blockId);
     turns.filter(t => t.role === 'patient').forEach(t => addChatMessage(blockId, 'patient', t.text));
+    if (limit_reached) addChatMessage(blockId, 'system', L.chat_limit);
   } catch (e) {
     hideTypingIn(blockId);
+    if (attemptChanged(e) || currentStage() !== blockId) return;
     addChatMessage(blockId, 'system', L.error_connection);
+  } finally {
+    isLoading = false;
   }
-  isLoading = false;
 }
 
 // ── RESULTS (осмотр и анализы) ────────────────────────
@@ -968,7 +1259,7 @@ function renderGroupBlock(blockId, content, groups) {
   content.innerHTML = `
     <div class="col-body" id="groupresults-${blockId}">
       ${renderStageMaterials(blockId)}
-      ${renderStageTask(blockId)}
+      <div class="stage-tasks">${renderTasks(blockId)}</div>
       <div style="font-size:12px;color:var(--text3);text-align:center;padding:16px 8px;" id="groupempty-${blockId}">${L.nothing_assigned}</div>
     </div>
     <div class="col-footer">
@@ -976,6 +1267,7 @@ function renderGroupBlock(blockId, content, groups) {
       <button class="primary-btn next-btn" onclick="nextStage()">${L.next_btn}</button>
     </div>
   `;
+  showResultCards(blockId, CASE.results[blockId]);
 }
 
 let modalBlockId = null;
@@ -1044,13 +1336,20 @@ async function confirmCatalogModal() {
   btn.disabled = true;
   let results;
   try {
-    ({ results } = await api(`/attempts/${ATTEMPT_ID}/orders`, { stage: blockId, keys: checked.map(cb => cb.value) }));
+    ({ results } = await attemptApi('orders', { stage: blockId, keys: checked.map(cb => cb.value) }));
   } catch (e) {
-    alert(L.error_connection);
+    if (!attemptChanged(e)) alert(L.error_connection);
     return;
   } finally {
     btn.disabled = false;
   }
+  if (currentStage() !== blockId) return;
+  showResultCards(blockId, results);
+  if (modalBlockId === blockId) closeCatalogModal();
+}
+
+function showResultCards(blockId, results) {
+  if (!results.length) return;
   const resultsWrap = document.getElementById(`groupresults-${blockId}`);
   document.getElementById(`groupempty-${blockId}`)?.remove();
 
@@ -1065,90 +1364,33 @@ async function confirmCatalogModal() {
       : `<div class="result-card-title">${escapeHtml(r.label)}</div><div class="result-row"><span class="result-val">${L.not_available}</span></div>`;
     resultsWrap.appendChild(d);
   });
-  if (modalBlockId === blockId) closeCatalogModal();
 }
 
-// -- PRELIMINARY DIAGNOSIS --
-function renderPrelimBlock(content) {
+// -- STAGES WITH WRITTEN ANSWERS ONLY --
+function renderWritingBlock(blockId, content) {
+  const last = blockId === BLOCKS.at(-1).id;
   content.innerHTML = `
-    <div class="col-body">
-      <div class="col-textarea-wrap">
-        <label>${L.prelim_label}</label>
-        <textarea class="col-textarea" id="prelim-text" placeholder="${L.prelim_placeholder}"></textarea>
-      </div>
-    </div>
+    <div class="col-body">${renderStageMaterials(blockId)}${renderTasks(blockId)}</div>
     <div class="col-footer">
-      <button class="primary-btn next-btn" onclick="submitPrelim()">${L.next_btn}</button>
+      <button class="primary-btn next-btn ${last ? 'green-btn' : ''}" onclick="nextStage()">${last ? L.submit_final_btn : L.next_btn}</button>
     </div>
   `;
 }
-function submitPrelim() {
-  if (!requireEnglish(['prelim-text'])) return;
-  blockData.preliminary_diagnosis.text = document.getElementById('prelim-text').value.trim();
-  advanceBlock(false);
-}
 
-// -- LABS (grouped) --
-// -- FINAL --
-function renderFinalBlock(content) {
-  content.innerHTML = `
-    <div class="col-body">
-      ${renderStageMaterials('final')}
-      ${renderStageTask('final')}
-      <div class="col-textarea-wrap">
-        <label>${L.final_diagnosis_label}</label>
-        <textarea class="col-textarea" id="final-diagnosis" style="min-height:70px;" placeholder="${L.final_diagnosis_placeholder}"></textarea>
-      </div>
-      <div class="col-textarea-wrap">
-        <label>${L.final_treatment_label}</label>
-        <textarea class="col-textarea" id="final-treatment" style="min-height:120px;" placeholder="${L.final_treatment_placeholder}"></textarea>
-      </div>
-    </div>
-    <div class="col-footer">
-      <button class="primary-btn green-btn next-btn" id="final-submit-btn" onclick="submitFinal()">${L.submit_final_btn}</button>
-    </div>
-  `;
-}
-function submitFinal() {
-  if (!requireEnglish(['final-diagnosis', 'final-treatment', 'task-final'])) return;
-  blockData.final.diagnosis = document.getElementById('final-diagnosis').value.trim();
-  blockData.final.treatment_plan = document.getElementById('final-treatment').value.trim();
-  const btn = document.getElementById('final-submit-btn');
-  btn.disabled = true; btn.textContent = L.evaluating;
-  advanceBlock(false);
-}
-
-// ── FINISH: call backend, show results ────────────────
-async function finishAllBlocks() {
-  clearInterval(activeInterval);
-  document.getElementById('timeup-overlay').classList.add('show');
-
-  const { anamnesis, exam, preliminary_diagnosis, labs, final } = blockData;
-  const answers = {};
-  for (const [stage, data] of Object.entries({ anamnesis, exam, preliminary_diagnosis, labs, final })) {
-    const { transcript, ordered, ...own } = data; // the server has its own record of these two
-    answers[stage] = own;
-  }
-
-  const retryBtn = document.getElementById('save-retry-btn');
-  retryBtn.style.display = 'none';
-  document.getElementById('timeup-desc-text').textContent = L.timeup_desc;
-  try {
-    // Sending it twice is safe: the server counts the work once.
-    await api(`/attempts/${ATTEMPT_ID}/finish`, answers);
-  } catch (e) {
-    document.getElementById('timeup-desc-text').textContent = L.save_failed;
-    retryBtn.style.display = '';
-    return;
-  }
-
+// ── REVIEW ────────────────────────────────────────────
+// The work is already saved; the AI review is a separate step and may fail.
+async function showReview(late) {
+  stopClock();
+  forgetDraft();
+  cover({ icon: '⏱', title: L.submit_title, text: L.submit_desc });
   let evaluation;
   try {
     ({ evaluation } = await api(`/attempts/${ATTEMPT_ID}/review`, {}));
   } catch (e) {
     evaluation = { positive_points: [], negative_points: [L.review_failed] };
   }
-  document.getElementById('timeup-overlay').classList.remove('show');
+  uncover();
+  if (late) evaluation = { ...evaluation, negative_points: [L.draft_late, ...evaluation.negative_points] };
   showResults(evaluation);
 }
 
@@ -1216,9 +1458,10 @@ function translateInstructionScreen() {
   document.getElementById('instr-rules-h').textContent = L.instr_rules_h;
   document.getElementById('instr-start-btn').textContent = L.instr_start_btn;
 
-  renderTimeSliders();
+  document.getElementById('timing-reset-btn').textContent = L.time_reset;
+  document.getElementById('pause-btn').textContent = L.pause_btn;
 
-  const rules = [L.rule1, L.rule2, L.rule3, L.rule4, L.rule5];
+  const rules = [L.rule1, L.rule2, L.rule6, L.rule3, L.rule4, L.rule5];
   document.getElementById('instr-timing-hint').textContent = L.timing_hint;
   document.getElementById('instr-rules-list').innerHTML = rules.map(r => `<div class="instr-rule"><b>—</b> ${r}</div>`).join('');
 
@@ -1227,11 +1470,6 @@ function translateInstructionScreen() {
   document.getElementById('res-positive-title').textContent = L.positive_title;
   document.getElementById('res-negative-title').textContent = L.negative_title;
   document.getElementById('res-back-btn').textContent = L.back_to_cabinet;
-
-  // Timeup overlay
-  document.getElementById('timeup-title-text').textContent = L.timeup_title;
-  document.getElementById('timeup-desc-text').textContent = L.timeup_desc;
-  document.getElementById('save-retry-btn').textContent = L.save_retry;
 
   // Feedback modal
   document.getElementById('fb-modal-title-text').textContent = L.fb_modal_title;
@@ -1280,7 +1518,7 @@ function translateInstructionScreen() {
 })();
 
 (async function init() {
-  if (!CASE_ID) { window.location.href = 'index.html'; return; }
+  if (!CASE_ID && !ATTEMPT_ID) { window.location.href = 'index.html'; return; }
   translateInstructionScreen();
   document.getElementById('fb-float-btn')?.classList.add('show');
 
@@ -1290,11 +1528,12 @@ function translateInstructionScreen() {
     studentName = (await api('/me')).login;
     document.getElementById('instr-student-name').textContent = `${L.welcome_prefix} ${studentName}`;
     document.getElementById('exam-student-name').textContent = studentName;
+    if (ATTEMPT_ID) return openAttempt();
     CASE = await api(`/cases/${encodeURIComponent(CASE_ID)}`);
-    initStageMinutes();
+    if (CASE.unfinished) { ATTEMPT_ID = CASE.unfinished; return openAttempt(); }
+    resetStageMinutes();
     const p = CASE.patient || {};
     document.getElementById('instr-case').textContent = `${L.case_label} ${[p.gender, p.age].filter(Boolean).join(', ')}`;
-    startBtn.disabled = false;
   } catch (e) {
     console.error(e);
     document.getElementById('instr-case').textContent = L.case_load_failed;
