@@ -241,7 +241,10 @@ draft ──assign──▶ assigned ──cancel──▶ cancelled      (a dra
   cannot be found.
 - **Practice during the exam.** From the opening until the closing time, and while they work on a case, participants cannot start,
   reopen or read practice of these cases (`locks_practice`). A practice that is open in a tab at that moment can be finished, but
-  its result is shown only afterwards.
+  its result is shown only afterwards. Published results of earlier exams on these cases are closed too. What the open exam itself
+  has published can be read, unless the attempt was annulled and the case can be taken again.
+- **Copies.** A copy shows the same answers as its original, so `cases.family_id` is the same for both: the warning and the closing
+  of practice cover the whole family. Two cases with the same patient that were typed in or imported separately are not recognised.
 - **Results.** Hidden, with the title of the case, which names the diagnosis, until an instructor publishes one or all of them.
   While somebody can still start a case this needs a second confirmation. A correction hides the result until it is published again.
 

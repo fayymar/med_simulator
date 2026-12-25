@@ -164,12 +164,14 @@ class FakeSupabase(_Server):
                 raise AssertionError(f"FakeSupabase: unsupported filter {column}={condition}")
         return True
 
-    # The functions of api/migrations/006_case_editor.sql, which test_migrations.py runs for real.
+    # The functions of api/migrations/006_case_editor.sql (create_case_draft as in 008), which test_migrations.py runs for real.
     def _create_case_draft(self, a):
         t = self.tables
         case_id = a["p_case_id"]
         if not case_id:
-            [case] = self._insert("cases", {"organization_id": a["p_organization_id"], "slug": a["p_slug"],
+            origin = next((v["case_id"] for v in t["case_versions"] if v["id"] == a["p_from"]), None)
+            family = next((c["family_id"] for c in t["cases"] if c["id"] == origin), str(uuid.uuid4()))
+            [case] = self._insert("cases", {"organization_id": a["p_organization_id"], "slug": a["p_slug"], "family_id": family,
                                             "sort_order": max([c["sort_order"] for c in t["cases"]], default=-1) + 1})
             case_id = case["id"]
         versions = [v for v in t["case_versions"] if v["case_id"] == case_id]
@@ -269,6 +271,8 @@ class FakeSupabase(_Server):
             now = datetime.now(timezone.utc).isoformat()
             row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
             row = {"id": row_id, "created_at": now, **copy.deepcopy(self.DEFAULTS.get(table, {})), **new}
+            if table == "cases":
+                row.setdefault("family_id", str(uuid.uuid4()))
             if table == "exam_runs":
                 row["started_at"] = now
             if any(all(row.get(c) is not None and row.get(c) == old.get(c) for c in columns)

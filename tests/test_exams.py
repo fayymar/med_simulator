@@ -8,6 +8,7 @@ from conftest import ADMIN_B, CASE_IDS, STUDENT_A, STUDENT_B
 from rubric_tools import SLUG, grader, rubric, set_rubric, until
 from test_attempt_clock import pass_time
 from test_attempts import MINUTES, PAGE, act, begin, finish, reopen_ok, submit
+from test_editor import V, approve_and_publish, published, rubric_for, save
 
 FORMAT = "%Y-%m-%dT%H:%M"
 
@@ -359,6 +360,77 @@ def test_practice_of_the_same_case_is_closed_during_the_exam(app, student, staff
     submit(student, attempt_id)
     assert case_id in {c["id"] for c in student.get("/api/cases").json()}
     assert student.get(f"/api/attempts/{done}").status_code == 200 and reopen_ok(student, paused)
+
+
+def assign_confirmed(staff, exam_id):
+    """Assigns after the warning that somebody knows the cases."""
+    url = f"/api/admin/exams/{exam_id}/assign"
+    warned = staff.post(url, json={"revision": 0}).json()
+    assert warned["code"] == "seen_before"
+    assert staff.post(url, json={"revision": 0, "seen_confirmed": warned["confirm"]}).status_code == 200
+
+
+def test_the_result_of_an_earlier_exam_is_closed_during_a_retake(app, student, staff):
+    first = create(app, staff)
+    earlier = take(student, first)
+    evaluated(app, earlier)
+    staff.post(f"/api/admin/exams/{first}/publish", json={})
+    second = create(app, staff, assign=False)
+    assign_confirmed(staff, second)
+    for r in (student.get(f"/api/attempts/{earlier}"), student.post(f"/api/attempts/{earlier}/review", json={})):
+        assert (r.status_code, r.json()["code"]) == (409, "exam_open")
+        assert "evaluation" not in r.json()
+    retake = take(student, second)
+    evaluated(app, retake)
+    assert student.get(f"/api/attempts/{retake}").json()["evaluation"] is None  # not published: says so, as always
+    app.db.tables["exam_sessions"][1]["closes_at"] = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    assert student.get(f"/api/attempts/{earlier}").json()["evaluation"]
+
+
+def test_two_open_exams_with_the_same_case_do_not_stop_each_other(app, student, staff):
+    exams = [create(app, staff), create(app, staff)]
+    attempts = [begin_next(student, e).json()["attempt_id"] for e in exams]
+    assert all(reopen_ok(student, a) for a in attempts)
+
+
+def test_a_result_published_early_is_closed_again_when_annulled(app, student, staff):
+    exam_id = create(app, staff)
+    attempt_id = take(student, exam_id)
+    evaluated(app, attempt_id)
+    staff.post(f"/api/admin/exams/{exam_id}/publish", json={"early": True})
+    assert student.get(f"/api/attempts/{attempt_id}").json()["evaluation"]  # the instructor confirmed that
+    staff.post(f"/api/admin/attempts/{attempt_id}/annul", json={"reason": "Wrong room"})
+    assert look(student, exam_id)["next"]  # the case can be taken again
+    assert student.get(f"/api/attempts/{attempt_id}").json()["code"] == "exam_open"
+    move(app, closes=-0.01)
+    assert student.get(f"/api/attempts/{attempt_id}").status_code == 200
+
+
+@pytest.mark.parametrize("on_copy", [True, False])
+def test_a_copy_of_a_case_counts_as_the_same_case(app, student, staff, on_copy):
+    """An instructor copies a shared case to give it a rubric. The original shows the same answers, and the other way round."""
+    copies = [published(app)]
+    for _ in range(2):  # a copy, and a copy of the copy
+        made = staff.post(f"{V}/{copies[-1]['id']}/copy", json={}).json()["id"]
+        draft = staff.get(f"{V}/{made}").json()
+        approve_and_publish(staff, save(staff, draft, rubric=rubric_for(draft)).json())
+        copies.append(next(v for v in app.db.tables["case_versions"] if v["id"] == made))
+    original, last = copies[0], copies[-1]
+    examined, practised = (last, original) if on_copy else (original, last)
+    slug = next(c["slug"] for c in app.db.tables["cases"] if c["id"] == practised["case_id"])
+    done = begin(app, student, slug).json()["attempt_id"]
+    assert row(app, done)["case_version_id"] == practised["id"]
+    finish(student, done)
+    exam_id = create(app, staff, (), assign=False, cases=[{"version_id": examined["id"], "difficulty": "advanced"}])
+    [seen] = detail(staff, exam_id)["seen_before"]
+    assert (seen["case_id"], seen["attempts"]) == (examined["case_id"], 1)
+    assign_confirmed(staff, exam_id)
+    family = {v["case_id"] for v in copies}
+    listed = {c["id"] for c in student.get("/api/cases").json()}
+    assert not family & listed and len(listed) == 4  # the other cases stay open
+    assert student.get(f"/api/attempts/{done}").json()["code"] == "exam_open"
+    move(app, closes=-0.01)
+    assert family <= {c["id"] for c in student.get("/api/cases").json()}
 
 
 def test_practice_can_stay_open(app, student, staff):
