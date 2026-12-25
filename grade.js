@@ -38,6 +38,7 @@ const Grade = (() => {
     const criterion = c => `<div class="grade-criterion" data-criterion="${esc(c.id)}">
       <p>${RESULTS[c.result]} <b>${RESULT_NAMES[c.result]}</b>${c.applicable ? ` · ${c.points} of ${c.max_points}` : ''}${c.critical ? ' · critical mistake' : ''}</p>
       <p>${esc(c.feedback)}</p>
+      ${c.level_note ? `<p class="muted">${esc(c.level_note)}</p>` : ''}
       <p><b>Expected:</b> ${esc(c.expected)}</p>
       ${c.evidence.map(e => `<p class="muted">${esc(e.label)}: <q>${esc(e.quote)}</q></p>`).join('')}
       ${staff && c.rationale ? `<p class="muted">Reason: ${esc(c.rationale)}</p>` : ''}</div>`;

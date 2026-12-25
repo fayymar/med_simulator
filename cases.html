@@ -459,7 +459,7 @@ const PARTS = {
     return [head('Stages and hints'),
       h('div', {class:'card'}, h('p', {}, 'Suggested time. The student may split the 25 minutes differently before the start.'),
         h('div', {class:'two'}, ED.stages.map(s => h('label', {class:'f'}, h('span', {}, s.name), minutes[s.id]))), total),
-      h('div', {class:'card'}, h('h3', {}, 'Levels'), ED.levels.map(l => h('p', {}, h('b', {}, `${l.name}. `), l.description, ' ', h('span', {class:'muted'}, `${l.required_depth} ${l.partial_credit_policy}`))),
+      h('div', {class:'card'}, h('h3', {}, 'Levels'), ED.levels.map(l => h('p', {}, h('b', {}, `${l.name}. `), l.description, ' ', h('span', {class:'muted'}, `${l.required_depth} ${l.partial_credit_policy} With a rubric, a correct conclusion without reasons gets ${l.without_reasons.at_least === 1 ? 'all the points' : `at most ${l.without_reasons.at_most * 100}% of the points`}.`))),
         h('p', {class:'muted'}, 'The levels are the same in every case and differ in hints and in how strict the grading is. The patient, the results and the rubric do not depend on the level. Below you can replace the hints for this case.')),
       ED.stages.map(({id, name}) => {
         const s = stages[id] ||= {};

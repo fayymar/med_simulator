@@ -52,7 +52,7 @@ async def evaluate(attempt: dict, provider: str) -> dict:
         if not left:
             break
         answer = await ai.structured(
-            evaluation.grader_messages(cases.evaluator_context(case), case, orders, cases.level(attempt), work.written(), left),
+            evaluation.grader_messages(cases.evaluator_context(case), case, orders, work.written(), left),
             evaluation.GRADER_SCHEMA, timeout=120, provider=provider)
         judged, problems = scoring.read_answer(answer, {c["id"]: asked[c["id"]] for c in left}, known, work)
         outcomes.update(judged)
@@ -60,7 +60,10 @@ async def evaluate(attempt: dict, provider: str) -> dict:
             recommendations = [r.strip()[:500] for r in answer["recommendations"] if isinstance(r, str) and r.strip()][:4]
     if problems:
         raise ai.ReviewFailed(f"Unusable answer for {len(problems)} criteria: {next(iter(problems.values()))}")
-    return {**scoring.grade(rubric, outcomes, work), "recommendations": recommendations,
+    level = cases.level(attempt)
+    outcomes = {c["id"]: scoring.apply_level(outcomes[c["id"]], c, level) for c in rubric["criteria"]}
+    return {**scoring.grade(rubric, outcomes, work), "without_reasons": (level or {}).get("without_reasons"),
+            "recommendations": recommendations,
             "grader_version": evaluation.GRADER_VERSION, **made_by, **({} if asked else {"model": None})}
 
 
