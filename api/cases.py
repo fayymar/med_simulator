@@ -86,6 +86,12 @@ def level(attempt: dict) -> dict:
     return DIFFICULTY[str(attempt["difficulty_version"])][attempt["difficulty"]] if attempt.get("difficulty") else None
 
 
+def hints(case: dict, difficulty: str, rules: dict, stages) -> dict:
+    """The common hints of the level, or the case's own ones for the stages where it has them."""
+    own = (case.get("hints") or {}).get(difficulty) or {}
+    return {stage: own.get(stage) or rules["hints"].get(stage, []) for stage in stages}
+
+
 def levels() -> list:
     return [{"id": key, "name": rules["name"], "description": rules["description"]}
             for key, rules in DIFFICULTY[DIFFICULTY_VERSION].items()]
@@ -115,7 +121,7 @@ def opening(case: dict, attempt: dict, orders: list, reached) -> dict:
                                 "images": _images(case, attempt_id, m.get("images"))}
     return {"avatar": case["avatar"], "greeting": case["greeting"], "tasks": tasks(case, attempt, orders),
             "materials": materials, "difficulty": rules and rules["name"],
-            "hints": {stage: rules["hints"].get(stage, []) for stage in reached} if rules else {},
+            "hints": hints(case, attempt["difficulty"], rules, reached) if rules else {},
             "history_reminder": HISTORY_REMINDER, "catalogue": CATALOGUE}
 
 

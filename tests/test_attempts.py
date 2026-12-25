@@ -326,6 +326,8 @@ def test_new_case_version_does_not_change_a_started_attempt(app, student):
     old["status"] = "archived"
     versions.append({**old, "id": "66666666-6666-4666-8666-666666666666", "version": 2, "status": "published", "content": content})
     chat(student, attempt_id, q(1))
+    assert start(app, student) == attempt_id  # unfinished work goes on, with the version it began with
+    app.db.tables["attempts"][0]["status"] = "submitted"
     second = start(app, student)
     assert second != attempt_id
     chat(student, second, q(1))

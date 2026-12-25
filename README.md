@@ -14,14 +14,14 @@ One Render web service runs from this branch and serves both the pages and the A
 
 | Part | Where |
 |---|---|
-| Pages (`index.html`, `exam.html`, `admin.html`) | served by the backend |
+| Pages (`index.html`, `exam.html`, `admin.html`, `cases.html`) | served by the backend |
 | Backend | `api/` (FastAPI) on Render |
 | Cases and images | private database tables, imported from `cases/` and `images/` |
 | Database | Supabase, schema `medsim_en` (same project as the Russian version) |
 | AI | Groq, model `openai/gpt-oss-120b` (default), or Claude Haiku 5.5: see below |
 
 Roles, API and data: `docs/architecture.md`. Moving an existing installation to this version: `docs/deploy-phase1.md`,
-then `docs/deploy-phase2.md` and `docs/deploy-phase3.md`.
+then `docs/deploy-phase2.md`, `docs/deploy-phase3.md` and `docs/deploy-phase4.md`.
 
 ### Render service settings
 
@@ -78,6 +78,12 @@ the user, so a "Hello." goes before the patient's greeting; it does not accept `
   "The information you requested is not available."
 
 ## Cases
+
+Staff write and change cases on the site: `admin.html` → **Cases**. A case can be typed in, copied, or made from a Word
+file (template: **Word template** there). It opens to students after its content and its rubric are approved and it is
+published. A published version never changes; the next change is a new version.
+
+The first five cases come from files:
 
 `cases/index.json` lists the cases; each case is `cases/<id>.json` with an `en` section:
 `patient`, `persona`, `greeting`, `history`, `exam`, `labs` (rows and images), optional

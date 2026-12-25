@@ -20,6 +20,9 @@ python -m pytest
 | `test_e2e_attempt.py` | The same in a browser: reload, offline, two tabs, a phone |
 | `test_orders_and_levels.py` | The catalogue, requests in own words, image descriptions, difficulty levels |
 | `test_e2e_workspace.py` | The case screen in a browser: search, images, reading finished stages, screen sizes |
+| `test_editor.py` | The case editor: versions, approval, checks before publishing, rubric, images, who may do what |
+| `test_word_import.py` | Word files: dangerous ones are refused, and only what the document says gets into the draft |
+| `test_e2e_editor.py` | The case editor in a browser |
 | `test_api_baseline.py` | Pages and sign-in with a password |
 | `test_ai_provider.py` | The switch between Groq and Claude Haiku |
 | `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |

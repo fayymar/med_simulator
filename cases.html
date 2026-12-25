@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cases — Patient Simulator</title>
+<style>
+  :root{
+    --blue:#1a5276; --blue-900:#083554; --green:#0f6e56; --mint:#e8f6f1;
+    --bg:#f7f6f2; --text:#13354d; --muted:#566878; --line:#d8e4ec; --line-soft:#edf3f6;
+    --danger:#a04444; --danger-soft:#fdeaea; --amber:#7a4a08; --amber-soft:#faeeda;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5;}
+  button,input,textarea,select{font:inherit; color:inherit;}
+  h1{font-size:20px; margin:0; color:var(--blue-900);} h2{font-size:18px; margin:0 0 4px; color:var(--blue-900);}
+  h3{font-size:14px; margin:0; color:var(--blue-900);} p{margin:0 0 10px;}
+  a{color:var(--blue);}
+  :focus-visible{outline:2px solid #2a8fa8; outline-offset:1px;}
+  header{position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 20px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;}
+  header .grow{flex:1; min-width:160px;}
+  .status{font-size:12.5px; color:var(--muted);} .status.bad{color:var(--danger); font-weight:700;}
+  main{max-width:1120px; margin:0 auto; padding:20px 16px 60px;}
+  .btn{border:1px solid var(--line); background:#fff; color:var(--blue); font-weight:700; border-radius:10px; padding:8px 13px; cursor:pointer; font-size:13px; text-decoration:none;}
+  .btn:hover:not(:disabled){border-color:var(--blue);} .btn:disabled{opacity:.5; cursor:not-allowed;}
+  .btn.main{background:var(--blue); border-color:var(--blue); color:#fff;} .btn.danger{color:var(--danger);}
+  .btn.link{border:0; background:none; padding:4px 0;}
+  .row{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 12px;}
+  .card>.row:first-child{justify-content:space-between; margin-bottom:8px;}
+  .muted{color:var(--muted); font-size:12.5px;}
+  .chip{display:inline-block; font-size:11.5px; font-weight:700; border-radius:20px; padding:2px 10px; background:var(--line-soft); color:var(--muted);}
+  .chip.published{background:var(--mint); color:var(--green);} .chip.draft{background:var(--amber-soft); color:var(--amber);}
+  .version{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; border-top:1px solid var(--line-soft); padding:9px 0;}
+  .version .grow{flex:1; min-width:200px;}
+  .note{border-radius:10px; padding:9px 12px; margin:0 0 8px; background:var(--line-soft);}
+  .note.error{background:var(--danger-soft); color:#7a2424;} .note.warning{background:var(--amber-soft); color:var(--amber);}
+  .note.good{background:var(--mint); color:var(--green);}
+
+  .editor{display:grid; grid-template-columns:210px minmax(0,1fr); gap:20px; align-items:start;}
+  nav{position:sticky; top:76px; display:flex; flex-direction:column; gap:2px;}
+  nav button{text-align:left; border:0; background:none; border-radius:9px; padding:8px 11px; cursor:pointer; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; gap:8px;}
+  nav button.on{background:#fff; color:var(--blue); box-shadow:0 0 0 1px var(--line);}
+  nav .n{background:var(--danger); color:#fff; border-radius:10px; font-size:11px; padding:0 7px; line-height:19px; height:19px;}
+  .f{display:block; margin:0 0 12px;} .f>span{display:block; font-weight:700; font-size:12.5px; color:var(--blue-900); margin-bottom:3px;}
+  .f>small{display:block; color:var(--muted); margin-top:2px;}
+  input:not([type=checkbox]):not([type=file]),textarea,select{width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:#fff;}
+  textarea{resize:vertical; min-height:64px; field-sizing:content; max-height:60vh;}
+  :disabled{background:#fafafa;}
+  .two{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0 12px; align-items:end;}
+  .cells{display:grid; grid-template-columns:1.1fr 1.7fr 1fr 118px 34px; gap:6px; margin-bottom:6px;}
+  .cells.head{font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:2px;}
+  .cells .btn{padding:4px 0;}
+  .pics{display:flex; flex-wrap:wrap; gap:10px; margin:8px 0;}
+  .pic{width:200px; border:1px solid var(--line); border-radius:10px; padding:8px;}
+  .pic img{width:100%; height:130px; object-fit:contain; background:#000; border-radius:6px; display:block; margin-bottom:6px;}
+  .pic input{margin-bottom:5px;}
+  details{margin:-6px 0 12px;} summary{cursor:pointer; color:var(--muted); font-size:12.5px;}
+  blockquote{margin:6px 0; padding:6px 10px; border-left:3px solid var(--line); background:#fcfcfb; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .check{display:flex; gap:8px; align-items:flex-start; margin:0 0 8px;} .check input{margin-top:4px;}
+  .preview table{border-collapse:collapse; width:100%; margin:4px 0 8px;} .preview td{border-top:1px solid var(--line-soft); padding:4px 8px 4px 0; vertical-align:top;}
+  .preview li{margin-bottom:2px;}
+  .preview .card>h3{margin:14px 0 4px;} .preview .card>h3:first-child{margin-top:0;}
+  dialog{border:1px solid var(--line); border-radius:16px; padding:22px; max-width:520px; width:calc(100% - 32px); color:inherit;} dialog::backdrop{background:rgba(8,53,84,.35);}
+  @media (max-width:760px){
+    .editor{grid-template-columns:minmax(0,1fr); gap:12px;}
+    nav{position:static; flex-direction:row; overflow-x:auto; padding:2px;} nav button{white-space:nowrap;}
+    .cells{grid-template-columns:1fr 1fr; border-bottom:1px solid var(--line-soft); padding-bottom:8px;} .cells.head{display:none;}
+    header{padding:10px 14px;} h1{font-size:15px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Cases</h1><div class="status" id="status" role="status"></div></div>
+  <div class="row" id="actions"></div>
+</header>
+<main id="main"></main>
+<dialog id="dialog"></dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// Everything is put on the page as text, never as HTML: cases, Word files and AI answers are not trusted.
+function h(tag, props = {}, ...children){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(props)){
+    if(v === undefined || v === null || v === false) continue;
+    if(k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if(k === 'class') el.className = v;
+    else if(k === 'value') el.value = v;
+    else if(k === 'checked' || k === 'disabled' || k === 'selected') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
+  return el;
+}
+const button = (label, onclick, cls = '') => h('button', {type:'button', class:`btn ${cls}`, onclick}, label);
+
+async function request(path, options = {}){
+  let res;
+  try{ res = await fetch('/api/admin' + path, options); }
+  catch(e){ throw new Error('No connection to the server'); }
+  if(res.status === 401){ leaving = true; location.href = 'admin.html'; }
+  let data = {};
+  try{ data = await res.json(); }catch(e){}
+  if(!res.ok) throw Object.assign(new Error(data.detail || `The request failed (${res.status})`), {status: res.status});
+  return data;
+}
+const send = (path, body = {}, method = 'POST') =>
+  request(path, {method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+
+function dialog(...content){
+  $('dialog').replaceChildren(...content);
+  $('dialog').showModal();
+}
+// Asks before a step; resolves to the text (or true), or null.
+function ask(title, text, action, {field, value = '', danger} = {}){
+  return new Promise(resolve => {
+    const input = field && h('textarea', {value, 'aria-label': field});
+    const done = answer => { $('dialog').onclose = null; $('dialog').close(); resolve(answer); };
+    dialog(h('h2', {}, title), h('p', {}, text), field && h('label', {class:'f'}, h('span', {}, field), input),
+      h('div', {class:'row'}, button(action, () => { if(!input) done(true); else if(input.value.trim()) done(input.value.trim()); else input.focus(); }, danger ? 'danger' : 'main'),
+        button('Cancel', () => done(null))));
+    $('dialog').onclose = () => resolve(null);
+  });
+}
+const say = (text, bad) => { $('status').textContent = text; $('status').classList.toggle('bad', !!bad); };
+// Runs a step with its button off, and shows what went wrong.
+async function run(e, step){
+  const b = e?.currentTarget;
+  if(b) b.disabled = true;
+  try{ return await step(); }
+  catch(error){ say(error.message, true); }
+  finally{ if(b) b.disabled = false; }
+}
+const date = s => s ? new Date(s).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short'}) : '';
+
+let ED = null;         // catalogue, stages, levels
+let leaving = false;
+
+// ── LIST ─────────────────────────────────────────────
+async function showList(){
+  V = null;
+  document.title = 'Cases — Patient Simulator';
+  $('title').textContent = 'Cases';
+  $('actions').replaceChildren(h('a', {href:'admin.html', class:'btn'}, '← Students'),
+    h('a', {href:'/api/admin/case-template', class:'btn', download:''}, 'Word template'),
+    button('Import from Word', importDialog), button('New case', newCase, 'main'));
+  $('main').replaceChildren(h('p', {class:'muted'}, 'Loading…'));
+  const cases = await request('/cases');
+  if(location.hash.startsWith('#v=')) return; // left meanwhile
+  $('main').replaceChildren(
+    h('p', {class:'muted'}, 'A published version never changes. To change a case, start a new version: students keep seeing the published one until you publish the new one.'),
+    ...cases.map(caseCard), ...(cases.length ? [] : [h('p', {}, 'There are no cases yet.')]));
+}
+
+function caseCard(c){
+  const draft = c.versions.find(v => v.status === 'draft');
+  const live = c.versions.find(v => v.status === 'published');
+  const top = draft || live || c.versions[0];
+  return h('section', {class:'card'},
+    h('div', {class:'row'}, h('h3', {}, top.title || 'Untitled'), c.shared ? h('span', {class:'chip'}, 'Shared by all organisations') : null),
+    live ? null : h('p', {class:'muted'}, 'Students cannot see this case.'),
+    c.versions.map(v => h('div', {class:'version', 'data-version': v.version},
+      h('b', {}, `Version ${v.version}`), h('span', {class:`chip ${v.status}`}, {draft:'Draft', published:'Published', archived:'Archived'}[v.status]),
+      h('div', {class:'grow muted'}, v.status === 'draft' ? `Last change ${date(v.updated_at || v.created_at)}`
+        : `Published ${date(v.published_at)}${v.published_by ? ` by ${v.published_by}` : ''}${v.change_notes ? `. ${v.change_notes}` : ''}`),
+      button(v.status === 'draft' && c.may_change ? 'Edit' : 'View', () => { location.hash = `v=${v.id}`; }, v.status === 'draft' ? 'main' : ''),
+      c.may_change && v.status !== 'draft' && !draft ? button('New version', e => run(e, () => startDraft(v.id))) : null,
+      button('Copy', async e => { const b = {currentTarget: e.currentTarget};
+        if(await ask('Copy this case?', 'A new separate case is made with the same content. Students see it only after you publish it.', 'Copy'))
+          run(b, async () => { location.hash = `v=${(await send(`/case-versions/${v.id}/copy`)).id}`; }); }),
+      c.may_change && v.status === 'published' ? button('Archive', e => changeStatus(e, v, 'archive', 'Archive this case?',
+        'Students will no longer be able to start it. Attempts already begun go on, and results stay.'), 'danger') : null,
+      c.may_change && v.status === 'archived' ? button('Restore', e => changeStatus(e, v, 'restore', `Publish version ${v.version} again?`,
+        live ? `Students will get this version instead of version ${live.version}, which is archived.` : 'Students will be able to start this case.')) : null)));
+}
+
+async function changeStatus(e, v, step, title, text){
+  const b = {currentTarget: e.currentTarget};
+  if(await ask(title, text, step === 'archive' ? 'Archive' : 'Publish', {danger: step === 'archive'}))
+    run(b, async () => { await send(`/case-versions/${v.id}/${step}`); await showList(); say(step === 'archive' ? 'Archived' : 'Published'); });
+}
+
+async function startDraft(id){
+  const r = await send(`/case-versions/${id}/draft`);
+  location.hash = `v=${r.id}`;
+}
+
+async function newCase(){
+  const title = await ask('New case', 'Only staff see the title until the student has finished the case, so it may name the diagnosis.', 'Create', {field:'Title'});
+  if(title) run(null, async () => { location.hash = `v=${(await send('/cases', {title})).id}`; });
+}
+
+function importDialog(){
+  const file = h('input', {type:'file', accept:'.docx', 'aria-label':'Word file'});
+  const ok = h('input', {type:'checkbox'});
+  const message = h('p', {class:'muted', role:'status'});
+  const go = button('Import', async () => {
+    if(!file.files[0] || !ok.checked){ message.textContent = 'Choose a file and tick the box.'; return; }
+    go.disabled = true;
+    message.textContent = 'Reading the file and sorting its text. This can take a few minutes: keep this page open.';
+    try{
+      const r = await request('/cases/import', {method:'POST', body: file.files[0], headers:{
+        'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'X-File-Name': encodeURIComponent(file.files[0].name)}});
+      $('dialog').close();
+      section = 'import';
+      location.hash = `v=${r.id}`;
+    }catch(e){ message.textContent = e.message; go.disabled = false; }
+  }, 'main');
+  dialog(h('h2', {}, 'Import a case from Word'),
+    h('p', {}, 'One .docx file, one case. The AI sorts the text into the fields of the case. It adds nothing of its own: what is not in the document stays empty. You go through the result before it can be published.'),
+    h('p', {}, file),
+    h('label', {class:'check'}, ok, h('span', {}, 'The file has no names or other data of real patients, in the text or on the pictures, and we may use it for teaching. Its text is sent to the AI service.')),
+    message, h('div', {class:'row'}, go, button('Close', () => $('dialog').close())));
+}
+
+// ── EDITOR ───────────────────────────────────────────
+let V = null;          // the version as the server last returned it
+let D = null;          // what is being edited: {content, rubric, specialty, teaser, source, resolved}
+let section = 'overview';
+let changes = 0, savedChanges = 0, timer = null, saving = null;
+
+const SECTIONS = [['import', 'Word file'], ['overview', 'Overview'], ['patient', 'Patient'], ['exam', 'Examination'], ['labs', 'Investigations'],
+  ['stages', 'Stages and hints'], ['images', 'Images'], ['rubric', 'Rubric'], ['preview', 'Preview'], ['publish', 'Check and publish']];
+const HISTORY = {presenting:'Complaint', past_medical:'Medical history', medications:'Medications', allergies:'Allergies', family:'Family history',
+  social:'Social history', additional:'Additional details, including symptoms the patient denies'};
+const editable = () => V.status === 'draft' && V.may_change;
+const stageName = id => ED.stages.find(s => s.id === id).name;
+const itemName = (stage, key) => ED.names[stage][key];
+const imageUrl = src => { const i = V.images.find(i => i.src === src); return i ? `/api/admin/case-versions/${V.id}/assets/${i.id}` : ''; };
+
+async function showVersion(id){
+  $('main').replaceChildren(h('p', {class:'muted'}, 'Loading…'));
+  if(!ED){
+    ED = await request('/case-editor');
+    ED.names = Object.fromEntries(Object.entries(ED.catalogue).map(([stage, groups]) =>
+      [stage, Object.fromEntries(groups.flatMap(g => g.items.map(i => [i.key, i.label])))]));
+  }
+  accept(await request(`/case-versions/${id}`), true);
+  changes = savedChanges = 0;
+  if(!SECTIONS.some(([s]) => s === section) || (section === 'import' && !V.import_report)) section = 'overview';
+  say(editable() ? '' : V.status !== 'draft' ? 'This version cannot be changed' : 'You can look at this draft but not change it');
+  $('actions').replaceChildren(button('← All cases', () => { location.hash = ''; }),
+    V.status !== 'draft' && V.may_change ? button('New version', e => run(e, () => startDraft(V.id)), 'main') : '');
+  render();
+}
+
+function accept(version, all){
+  V = version;
+  if(all || !D) D = {content: V.content, rubric: V.rubric, specialty: V.specialty, teaser: V.teaser, source: V.source,
+    resolved: V.import_report ? V.import_report.flags.filter(f => f.resolved).map(f => f.id) : []};
+  const name = D.content.case_title || 'Untitled';
+  $('title').textContent = `${name} · version ${V.version}`;
+  document.title = `${name} — Cases`;
+}
+
+function changed(){
+  changes++;
+  say('Not saved yet');
+  clearTimeout(timer);
+  timer = setTimeout(() => save().catch(() => {}), 1500);
+}
+
+// Saves whatever has changed, one request at a time. Throws if it could not.
+async function save(){
+  clearTimeout(timer);
+  while(saving) await saving.catch(() => {});
+  if(!V || changes === savedChanges) return;
+  const now = changes;
+  saving = (async () => {
+    say('Saving…');
+    accept(await send(`/case-versions/${V.id}`, {revision: V.revision, ...D}, 'PUT'));
+    savedChanges = now;
+    if(changes === now) say('Saved');
+    renderNav();
+  })();
+  try{ await saving; }
+  catch(e){ say(e.status === 409 ? e.message : `Not saved: ${e.message}`, true); throw e; }
+  finally{ saving = null; }
+}
+window.addEventListener('beforeunload', e => { if(!leaving && V && changes !== savedChanges) e.preventDefault(); });
+
+function open(name){ section = name; render(); window.scrollTo(0, 0); }
+
+function renderNav(){
+  const count = id => V.problems.filter(p => p.level === 'error' && (id === 'publish' || p.section === id)).length;
+  const nav = h('nav', {'aria-label':'Parts of the case'}, SECTIONS.filter(([id]) => id !== 'import' || V.import_report).map(([id, name]) =>
+    h('button', {type:'button', class: id === section ? 'on' : '', 'aria-current': id === section ? 'page' : null, onclick: () => open(id)}, name,
+      editable() && count(id) ? h('span', {class:'n', title:'Problems to solve'}, String(count(id))) : null)));
+  document.querySelector('nav')?.replaceWith(nav);
+  return nav;
+}
+
+function render(){
+  const body = h('div', {id:'section'}, PARTS[section]());
+  $('main').replaceChildren(h('div', {class:'editor'}, renderNav(), body));
+  if(!editable()) lock(body);
+}
+function lock(el){
+  el.querySelectorAll('input,textarea,select,button:not(.free)').forEach(x => { x.disabled = true; });
+}
+
+// ── Fields ───────────────────────────────────────────
+function field(label, object, key, {area, help, number, path, placeholder, max} = {}){
+  const input = h(area ? 'textarea' : 'input', {value: object[key] ?? '', placeholder, type: area ? null : number ? 'number' : 'text',
+    min: number ? 0 : null, max, step: number ? 'any' : null, oninput: () => {
+      object[key] = number ? (input.value === '' ? null : Number(input.value)) : input.value; changed(); }});
+  return [h('label', {class:'f'}, h('span', {}, label), input, help ? h('small', {}, help) : null), path ? origin(path) : null];
+}
+// A list edited as lines of text.
+function lines(label, get, set, {help, placeholder, path} = {}){
+  const input = h('textarea', {value: (get() || []).join('\n'), placeholder, oninput: () => {
+    set(input.value.split('\n').map(s => s.trim()).filter(Boolean)); changed(); }});
+  return [h('label', {class:'f'}, h('span', {}, label), input, help ? h('small', {}, help) : null), path ? origin(path) : null];
+}
+function select(label, object, key, options, {help, after} = {}){
+  const input = h('select', {onchange: () => { object[key] = input.value || null; changed(); after?.(); }},
+    options.map(([value, name]) => h('option', {value, selected: value === (object[key] ?? '')}, name)));
+  return h('label', {class:'f'}, h('span', {}, label), input, help ? h('small', {}, help) : null);
+}
+// Where a field of an imported case comes from.
+function origin(path){
+  const ids = V.import_report?.sources[path];
+  return ids ? h('details', {}, h('summary', {}, 'Text in the Word file'), passages(ids)) : null;
+}
+function passages(ids){
+  return ids.map(id => {
+    const src = V.import_report.images[id];
+    return src && imageUrl(src) ? h('div', {class:'pic'}, h('img', {src: imageUrl(src), alt:'Picture from the Word file'}))
+      : h('blockquote', {}, V.import_report.blocks.find(b => b.id === id)?.text || '');
+  });
+}
+const head = (title, text) => [h('h2', {}, title), text ? h('p', {class:'muted'}, text) : null];
+
+function rowsEditor(place){
+  const list = place.rows ||= [];
+  const box = h('div');
+  const draw = () => {
+    box.replaceChildren(
+      list.length ? h('div', {class:'cells head'}, ['Item', 'Value with unit', 'Reference range', 'Mark', ''].map(t => h('span', {}, t))) : '',
+      ...list.map((row, i) => {
+        const cell = (key, label) => { const el = h('input', {value: row[key] ?? '', 'aria-label': label, placeholder: label, oninput: () => { row[key] = el.value; changed(); }}); return el; };
+        const mark = h('select', {'aria-label':'Mark', onchange: () => { if(mark.value) row.s = mark.value; else delete row.s; changed(); }},
+          [['', 'No mark'], ['ok', 'Normal'], ['wa', 'Borderline'], ['ab', 'Abnormal']].map(([v, n]) => h('option', {value: v, selected: v === (row.s || '')}, n)));
+        return h('div', {class:'cells'}, cell('k', 'Item'), cell('v', 'Value'), cell('r', 'Reference range'), mark,
+          h('button', {type:'button', class:'btn danger', 'aria-label':'Delete this row', onclick: () => { list.splice(i, 1); changed(); draw(); }}, '×'));
+      }),
+      button('+ Row', () => { list.push({k:'', v:''}); changed(); draw(); box.querySelector('.cells:last-of-type input')?.focus(); }, 'link'));
+    if(!editable()) lock(box);
+  };
+  draw();
+  return box;
+}
+
+async function upload(file){
+  if(!['image/png', 'image/jpeg'].includes(file.type)) throw new Error('Use a PNG or JPEG image');
+  const image = await request(`/case-versions/${V.id}/assets`, {method:'POST', body: file, headers:{'Content-Type': file.type}});
+  V.images.push(image);
+  return image;
+}
+function uploadButton(label, after){
+  const input = h('input', {type:'file', accept:'image/png,image/jpeg', multiple:true, hidden:true, 'aria-label': label, onchange: async () => {
+    b.disabled = true; say('Uploading…');
+    try{ for(const f of input.files) after(await upload(f)); say('Uploaded'); }catch(e){ say(e.message, true); }
+    b.disabled = false; input.value = ''; }});
+  const b = button(label, () => input.click());
+  return h('span', {}, b, input);
+}
+
+function imagesEditor(place, caption){
+  const box = h('div');
+  const draw = () => {
+    const list = place.images || [];
+    const free = V.images.filter(i => !list.some(x => x.src === i.src));
+    const pick = h('select', {'aria-label':'Add an image of this case', onchange: () => { add(pick.value); }, style:'width:auto'},
+      h('option', {value:''}, 'Add an image of this case…'), free.map(i => h('option', {value: i.src}, imageName(i))));
+    box.replaceChildren(h('div', {class:'pics'}, list.map((image, i) => {
+      const input = (key, label) => { const el = h('input', {value: image[key] || '', placeholder: label, 'aria-label': label, oninput: () => { image[key] = el.value; changed(); }}); return el; };
+      return h('div', {class:'pic'}, h('img', {src: imageUrl(image.src), alt: image.caption || 'Image without a caption'}),
+        input('caption', 'Caption (the student sees it)'), input('credit', 'Source of the image'),
+        button('Remove', () => { list.splice(i, 1); if(!list.length) delete place.images; changed(); draw(); }, 'link danger'));
+    })), h('div', {class:'row'}, free.length ? pick : '', uploadButton('Upload an image', image => add(image.src))));
+    if(!editable()) lock(box);
+  };
+  const add = src => { if(!src) return; (place.images ||= []).push({src, caption}); changed(); draw(); };
+  draw();
+  return box;
+}
+const imageName = i => `Image ${V.images.findIndex(x => x.src === i.src) + 1}${captions(i.src).length ? `: ${captions(i.src)[0]}` : ' (not used)'}`;
+function placesOf(src){
+  const places = [];
+  for(const stage of ['exam', 'labs']) for(const [key, r] of Object.entries(D.content[stage]))
+    for(const i of r.images || []) if(i.src === src) places.push({stage, where: itemName(stage, key), caption: i.caption});
+  for(const [stage, s] of Object.entries(D.content.stages)) for(const i of s.materials?.images || [])
+    if(i.src === src) places.push({stage, where: `${stageName(stage)}, material`, caption: i.caption});
+  return places;
+}
+const captions = src => placesOf(src).map(p => p.caption).filter(Boolean);
+
+// ── Parts of the editor ──────────────────────────────
+function resultsPart(stage){
+  const results = D.content[stage];
+  const pick = h('select', {'aria-label':'Add a result', style:'width:auto; max-width:100%', onchange: () => {
+      if(!pick.value) return;
+      results[pick.value] = {rows: [{k: stage === 'exam' ? 'Findings' : '', v: ''}]};
+      const key = pick.value; changed(); render();
+      document.querySelector(`[data-key="${key}"]`).scrollIntoView({block:'center'});
+    }}, h('option', {value:''}, 'Add a result…'), ED.catalogue[stage].map(g => h('optgroup', {label: g.title},
+      g.items.filter(i => !(i.key in results)).map(i => h('option', {value: i.key}, i.label)))));
+  return [head(stageName(stage), 'Give only what the patient has results for. For everything else in the catalogue the student reads “The information you requested is not available.”'),
+    Object.keys(results).map(key => h('section', {class:'card', 'data-key': key},
+      h('div', {class:'row'}, h('h3', {}, itemName(stage, key)),
+        button('Delete', async () => { if(await ask('Delete this result?', itemName(stage, key), 'Delete', {danger:true})){ delete results[key]; changed(); render(); } }, 'link danger')),
+      stage === 'labs' ? field('Name shown with the result', results[key], 'name', {placeholder: itemName(stage, key)}) : null,
+      rowsEditor(results[key]), imagesEditor(results[key], itemName(stage, key)),
+      results[key].images?.length ? h('p', {class:'muted'}, 'With an image, the rows above are its report: the student sees only the image, the AI reviewer reads the report.') : null,
+      origin(`${stage}.${key}`))), pick];
+}
+
+const PARTS = {
+  overview: () => [head('Overview'),
+    h('div', {class:'card'},
+      field('Title', D.content, 'case_title', {path:'case_title', help:'Students see it only with their results.'}),
+      field('Specialty', D, 'specialty', {path:'specialty'}),
+      field('Description in the list of cases', D, 'teaser', {area:true, path:'teaser', help:'Students read it before the start: do not name the diagnosis.'}),
+      field('Source or author', D, 'source', {path:'source', help:'For staff only.'})),
+    h('div', {class:'card'}, h('p', {class:'muted'}, 'Only staff and the AI reviewer see these answers. A student sees them in the review.'),
+      field('Correct diagnosis', D.content, 'correct_diagnosis', {area:true, path:'correct_diagnosis'}),
+      lines('Key points, one on each line', () => D.content.key_points, v => { D.content.key_points = v; }, {path:'key_points'}))],
+
+  patient: () => { const p = D.content.patient; return [head('Patient', 'The AI patient knows only what is written here. To any other question the patient answers “I don’t know”.'),
+    h('div', {class:'card'}, h('div', {class:'two'}, field('Name', p, 'name', {path:'patient.name', help:'An invented name'}), field('Age', p, 'age', {number:true, max:120, path:'patient.age'}),
+      select('Gender', p, 'gender', [['', 'Choose'], ['male', 'Male'], ['female', 'Female']]), field('Occupation', p, 'occupation', {path:'patient.occupation'}),
+      field('Initials', D.content, 'avatar', {help:'Shown next to the patient’s words'})),
+      field('Role', D.content, 'persona', {area:true, help:'Continues the sentence “You are …”: who the patient is, how they live and speak.',
+        placeholder:'Anna Example, a 40-year-old woman, a teacher. Do not use medical terminology beyond the names of your conditions and medicines.'}),
+      field('First words of the patient', D.content, 'greeting', {area:true, path:'greeting', placeholder:'Hello, doctor. …'})),
+    h('div', {class:'card'}, Object.entries(HISTORY).map(([key, label]) => field(label, D.content.history, key, {area:true, path:`history.${key}`})))]; },
+
+  exam: () => resultsPart('exam'),
+  labs: () => resultsPart('labs'),
+
+  stages: () => {
+    const stages = D.content.stages, hints = D.content.hints ||= {};
+    const total = h('b');
+    const minutes = {};
+    const count = () => { const sum = Object.values(minutes).reduce((a, i) => a + (Number(i.value) || 0), 0);
+      total.textContent = `Total: ${sum} of ${ED.total_minutes} minutes`; total.style.color = sum === ED.total_minutes ? '' : 'var(--danger)'; };
+    // The five numbers are stored together: a case without them follows the common split.
+    const store = () => { for(const [id, i] of Object.entries(minutes)) (stages[id] ||= {}).duration = Math.max(0, Math.min(ED.total_minutes, Math.round(Number(i.value) || 0))) * 60; changed(); count(); };
+    ED.stages.forEach(({id}) => { minutes[id] = h('input', {type:'number', min:1, max:21, value: Math.round((stages[id]?.duration || 0) / 60) || ED.default_minutes[id], oninput: store}); });
+    count();
+    const guided = ED.levels.filter(l => Object.keys(l.hints).length);
+    return [head('Stages and hints'),
+      h('div', {class:'card'}, h('p', {}, 'Suggested time. The student may split the 25 minutes differently before the start.'),
+        h('div', {class:'two'}, ED.stages.map(s => h('label', {class:'f'}, h('span', {}, s.name), minutes[s.id]))), total),
+      h('div', {class:'card'}, h('h3', {}, 'Levels'), ED.levels.map(l => h('p', {}, h('b', {}, `${l.name}. `), l.description, ' ', h('span', {class:'muted'}, `${l.required_depth} ${l.partial_credit_policy}`))),
+        h('p', {class:'muted'}, 'The levels are the same in every case and differ in hints and in how strict the review is. The patient, the results and the rubric do not depend on the level. Below you can replace the hints for this case.')),
+      ED.stages.map(({id, name}) => {
+        const s = stages[id] ||= {};
+        const material = h('div');
+        const draw = () => {
+          material.replaceChildren(...[s.materials ? [h('h3', {}, 'Material'), field('Title', s.materials, 'title'), field('Text', s.materials, 'text', {area:true}), rowsEditor(s.materials),
+              imagesEditor(s.materials, ''), button('Delete the material', () => { delete s.materials; changed(); draw(); }, 'link danger')]
+            : button('+ Material the student gets at the start of this stage', () => { s.materials = {title:'', rows:[]}; changed(); draw(); }, 'link')].flat(Infinity).filter(Boolean));
+          if(!editable()) lock(material);
+        };
+        draw();
+        return h('section', {class:'card'}, h('div', {class:'row'}, h('h3', {}, name)),
+          h('p', {class:'muted'}, 'The student must answer: ', V.tasks[id].map(t => t.label).join('; '), '. Every opened image also needs a description.'),
+          field(id === 'labs' ? 'Question about the results (replaces the common conclusion)' : 'Extra question', s, 'question', {area:true, path:`${id}.question`}), material,
+          guided.map(l => lines(`Hints at ${l.name}, one on each line`, () => hints[l.id]?.[id], v => { (hints[l.id] ||= {})[id] = v; },
+            {placeholder: (l.hints[id] || []).join('\n'), help:'Empty: the common hints shown in grey are used. Do not give away the diagnosis or what to order.'})));
+      })];
+  },
+
+  images: () => [head('Images', 'PNG or JPEG. Hidden data of the file is removed, but a name written on the picture stays: cut it out first. Use only images you may use for teaching.'),
+    h('div', {class:'pics'}, V.images.map((i, n) => h('div', {class:'pic'}, h('img', {src: imageUrl(i.src), alt:`Image ${n + 1}`}), h('b', {}, `Image ${n + 1}`),
+      placesOf(i.src).length ? placesOf(i.src).map(p => h('div', {class:'muted'}, `${p.where}: ${p.caption || 'no caption'}`))
+        : [h('div', {class:'muted'}, 'Not used. Add it to a result or to the material of a stage.'),
+           button('Delete', async e => { const b = {currentTarget: e.currentTarget}; if(await ask('Delete this image?', 'It cannot be brought back.', 'Delete', {danger:true}))
+             run(b, async () => { await save(); await request(`/case-versions/${V.id}/assets/${i.id}`, {method:'DELETE'}); V.images.splice(V.images.findIndex(x => x.id === i.id), 1); render(); }); }, 'link danger')]))),
+    uploadButton('Upload images', () => { if(section === 'images') render(); })],
+
+  rubric: () => {
+    if(!D.rubric) return [head('Rubric'), h('p', {}, 'This version was published before rubrics were added.')];
+    const R = D.rubric, total = h('b');
+    const count = () => { const sum = Object.values(R.weights).reduce((a, b) => a + b, 0); total.textContent = `Total: ${sum}%`; total.style.color = sum === 100 ? '' : 'var(--danger)'; };
+    count();
+    const suggestions = h('div');
+    return [head('Rubric', 'One rubric for the case, the same at every level. A person writes or checks every criterion and approves the rubric before publishing.'),
+      h('div', {class:'card'}, h('h3', {}, 'Weight of the stages, %'), h('div', {class:'two'}, ED.stages.map(s => {
+          const input = h('input', {type:'number', min:0, max:100, value: R.weights[s.id], oninput: () => { R.weights[s.id] = Math.max(0, Math.min(100, Math.round(Number(input.value) || 0))); changed(); count(); }});
+          return h('label', {class:'f'}, h('span', {}, s.name), input); })), total,
+        h('div', {class:'two', style:'margin-top:12px'}, field('Pass mark, 0 to 100', R, 'passing_threshold', {number:true, max:100, help:'The faculty sets it. A critical mistake is marked but does not fail the student by itself.'}))),
+      editable() ? h('div', {class:'row', style:'margin-bottom:12px'}, button('Suggest criteria with AI', e => run(e, async () => {
+        await save(); say('The AI is reading the case. This can take a minute.');
+        const r = await send(`/case-versions/${V.id}/suggest-criteria`); say('');
+        showSuggestions(suggestions, r); })), h('span', {class:'muted'}, 'Suggestions come only from this case, and you choose which to add.')) : null, suggestions,
+      ED.stages.map(s => h('section', {}, h('div', {class:'row', style:'margin:16px 0 8px'}, h('h3', {}, s.name)),
+        R.criteria.filter(c => c.stage === s.id).map((c, n) => criterionCard(c, n + 1)),
+        button('+ Criterion', () => { const c = newCriterion({stage: s.id}); R.criteria.push(c); changed(); render();
+          document.querySelector(`[data-criterion="${c.id}"] textarea`).focus(); })))];
+  },
+
+  preview: () => { const box = h('div', {class:'preview'});
+    const show = e => run(e, async () => {
+      const level = e.currentTarget.dataset.level;
+      await save();
+      const p = await request(`/case-versions/${V.id}/preview/${level}`);
+      box.replaceChildren(...previewOf(p)); });
+    const levels = ED.levels.map(l => h('button', {type:'button', class:'btn free', 'data-level': l.id, onclick: show}, l.name));
+    return [head('Preview', 'What a student sees at each level, with every result ordered. Nothing is recorded.'), h('div', {class:'row', style:'margin-bottom:12px'}, levels), box]; },
+
+  publish: () => {
+    const box = h('div', {}, h('p', {class:'muted'}, 'Checking…'));
+    (async () => {
+      try{ if(editable()) await save(); }catch(e){ box.replaceChildren(h('p', {class:'note error'}, 'The last changes are not saved, so the check is not up to date.')); return; }
+      if(section === 'publish') drawPublish(box);
+    })();
+    return [head('Check and publish'), box];
+  },
+
+  import: () => { const report = V.import_report;
+    const kinds = {not_read:'Not read', left_out:'Left out', conflict:'Contradiction', uncertain:'Not certain', unmapped:'Not placed'};
+    return [head('Word file', 'The AI placed the text below into the case. Go through every note: put right what is needed, then tick it. Under each field you can open the text it came from.'),
+      report.flags.map(f => h('div', {class:'card'}, h('label', {class:'check'}, h('input', {type:'checkbox', checked: D.resolved.includes(f.id), onchange: e => {
+          D.resolved = e.target.checked ? [...D.resolved, f.id] : D.resolved.filter(id => id !== f.id); changed(); }}),
+        h('span', {}, h('b', {}, `${kinds[f.kind]}. `), f.text)), f.kind !== 'unmapped' || f.sources.some(id => report.images[id]) ? passages(f.sources) : null)),
+      report.flags.length ? null : h('p', {class:'note good'}, 'There are no notes.'),
+      h('details', {style:'margin-top:14px'}, h('summary', {}, 'The whole text of the file'), report.blocks.map(b => h('blockquote', {}, b.text)))]; },
+};
+
+function newCriterion(values){
+  const id = 'c_' + [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return {task_id:null, expected:'', alternatives:[], max_points:null, partial_credit:'', applies_when:'', critical:false, image:null, orders:[], evidence:'', ...values, id};
+}
+function criterionCard(c, n){
+  const tasks = V.tasks[c.stage], results = Object.keys(D.content[c.stage] || {}).filter(() => c.stage === 'exam' || c.stage === 'labs');
+  const images = V.images.filter(i => placesOf(i.src).some(p => p.stage === c.stage));
+  const gone = c.task_id && !tasks.some(t => t.id === c.task_id);
+  return h('div', {class:'card', 'data-criterion': c.id},
+    h('div', {class:'row'}, h('h3', {}, `Criterion ${n}`), button('Delete', () => { D.rubric.criteria.splice(D.rubric.criteria.indexOf(c), 1); changed(); render(); }, 'link danger')),
+    field('What is expected', c, 'expected', {area:true}),
+    h('div', {class:'two'}, field('Points', c, 'max_points', {number:true, max:100}),
+      select('Answer it is read from', c, 'task_id', [['', 'Dialogue or what was ordered'], ...tasks.map(t => [t.id, t.label]), ...(gone ? [[c.task_id, 'A question no longer in the case']] : [])]),
+      images.length ? select('Image it describes', c, 'image', [['', 'None'], ...images.map(i => [i.src, imageName(i)])]) : null),
+    lines('Also accepted, one on each line', () => c.alternatives, v => { c.alternatives = v; }),
+    field('What earns part of the points', c, 'partial_credit', {area:true}),
+    field('Applies only when', c, 'applies_when', {help:'Empty: always.'}),
+    field('Data of the case that support it', c, 'evidence', {area:true}),
+    results.length ? h('details', {open: c.orders.length > 0}, h('summary', {}, 'The student must have ordered'), results.map(key => h('label', {class:'check'},
+      h('input', {type:'checkbox', checked: c.orders.includes(key), onchange: e => { c.orders = e.target.checked ? [...c.orders, key] : c.orders.filter(k => k !== key); changed(); }}), itemName(c.stage, key)))) : null,
+    h('label', {class:'check'}, h('input', {type:'checkbox', checked: c.critical, onchange: e => { c.critical = e.target.checked; changed(); }}), 'Missing this is a critical mistake'));
+}
+
+function showSuggestions(box, {criteria, left_out}){
+  const chosen = new Set(criteria);
+  box.replaceChildren(h('div', {class:'card'}, h('h3', {}, `Suggestions of the AI: ${criteria.length}`),
+    h('p', {class:'muted'}, 'They are not part of the rubric until you add them. Check every one against the case.', left_out ? ` ${left_out} were left out because the case does not support them word for word.` : ''),
+    criteria.map(c => h('label', {class:'check'}, h('input', {type:'checkbox', checked:true, onchange: e => { e.target.checked ? chosen.add(c) : chosen.delete(c); }}),
+      h('span', {}, h('b', {}, `${stageName(c.stage)}, ${c.max_points ?? '?'} points${c.critical ? ', critical' : ''}. `), c.expected, h('br'), h('span', {class:'muted'}, `Case: “${c.evidence}”`)))),
+    h('div', {class:'row'}, button('Add the ticked ones', () => { const add = criteria.filter(c => chosen.has(c)).map(newCriterion); D.rubric.criteria.push(...add); if(add.length) changed(); render(); }, 'main'),
+      button('Close', () => box.replaceChildren()))));
+}
+
+function previewOf(p){
+  const result = r => [h('h3', {}, r.title || r.label), r.text ? h('p', {}, r.text) : null,
+    r.rows?.length ? h('table', {}, r.rows.map(x => h('tr', {}, h('td', {}, x.k), h('td', {}, x.v), h('td', {class:'muted'}, x.r || '')))) : null,
+    r.images?.length ? h('div', {class:'pics'}, r.images.map(i => h('div', {class:'pic'}, h('img', {src: i.src, alt: i.caption || ''}), i.caption))) : null];
+  return [h('div', {class:'card'}, h('h3', {}, `Before the start (${p.level})`), h('p', {}, `${D.teaser} `, h('span', {class:'muted'}, [p.patient.gender, p.patient.age].filter(Boolean).join(', '))),
+      h('h3', {}, 'The patient begins'), h('p', {}, `${p.avatar}: ${p.greeting}`)),
+    p.stages.map(s => h('div', {class:'card'}, h('div', {class:'row'}, h('h2', {}, s.name), h('span', {class:'muted'}, `${p.minutes[s.id]} min`)),
+      s.hints.length ? [h('h3', {}, 'Hints'), h('ul', {}, s.hints.map(t => h('li', {}, t)))] : h('p', {class:'muted'}, 'No hints at this level.'),
+      s.materials ? result(s.materials) : null,
+      h('h3', {}, 'The student must write'), h('ul', {}, s.tasks.map(t => h('li', {}, t.label))),
+      s.id === 'anamnesis' ? h('p', {class:'muted'}, p.history_reminder) : null,
+      s.results.map(result)))].flat(Infinity);
+}
+
+// One after the other: the second approval needs the revision that the first one made.
+let approving = Promise.resolve();
+function approve(part, box){
+  const step = approving.then(async () => {
+    accept(await send(`/case-versions/${V.id}/approve`, {revision: V.revision, part}));
+    say(''); renderNav(); drawPublish(box);
+  });
+  approving = step.catch(() => {});
+  return step;
+}
+
+function drawPublish(box){
+  if(V.status !== 'draft'){
+    box.replaceChildren(h('div', {class:'card'}, h('p', {}, `${V.status === 'published' ? 'Students can start this version.' : 'This version is archived: students cannot start it.'} It was published ${date(V.published_at)}${V.published_by ? ` by ${V.published_by}` : ''}.`),
+      V.change_notes ? h('p', {}, V.change_notes) : null, V.rubric ? null : h('p', {class:'muted'}, 'It was published before rubrics were added. To give the case a rubric, start a new version.')));
+    return;
+  }
+  const list = level => V.problems.filter(p => p.level === level).map(p => h('div', {class:`note ${level} row`}, h('span', {style:'flex:1'}, p.text),
+    h('button', {type:'button', class:'btn free', onclick: () => open(p.section)}, 'Open')));
+  const bad = list('error'), warn = list('warning');
+  const approvalCard = (part, title, text) => { const done = V[`${part}_approved`];
+    return h('div', {class:'card'}, h('div', {class:'row'}, h('h3', {}, title), done ? h('span', {class:'chip published'}, `Approved by ${done.by || '—'}, ${date(done.at)}`) : null), h('p', {}, text),
+      done || !editable() ? null : button(`Approve the ${part}`, e => run(e, () => approve(part, box)), 'main')); };
+  const notes = h('textarea', {value: V.version === 1 ? 'First version' : '', placeholder:'What is new in this version'});
+  box.replaceChildren(...[
+    bad.length ? [h('h3', {style:'margin-bottom:6px'}, `To solve before publishing: ${bad.length}`), bad] : h('p', {class:'note good'}, 'No problems found. The program checks the form, not the medicine.'),
+    warn.length ? [h('h3', {style:'margin:14px 0 6px'}, `To look at: ${warn.length}`), warn] : null, h('div', {style:'height:12px'}),
+    approvalCard('content', '1. Clinical content', 'I have checked the patient, the results, the images and the answers against the source, and they may be used for teaching.'),
+    approvalCard('rubric', '2. Rubric', 'I agree with the criteria, the points, the weights and the pass mark. Any later change of the case or the rubric needs a new approval.'),
+    editable() ? h('div', {class:'card'}, h('h3', {}, '3. Publish'), h('label', {class:'f', style:'margin-top:8px'}, h('span', {}, 'What is new'), notes),
+      h('div', {class:'row'}, h('button', {type:'button', class:'btn main', disabled: !!bad.length || !V.content_approved || !V.rubric_approved, onclick: async e => { const b = {currentTarget: e.currentTarget};
+        if(await ask('Publish this version?', 'Students can start it at once. It can never be changed after that, only replaced by a new version or archived. Attempts already begun go on with their version.', 'Publish'))
+          run(b, async () => { await send(`/case-versions/${V.id}/publish`, {revision: V.revision, notes: notes.value}); await showVersion(V.id); say('Published'); }); }}, 'Publish'),
+        button('Discard this draft', async e => { const b = {currentTarget: e.currentTarget};
+          if(await ask('Discard this draft?', 'The draft and its images are deleted and cannot be brought back. Published versions stay.', 'Discard', {danger:true}))
+            run(b, async () => { await send(`/case-versions/${V.id}/discard`, {revision: V.revision}); changes = savedChanges; location.hash = ''; }); }, 'danger'))) : null,
+  ].flat(Infinity).filter(Boolean));
+  if(!editable()) lock(box);
+}
+
+// ── Which screen ─────────────────────────────────────
+let shownHash = null;
+async function route(){
+  if(V && changes !== savedChanges){
+    try{ await save(); }
+    catch(e){
+      if(!await ask('Leave without saving?', `The last changes could not be saved: ${e.message}`, 'Leave', {danger:true})){ history.replaceState(null, '', shownHash || '#'); return; }
+      changes = savedChanges;
+    }
+  }
+  shownHash = location.hash;
+  D = null; say('');
+  try{
+    if(location.hash.startsWith('#v=')) await showVersion(location.hash.slice(3));
+    else { section = 'overview'; await showList(); }
+  }catch(e){ $('main').replaceChildren(h('p', {class:'note error'}, e.message), h('a', {href:'cases.html'}, 'All cases')); }
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

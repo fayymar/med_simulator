@@ -68,6 +68,17 @@ async def insert(table: str, rows, ignore_duplicates_on: str = None) -> list:
     return await _call("POST", table, {}, rows)
 
 
+async def delete(table: str, **filters) -> list:
+    if not filters:
+        raise ValueError("Refusing to empty a whole table")
+    return await _call("DELETE", table, filters)
+
+
+async def call(function: str, **arguments):
+    """A database function: several changes that happen together or not at all."""
+    return await _call("POST", f"rpc/{function}", {}, arguments)
+
+
 async def update(table: str, values: dict, **filters) -> list:
     if not filters:
         raise ValueError("Refusing to update a whole table")

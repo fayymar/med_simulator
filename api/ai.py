@@ -14,7 +14,7 @@ class ConnectionLost(Exception):
 
 
 class ReviewFailed(Exception):
-    """The evaluator did not return a usable review."""
+    """The evaluator's model did not return a usable answer."""
 
 
 def _key(provider: str):
@@ -99,22 +99,30 @@ EVALUATION_SCHEMA = {
 }
 
 
-async def review(messages: list) -> dict:
-    """The evaluator's review, checked to have the expected shape."""
+async def structured(messages: list, schema: dict, *, max_tokens: int = 16000, timeout: int = 60) -> dict:
+    """An answer from the evaluator's model as an object. Its fields are not checked here."""
     try:
         if config.EVALUATOR_AI == "haiku":
-            text = await _ask_haiku(messages, effort="medium", max_tokens=16000, timeout=60, schema=EVALUATION_SCHEMA)
+            text = await _ask_haiku(messages, effort="medium", max_tokens=max_tokens, timeout=timeout, schema=schema)
         else:
             text = await _ask_groq({
                 "model": config.GROQ_MODEL,
                 "messages": messages,
                 "response_format": {"type": "json_object"},
                 "temperature": 0.3,
-            }, timeout=60)
+            }, timeout=timeout)
         data = json.loads(text)
-        points = {name: data[name] for name in ("positive_points", "negative_points")}
-    except (ConnectionLost, ValueError, LookupError, TypeError) as e:
+    except (ConnectionLost, ValueError) as e:
         raise ReviewFailed from e
+    if not isinstance(data, dict):
+        raise ReviewFailed
+    return data
+
+
+async def review(messages: list) -> dict:
+    """The evaluator's review, checked to have the expected shape."""
+    data = await structured(messages, EVALUATION_SCHEMA)
+    points = {name: data.get(name) for name in ("positive_points", "negative_points")}
     if not all(isinstance(p, list) and all(isinstance(t, str) for t in p) for p in points.values()):
         raise ReviewFailed
     return points

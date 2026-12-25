@@ -7,6 +7,8 @@ and password), instructors with an ID and password. No personal data is stored.
     auth.py        sessions, roles, audit              ai.py          calls to the AI providers
     student.py     student API                         evaluation.py  the evaluator's instructions
     staff.py       instructor API                      db.py          Supabase
+    editor.py      case editor API                     authoring.py   rules for cases and rubrics
+    word.py        reads Word files                    importer.py    turns them into drafts
     attempts.py    clock, stages and saved work
 """
 import asyncio
@@ -20,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from . import ai, attempts, db, staff, student
+from . import ai, attempts, db, editor, staff, student
 from .web import limiter
 
 log = logging.getLogger("uvicorn.error")
@@ -98,11 +100,12 @@ async def db_ping():
 
 app.include_router(student.router)
 app.include_router(staff.router)
+app.include_router(editor.router)
 
 # ── Pages (served by the same service: one address for pages and API) ──
 # Case files and images are not served: they contain the answers.
 SITE_DIR = Path(__file__).resolve().parent.parent
-PAGES = {"index.html", "exam.html", "admin.html"}
+PAGES = {"index.html", "exam.html", "admin.html", "cases.html"}
 
 
 @app.get("/")
