@@ -34,6 +34,9 @@ Do not drop the new tables: they hold students' work.
 - The five cases have been public in Git, with answers, and stay there. This phase stops the site from showing them; it
   does not make them secret again. Taking them out of the repository is the owner's decision (the tests and the
   import read them from there).
-- Not yet tried against a real Supabase project: tests use a local stand-in for its REST interface and a real
-  PostgreSQL for the SQL files.
+- Checked on 2026-12-25 on a separate staging copy (real Supabase, Render free plan, Claude Haiku): the migrations over
+  rows of the previous version, the import, one case from sign-in to the review, the instructor's view and revoking a
+  token. Not checked there: Groq, a rollback, and a whole class using the AI at once.
+- The Render free plan is too slow for a class. With 50 students acting at the same moment nothing failed, but answers
+  without any AI took 10-15 seconds, because the instance used all of its processor share (0.15 CPU).
 - Rate limits are counted in one process. With several Render instances each counts separately.
