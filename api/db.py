@@ -13,7 +13,8 @@ class DatabaseError(Exception):
 
 
 PAGE = 1000
-KEYS = {"group_members": "group_id,student_id", "exam_participants": "session_id,student_id", "grading_jobs": "attempt_id"}
+KEYS = {"group_members": "group_id,student_id", "exam_participants": "session_id,student_id", "grading_jobs": "attempt_id",
+        "grade_revisions": "attempt_id,number"}
 
 client = httpx.AsyncClient(timeout=10)
 
@@ -55,7 +56,7 @@ def is_in(values) -> str:
 
 
 async def select(table: str, columns: str = "*", **filters) -> list:
-    """Filters are PostgREST conditions; `order` and `limit` are passed the same way."""
+    """Filters are PostgREST conditions, a list for several on one column; `order` and `limit` are passed the same way."""
     return await _call("GET", table, {"select": columns, **filters})
 
 
@@ -64,14 +65,19 @@ async def select_one(table: str, columns: str = "*", **filters):
     return rows[0] if rows else None
 
 
-async def select_all(table: str, columns: str = "*", **filters) -> list:
-    """Every row, however many: one answer of the Data API holds at most 1000."""
-    rows = []
+async def pages(table: str, columns: str = "*", size: int = PAGE, **filters):
+    """Every row, however many, in lists of `size`: one answer of the Data API holds at most 1000."""
+    start = 0
     while True:
-        page = await select(table, columns, **{"order": KEYS.get(table, "id"), **filters}, limit=str(PAGE), offset=str(len(rows)))
-        rows += page
-        if len(page) < PAGE:
-            return rows
+        page = await select(table, columns, **{"order": KEYS.get(table, "id"), **filters}, limit=str(size), offset=str(start))
+        yield page
+        if len(page) < size:
+            return
+        start += size
+
+
+async def select_all(table: str, columns: str = "*", **filters) -> list:
+    return [row async for page in pages(table, columns, **filters) for row in page]
 
 
 async def select_in(table: str, column: str, values, columns: str = "*", **filters) -> list:

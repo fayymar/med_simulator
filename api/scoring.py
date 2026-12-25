@@ -197,9 +197,9 @@ def apply_level(outcome: dict, criterion: dict, level: dict) -> dict:
     rule = (level or {}).get("without_reasons")
     if not rule or not outcome["applicable"] or outcome.get("reasons") != "missing":
         return outcome
-    full, points = _exact(criterion["max_points"]), _exact(outcome["points"])
-    low = full * _exact(rule["at_least"]) if outcome["complete_without_reasons"] else Fraction(0)
-    new = max(low, min(points, full * _exact(rule["at_most"])))
+    full, points = exact(criterion["max_points"]), exact(outcome["points"])
+    low = full * exact(rule["at_least"]) if outcome["complete_without_reasons"] else Fraction(0)
+    new = max(low, min(points, full * exact(rule["at_most"])))
     if new == points:
         return outcome
     note = (f"At the level {level['name']} a correct conclusion is enough, so the missing reasons cost no points." if new == full else
@@ -208,18 +208,18 @@ def apply_level(outcome: dict, criterion: dict, level: dict) -> dict:
 
 
 # ── Arithmetic ───────────────────────────────────────
-def _round(value: Fraction) -> float:
+def rounded(value: Fraction) -> float:
     """To one decimal, halves up."""
     return float((Decimal(value.numerator) / Decimal(value.denominator)).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
-def _exact(number) -> Fraction:
+def exact(number) -> Fraction:
     return Fraction(str(number))
 
 
 def total(scores: dict, weights: dict, threshold) -> dict:
     """The total from the rounded scores of the stages, so that anybody can check it from what is shown."""
-    value = _round(sum((_exact(scores[s]) * weights[s] for s in STAGES if weights[s]), Fraction(0)) / 100)
+    value = rounded(sum((exact(scores[s]) * weights[s] for s in STAGES if weights[s]), Fraction(0)) / 100)
     return {"total": value, "passed": value >= threshold}
 
 
@@ -242,9 +242,9 @@ def grade(rubric: dict, outcomes: dict, work: Work) -> dict:
     scores = {}
     for stage in STAGES:
         counted = [c for c in criteria if c["stage"] == stage and c["applicable"]]
-        possible = sum((_exact(c["max_points"]) for c in counted), Fraction(0))
+        possible = sum((exact(c["max_points"]) for c in counted), Fraction(0))
         if possible:
-            scores[stage] = _round(100 * sum(_exact(c["points"]) for c in counted) / possible)
+            scores[stage] = rounded(100 * sum(exact(c["points"]) for c in counted) / possible)
         elif rubric["weights"][stage]:
             raise NotGradable(f"No criterion applies at the stage {stage}")
     if sum(rubric["weights"].values()) != 100 or rubric["passing_threshold"] is None:
