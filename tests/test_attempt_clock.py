@@ -297,7 +297,8 @@ def test_annulled_work_is_kept_but_does_not_count(app, student, staff, sign_in):
     assert staff.post(path, json={"reason": "Again"}).status_code == 200
     after = student.get(f"/api/attempts/{attempt_id}").json()
     assert after.pop("voided_at") and after.pop("void_reason") == "Power cut"
-    assert after == {k: v for k, v in before.items() if k not in ("voided_at", "void_reason")}
+    assert after.pop("correct_diagnosis") is None  # the student may take the case again
+    assert after == {k: v for k, v in before.items() if k not in ("voided_at", "void_reason", "correct_diagnosis")}
     assert student.get("/api/attempts").json()["stats"]["cases_completed"] == 0
     assert staff.get("/api/admin/students").json()[0]["cases_completed"] == 0
     [entry] = app.db.tables["audit_log"]

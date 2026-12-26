@@ -335,7 +335,7 @@ const PARTS = {
       field('Specialty', D, 'specialty', {path:'specialty'}),
       field('Description in the list of cases', D, 'teaser', {area:true, path:'teaser', help:'Students read it before the start: do not name the diagnosis.'}),
       field('Source or author', D, 'source', {path:'source', help:'For staff only.'})),
-    h('div', {class:'card'}, h('p', {class:'muted'}, 'Only staff and the AI reviewer see these answers. A student sees them in the review.'),
+    h('div', {class:'card'}, h('p', {class:'muted'}, 'A student sees the correct diagnosis in the review of a finished case; in an exam, once the result is published. Only staff and the AI reviewer see the key points.'),
       field('Correct diagnosis', D.content, 'correct_diagnosis', {area:true, path:'correct_diagnosis'}),
       lines('Key points, one on each line', () => D.content.key_points, v => { D.content.key_points = v; }, {path:'key_points'}))],
 

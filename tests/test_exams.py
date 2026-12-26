@@ -104,7 +104,8 @@ def test_two_cases_from_assignment_to_published_results(app, student, staff):
     assert p["runs"][0]["cases"][0]["attempt"]["score"] == 100
     assert staff.post(f"/api/admin/exams/{exam_id}/publish", json={}).json() == {"published": 2}
     assert participant(staff, exam_id)["state"] == "published" == look(student, exam_id)["state"]
-    assert student.get(f"/api/attempts/{first['attempt_id']}").json()["grade"]["total"] == 100
+    published = student.get(f"/api/attempts/{first['attempt_id']}").json()
+    assert published["grade"]["total"] == 100 and published["correct_diagnosis"]
     actions = [a["action"] for a in app.db.tables["audit_log"]]
     assert actions == ["exam_created", "exam_assigned", "exam_results_published"]
 

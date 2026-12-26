@@ -162,6 +162,26 @@ def opened_assets(case: dict, orders: list) -> set:
     return {case["assets"][i["src"]] for images in shown_images(case, orders).values() for i in images}
 
 
+def for_staff(case: dict, attempt: dict, orders: list) -> dict:
+    """{stage: {materials, results}}: what the student of this attempt was shown, for the instructor who checks the work.
+
+    `report` is the written report of the images. Students have not seen it since phase 3, so it is marked apart.
+    """
+    def staff_images(images):
+        return [{**i, "src": i["src"].replace("/api/", "/api/admin/", 1)} for i in images]
+
+    materials = opening(case, attempt, orders, STAGES)["materials"]
+    shown = {stage: {"materials": {**m, "images": staff_images(m["images"])}, "results": []} for stage, m in materials.items()}
+    for o in orders:
+        stage, key = o["stage"], o["item_key"]
+        item = result(case, attempt["id"], stage, key, o["label"])
+        if item.get("images"):
+            item["images"] = staff_images(item["images"])
+            item["report" if attempt.get("difficulty") else "rows"] = case[stage][key].get("rows") or []
+        shown.setdefault(stage, {"materials": None, "results": []})["results"].append(item)
+    return shown
+
+
 # ── What the models see ──────────────────────────────
 HISTORY = {"presenting": "Complaint", "past_medical": "Medical history", "medications": "Medications",
            "allergies": "Allergies", "family": "Family history", "social": "Social history",

@@ -119,3 +119,46 @@ def test_a_slow_evaluation_does_not_hold_the_student(app, page):
     expect(page.locator("#cover-btn")).to_be_visible()
     expect(page.locator("#res-grade .grade-total")).to_contain_text("100 / 100", timeout=12_000)
     assert len(app.groq.evaluator_requests) == 1
+
+
+def test_instructor_sees_the_images_and_results_next_to_the_answers(app, page):
+    start_case(page, SLUG)
+    next_stage(page, "anamnesis")
+    order(page, "exam", ["vitals"])
+    for stage in ("exam", "preliminary_diagnosis"):
+        next_stage(page, stage)
+    order(page, "labs", ["adrenal_ct", "electrolytes", "troponin"])
+    page.locator("#colcontent-labs .image-task textarea").fill(f"A round shadow {ATTACK}")
+    next_stage(page, "labs")
+    next_stage(page, "final")
+    correct = page.locator(".grade-diagnosis")
+    expect(page.locator("#res-grade").locator(correct)).to_contain_text("Correct diagnosis:")
+    picture(page, "student-diagnosis")
+    page.click("#res-back-btn")
+    page.click(".cab-attempt")
+    expect(page.locator("#rv-grade").locator(correct)).to_contain_text("Correct diagnosis:")
+
+    sign_in(page, STAFF_COOKIE, admin_id=ADMIN_A)
+    page.goto("/admin.html")
+    page.click(".student-row")
+    page.click(".attempt-row")
+    expect(page.locator("#at-grade").locator(correct)).to_contain_text("Correct diagnosis:")
+    results = page.locator("#at-details .rv-result")
+    expect(results).to_have_count(4)
+    ct = results.filter(has=page.locator("img"))
+    expect(ct).to_contain_text(f"A round shadow {ATTACK}")
+    expect(ct.locator(".rv-report")).to_contain_text("the student did not see it")
+    ct.scroll_into_view_if_needed()
+    expect(ct.locator("img")).to_have_js_property("complete", True)
+    assert ct.locator("img").evaluate("img => img.naturalWidth") > 0
+    expect(page.locator("#at-details")).to_contain_text("The information you requested is not available.")
+    # The description stands next to the image only, not a second time in the list of answers.
+    assert page.locator("#at-details").inner_text().count("A round shadow") == 1
+    assert page.locator("#injected").count() == 0
+    picture(page, "instructor-images")
+    with page.expect_popup() as opened:
+        ct.locator("a").click()
+    assert "/api/admin/attempts/" in opened.value.url
+    page.set_viewport_size({"width": 375, "height": 800})
+    assert fits(page)
+    picture(page, "instructor-images-phone")

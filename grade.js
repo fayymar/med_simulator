@@ -51,6 +51,11 @@ const Grade = (() => {
     </div>`;
   }
 
+  // Cases without a rubric have it too: their reviews in words do not name it.
+  function diagnosis({ correct_diagnosis: text }) {
+    return text ? `<div class="grade"><div class="grade-comment grade-diagnosis"><b>Correct diagnosis:</b> ${esc(text)}</div></div>` : '';
+  }
+
   const short = a => a.score === null || a.score === undefined ? '' : `${a.score} / 100 · ${a.passed ? 'Passed' : 'Not passed'}`;
-  return { summary, details, short, verdict };
+  return { summary, diagnosis, details, short, verdict };
 })();

@@ -1684,7 +1684,7 @@ async function showReview(late) {
 
 function showResults(review) {
   const ev = review.evaluation;
-  document.getElementById('res-grade').innerHTML = Grade.summary(review);
+  document.getElementById('res-grade').innerHTML = Grade.summary(review) + Grade.diagnosis(review);
   document.getElementById('res-more').innerHTML = Grade.details(review);
   document.getElementById('res-positive').innerHTML = (ev.positive_points || []).length
     ? ev.positive_points.map(p => `<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
