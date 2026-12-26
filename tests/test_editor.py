@@ -7,7 +7,8 @@ from PIL import Image
 
 from api import authoring, cases
 from conftest import ADMIN_B, CASE_IDS, ORG_A, ROOT, SUPER_ADMIN
-from test_attempts import begin
+from test_attempt_clock import pass_time
+from test_attempts import act, advance, begin, go_to
 
 CASE = CASE_IDS[1]
 V = "/api/admin/case-versions"
@@ -361,3 +362,108 @@ def test_suggested_criteria_must_be_supported_by_the_case(app, boss, draft):
 
     app.groq.evaluator_reply = "not json"
     assert boss.post(f"{V}/{draft['id']}/suggest-criteria", json={}).status_code == 502
+
+
+# ── Questions of the case ────────────────────────────
+OWN = "q_0123abcd"
+SKIP = "q_89abcdef"
+
+
+def questions(version, stage="exam"):
+    """An added question, one that may be skipped, and the conclusion in other words."""
+    return [{"id": OWN, "label": "Which side?", "placeholder": "Left or right"}, {"id": SKIP, "label": "Anything else?", "optional": True},
+            {"id": version["tasks"][stage][-1]["id"], "label": "Your conclusion"}]
+
+
+def with_tasks(version, **tasks):
+    stages = {**version["content"]["stages"], **{s: {**version["content"]["stages"].get(s, {}), "tasks": t} for s, t in tasks.items()}}
+    return {**version["content"], "stages": stages}
+
+
+@pytest.mark.parametrize("slug", CASE_IDS)
+def test_the_five_cases_ask_what_they_asked(app, student, slug):
+    opened = begin(app, student, slug).json()["tasks"]
+    assert {s: [t["id"] for t in tasks] for s, tasks in opened.items()} == {
+        "anamnesis": ["summary"], "exam": ["summary"], "preliminary_diagnosis": ["text"], "labs": ["task_answer"],
+        "final": ["diagnosis", "non_clinical_diagnosis", "treatment_plan"]}
+    assert not any("optional" in t for tasks in opened.values() for t in tasks)
+    assert opened["labs"][0]["label"].startswith("Please interpret your findings")
+
+
+def test_questions_of_a_case_from_the_editor_to_the_submitted_work(app, boss, student, other_student, draft):
+    running = begin(app, student, CASE).json()  # on version 1, which has the common questions
+    plan = [{"id": "diagnosis", "label": "Diagnosis"}]
+    version = save(boss, draft, content=with_tasks(draft, exam=questions(draft), final=plan)).json()
+    version = save(boss, version, rubric=rubric_for(version)).json()
+    assert version["content"]["stages"]["exam"]["tasks"] == questions(draft)
+    assert [t["id"] for t in version["tasks"]["exam"]] == [OWN, SKIP, "summary"]
+    approve_and_publish(boss, version)
+
+    go_to(student, running["attempt_id"], "exam")
+    assert advance(student, running["attempt_id"], "exam").json()["clock"]["stage"] == "preliminary_diagnosis"
+
+    fresh = begin(app, other_student, CASE, difficulty="advanced").json()
+    exam = fresh["tasks"]["exam"]
+    assert [(t["id"], t["label"], t["placeholder"], t.get("optional")) for t in exam] == [  # no hints at this level
+        (OWN, "Which side?", "Your answer...", None), (SKIP, "Anything else?", "Your answer...", True),
+        ("summary", "Your conclusion", "Your answer...", None)]
+    attempt = fresh["attempt_id"]
+    go_to(other_student, attempt, "exam")
+    refused = advance(other_student, attempt, "exam", {"summary": "Done", SKIP: ""})
+    assert (refused.status_code, refused.json()["missing"]) == (422, [OWN])
+    assert advance(other_student, attempt, "exam", {OWN: "Left"}).json()["stage_log"]["exam"]["missing"] == []
+    go_to(other_student, attempt, "final")
+    assert advance(other_student, attempt, "final", {"diagnosis": "D"}).json()["clock"] == {"status": "submitted"}
+    row = next(a for a in app.db.tables["attempts"] if a["id"] == attempt)
+    assert (row["diagnosis"], row["treatment_plan"]) == ("D", "")
+    assert row["blocks"]["exam"][OWN] == "Left" and row["blocks"]["exam"][SKIP] == ""
+    assert row["blocks"]["exam"]["tasks"][1] == {"id": SKIP, "label": "Anything else?", "optional": True}
+
+
+def test_time_running_out_omits_only_required_answers(app, boss, student, draft):
+    version = save(boss, draft, content=with_tasks(draft, anamnesis=questions(draft)), rubric=rubric_for(draft)).json()
+    approve_and_publish(boss, version)
+    attempt = begin(app, student, CASE).json()["attempt_id"]
+    pass_time(app, 310)
+    assert act(student, attempt, "open").json()["stage_log"]["anamnesis"]["missing"] == [OWN, "summary"]
+
+
+def test_questions_keep_their_ids_in_later_versions_and_copies(app, boss, draft):
+    version = save(boss, draft, content=with_tasks(draft, exam=questions(draft)), rubric=rubric_for(draft)).json()
+    approve_and_publish(boss, version)
+    for path in ("draft", "copy"):
+        made = boss.post(f"{V}/{version['id']}/{path}", json={}).json()["id"]
+        assert boss.get(f"{V}/{made}").json()["content"]["stages"]["exam"]["tasks"] == questions(draft)
+
+
+def test_a_list_replaces_the_single_question(boss, draft):
+    version = save(boss, draft, content=with_tasks(draft, labs=[{"label": "New"}, {"id": "task_answer", "label": "Conclude"}])).json()
+    assert "question" not in version["content"]["stages"]["labs"]
+    assert authoring.TASK_ID.match(version["tasks"]["labs"][0]["id"]) and version["tasks"]["labs"][1]["label"] == "Conclude"
+
+
+@pytest.mark.parametrize("stage, tasks", [
+    ("exam", []), ("exam", [{"id": OWN, "label": "x"}]), ("exam", [{"id": "summary", "label": "x", "optional": True}]),
+    ("exam", [{"id": "summary", "label": "x"}, {"id": OWN, "label": "after the conclusion"}]),
+    ("exam", [{"id": OWN, "label": "x"}, {"id": OWN, "label": "y"}, {"id": "summary", "label": "z"}]),
+    ("exam", [{"id": "transcript", "label": "x"}, {"id": "summary", "label": "z"}]),
+    ("exam", [{"id": "image_1", "label": "x"}, {"id": "summary", "label": "z"}]),
+    ("exam", [{"id": "summary", "label": "x", "optional": "no"}]), ("exam", [{"id": "summary", "label": "x", "level": "easy"}]),
+    ("exam", [{"label": "x"}] * 12 + [{"id": "summary", "label": "z"}]), ("exam", "summary"),
+    ("final", [{"id": "treatment_plan", "label": "x"}])])
+def test_questions_no_draft_may_hold(boss, draft, stage, tasks):
+    assert save(boss, draft, content=with_tasks(draft, **{stage: tasks})).status_code == 400
+    assert boss.get(f"{V}/{draft['id']}").json()["revision"] == 0
+
+
+def test_questions_are_checked_before_publishing(boss, draft):
+    tasks = questions(draft)
+    tasks[0]["label"] = " "
+    rubric = rubric_for(draft)
+    rubric["criteria"] += [{**rubric["criteria"][1], "id": "c_skip", "task_id": SKIP}, {**rubric["criteria"][1], "id": "c_gone", "task_id": "q_00000000"}]
+    found = {(p["level"], p["section"]): p["text"] for p in reversed(save(
+        boss, draft, content=with_tasks(draft, exam=tasks), rubric=rubric).json()["problems"])}
+    assert found["error", "stages"] == "Physical examination: question 1 is empty"
+    assert "no longer in the case" in found["error", "rubric"]
+    version = boss.get(f"{V}/{draft['id']}").json()
+    assert any("“Anything else?” is optional" in p["text"] for p in version["problems"] if p["level"] == "warning")

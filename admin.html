@@ -683,7 +683,7 @@ function renderAttempt(a){
     const caption = escapeHtml(img.caption || UI_T.image);
     return `<div class="rv-image"><div><a href="${escapeHtml(img.src)}" target="_blank" rel="noopener" title="${UI_T.image_open}"><img src="${escapeHtml(img.src)}" alt="${caption}" loading="lazy"></a>
       <small>${caption}${img.credit ? ` © ${escapeHtml(img.credit)}` : ''}</small></div>
-      <div>${task ? `<b>${UI_T.image_answer}:</b><br>${escapeHtml(b[task.id] || `(${UI_T.not_specified})`)}` : `<small>${UI_T.image_no_answer}</small>`}</div></div>`;
+      <div>${task ? `<b>${UI_T.image_answer}${task.optional ? ' (optional)' : ''}:</b><br>${escapeHtml(b[task.id] || `(${UI_T.not_specified})`)}` : `<small>${UI_T.image_no_answer}</small>`}</div></div>`;
   };
   const resultHtml = (b, r, note = '') => `<div class="rv-result"><div class="rv-result-title">${escapeHtml(r.title || r.label)}${note}</div>
     ${r.available === false ? UI_T.not_available : ''}${r.text ? `<div style="white-space:pre-line">${escapeHtml(r.text)}</div>` : ''}${rowsHtml(r.rows)}${(r.images || []).map(i => imageHtml(b, i)).join('')}
@@ -698,7 +698,7 @@ function renderAttempt(a){
   const tasksHtml = (b, ids = {}) => (b.tasks || Object.entries({ task_answer: b.task_question, ...ids })
       .filter(([, label]) => label).map(([id, label]) => ({ id, label })))
     .filter(t => !besideImage.has(t.image))
-    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(b[t.id] || `(${UI_T.not_specified})`)}</div>`).join('');
+    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}${t.optional ? ' (optional)' : ''}:</b> ${escapeHtml(b[t.id] || `(${UI_T.not_specified})`)}</div>`).join('');
   const ended = b => ({ timeout: UI_T.ended_timeout, annulled: UI_T.ended_annulled })[b.ended] || '';
 
   document.getElementById('at-details').innerHTML = `

@@ -123,7 +123,8 @@ async def editor_data(request: Request):
     """What the editor needs once: the catalogue, the stages and the common rules of the levels."""
     await auth.require_staff(request)
     return {"catalogue": catalogue.CATALOGUE, "default_minutes": cases.DEFAULT_MINUTES, "total_minutes": cases.TOTAL_MINUTES,
-            "stages": [{"id": s, "name": n} for s, n in authoring.STAGE_NAMES.items()],
+            "stages": [{"id": s, "name": n, "conclusions": cases.CONCLUSIONS[s]} for s, n in authoring.STAGE_NAMES.items()],
+            "max_tasks": authoring.TASKS_MAX,
             "levels": [{"id": key, **{k: rules[k] for k in ("name", "description", "hints", "required_depth",
                                                          "partial_credit_policy", "without_reasons")}}
                        for key, rules in cases.DIFFICULTY[cases.DIFFICULTY_VERSION].items()]}

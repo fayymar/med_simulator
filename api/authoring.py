@@ -13,6 +13,8 @@ GENDERS = ("male", "female")
 FLAGS = ("ok", "wa", "ab")  # how a result is coloured: normal, borderline, abnormal
 HINT_LEVELS = [key for key, rules in cases.DIFFICULTY[cases.DIFFICULTY_VERSION].items() if rules["hints"]]
 CRITERION_ID = re.compile(r"^[a-z0-9_]{3,40}$")
+TASK_ID = re.compile(r"^q_[0-9a-f]{8}$")  # questions that authors add; the common ones keep their names
+TASKS_MAX = 12
 
 TEXT_MAX, LINE_MAX, LIST_MAX = 10_000, 500, 200
 
@@ -75,6 +77,26 @@ def _images(value, name: str, assets) -> list:
     return images
 
 
+def _tasks(value, stage: str) -> list:
+    """The questions of a stage, in the order the student sees them. The conclusion cannot be removed or made optional."""
+    name, tasks = f"{STAGE_NAMES[stage]}, questions", []
+    common = {"task_answer", *(t["id"] for t in cases.common_tasks({})[stage])}
+    for task in _list(value, name):
+        task = _object(task, name, ("id", "label", "placeholder", "optional"))
+        task_id = task.get("id") or f"q_{secrets.token_hex(4)}"
+        _check(isinstance(task_id, str) and (task_id in common or TASK_ID.match(task_id)), f"{name}: invalid ID")
+        _check(task.get("optional") in (None, True, False), f"{name}: invalid value")
+        tasks.append({"id": task_id, "label": text(task.get("label"), name), **_texts(task, {"placeholder": LINE_MAX}, name),
+                      **({"optional": True} if task.get("optional") else {})})
+    _check(len(tasks) <= TASKS_MAX, f"{name}: at most {TASKS_MAX}")
+    _check(len({t["id"] for t in tasks}) == len(tasks), f"{name}: two questions have the same ID")
+    # Every stage ends with the conclusion; at the last one it is the diagnosis, which the plan may follow.
+    required = [t["id"] for t in (tasks if stage == "final" else tasks[-1:]) if not t.get("optional")]
+    _check(set(required) & set(cases.CONCLUSIONS[stage]), f"{name}: the conclusion must stay, required"
+           + ("" if stage == "final" else " and last"))
+    return tasks
+
+
 def clean_content(value, assets) -> dict:
     """The content in its stored form. Gaps are allowed in a draft; unknown fields and images are not.
 
@@ -107,11 +129,15 @@ def clean_content(value, assets) -> dict:
     stages = {}
     for stage, given in _object(value.get("stages"), "Stages", STAGES).items():
         name = STAGE_NAMES[stage]
-        given = _object(given, name, ("duration", "question", "materials"))
+        given = _object(given, name, ("duration", "question", "tasks", "materials"))
         duration = given.get("duration")
         _check(duration is None or (type(duration) is int and 0 <= duration <= TOTAL_MINUTES * 60 and not duration % 60),
                f"{name}: the time is a whole number of minutes")
-        stages[stage] = {**({"duration": duration} if duration else {}), **_texts(given, {"question": TEXT_MAX}, name)}
+        stages[stage] = {"duration": duration} if duration else {}
+        if given.get("tasks") is None:
+            stages[stage].update(_texts(given, {"question": TEXT_MAX}, name))
+        else:  # the list holds the question too
+            stages[stage]["tasks"] = _tasks(given["tasks"], stage)
         materials = _object(given.get("materials"), name, ("title", "text", "rows", "images"))
         materials = {**_texts(materials, {"title": LINE_MAX, "text": TEXT_MAX}, name),
                      "rows": _rows(materials.get("rows"), name), "images": _images(materials.get("images"), name, assets)}
@@ -272,6 +298,8 @@ def check(version: dict) -> list:
     for stage, s in content["stages"].items():
         if (materials := s.get("materials")) and not (materials.get("title") or "").strip():
             error("stages", f"{STAGE_NAMES[stage]}: the material has no title")
+        for n, task in enumerate(s.get("tasks") or [], 1):
+            required("stages", task["label"], f"{STAGE_NAMES[stage]}: question {n} is empty")
     split = minutes(content)
     if sum(split.values()) != TOTAL_MINUTES:
         error("stages", f"The time of the stages is {sum(split.values())} minutes; it must be {TOTAL_MINUTES}")
@@ -317,6 +345,9 @@ def check(version: dict) -> list:
         for task in tasks[stage]:
             if not any(c["task_id"] == task["id"] for c in criteria):
                 warning("rubric", f"{STAGE_NAMES[stage]}: no criterion for “{task['label']}”")
+            elif task.get("optional"):
+                warning("rubric", f"{STAGE_NAMES[stage]}: “{task['label']}” is optional, but a student who skips it loses the "
+                                  "points of its criterion")
     for stage, src in sorted(shown - {(c["stage"], c["image"]) for c in rubric["criteria"]}):
         caption = next(caption for s, st, caption in used if (st, s) == (stage, src))
         warning("rubric", f"No criterion for the description of the image “{caption}”")

@@ -1019,7 +1019,7 @@ function renderReview(a) {
   // The written answers of a stage. Work from before phase 2 has no list of tasks.
   const tasksHtml = (b, ids = {}) => (b.tasks || Object.entries({ task_answer: b.task_question, ...ids })
       .filter(([, label]) => label).map(([id, label]) => ({ id, label })))
-    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(b[t.id] || '(not answered)')}</div>`).join('');
+    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}${t.optional ? ' (optional)' : ''}:</b> ${escapeHtml(b[t.id] || '(not answered)')}</div>`).join('');
   const ended = b => ({ timeout: ', time ran out', annulled: ', annulled' })[b.ended] || '';
 
   document.getElementById('rv-details').innerHTML = `

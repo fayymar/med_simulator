@@ -18,6 +18,9 @@
   .cells{display:grid; grid-template-columns:1.1fr 1.7fr 1fr 118px 34px; gap:6px; margin-bottom:6px;}
   .cells.head{font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:2px;}
   .cells .btn{padding:4px 0;}
+  .task{display:flex; gap:10px; align-items:flex-start; border-top:1px solid var(--line-soft); padding:10px 0 4px;}
+  .task .grow{flex:1; min-width:0;} .task .f{margin-bottom:8px;}
+  .task .side{display:flex; gap:4px;} .task .side .btn{padding:4px 9px;}
   .pics{display:flex; flex-wrap:wrap; gap:10px; margin:8px 0;}
   .pic{width:200px; border:1px solid var(--line); border-radius:10px; padding:8px;}
   .pic img{width:100%; height:130px; object-fit:contain; background:#000; border-radius:6px; display:block; margin-bottom:6px;}
@@ -263,6 +266,48 @@ function rowsEditor(place){
   return box;
 }
 
+// The questions of a stage. A case that has no list of its own uses the common ones, until its author changes something.
+const tasksOf = stage => D.content.stages[stage]?.tasks || V.tasks[stage];
+
+function tasksEditor(stage){
+  const {conclusions} = ED.stages.find(s => s.id === stage);
+  const box = h('div');
+  const own = () => { // the first change makes the list part of the case
+    const s = D.content.stages[stage] ||= {};
+    if(!s.tasks){ s.tasks = V.tasks[stage].map(t => ({...t})); delete s.question; }
+    return s.tasks;
+  };
+  const draw = focus => {
+    const list = tasksOf(stage);
+    const conclusion = list.findLast(t => conclusions.includes(t.id));
+    const last = stage === 'final' ? list.length : list.length - 1; // elsewhere the conclusion closes the stage
+    box.replaceChildren(...list.map((task, i) => {
+      const fixed = task === conclusion, name = `Question ${i + 1}`;
+      const set = (key, value) => { own()[i][key] = value; changed(); };
+      const move = by => { const l = own(); [l[i], l[i + by]] = [l[i + by], l[i]]; changed(); draw(); };
+      const side = (text, label, onclick, off, cls = '') => h('button', {type:'button', class:`btn ${cls}`, 'aria-label': `${label}: ${name}`, title: label, disabled: off, onclick}, text);
+      const label = h('textarea', {value: task.label, rows:2, oninput: () => set('label', label.value)});
+      const hint = h('input', {value: task.placeholder || '', maxlength:500, oninput: () => set('placeholder', hint.value)});
+      const required = h('input', {type:'checkbox', checked: !task.optional, disabled: fixed, onchange: () => set('optional', !required.checked)});
+      return h('div', {class:'task', 'data-task': task.id},
+        h('div', {class:'grow'}, h('label', {class:'f'}, h('span', {}, name), label),
+          h('label', {class:'f'}, h('span', {}, 'Text in the empty field'), hint),
+          h('label', {class:'check'}, required, fixed ? 'Required: this is the conclusion of the stage, it always stays' : 'Required: without this answer the student cannot go on')),
+        h('div', {class:'side'}, side('↑', 'Move up', () => move(-1), !i || i >= last), side('↓', 'Move down', () => move(1), i >= last - 1),
+          side('×', 'Delete', async () => {
+            const used = D.rubric?.criteria.some(c => c.stage === stage && c.task_id === task.id);
+            if(await ask('Delete this question?', `${task.label || name}${used ? '. The rubric has a criterion for it: change that criterion too.' : ''}`, 'Delete', {danger:true})){ own().splice(i, 1); changed(); draw(); }
+          }, fixed, 'danger')));
+    }), list.length < ED.max_tasks ? button('+ Question', () => {
+      const task = {id: newId('q_'), label:'', placeholder:''};
+      own().splice(last, 0, task); changed(); draw(task.id); }, 'link') : '');
+    if(focus) box.querySelector(`[data-task="${focus}"] textarea`).focus();
+    if(!editable()) lock(box);
+  };
+  draw();
+  return [h('p', {class:'muted'}, 'What the student must write, the same at every level. Every opened image also needs a description.'), box, origin(`${stage}.question`)];
+}
+
 async function upload(file){
   if(!['image/png', 'image/jpeg'].includes(file.type)) throw new Error('Use a PNG or JPEG image');
   const image = await request(`/case-versions/${V.id}/assets`, {method:'POST', body: file, headers:{'Content-Type': file.type}});
@@ -378,8 +423,7 @@ const PARTS = {
         };
         draw();
         return h('section', {class:'card'}, h('div', {class:'row'}, h('h3', {}, name)),
-          h('p', {class:'muted'}, 'The student must answer: ', V.tasks[id].map(t => t.label).join('; '), '. Every opened image also needs a description.'),
-          field(id === 'labs' ? 'Question about the results (replaces the common conclusion)' : 'Extra question', s, 'question', {area:true, path:`${id}.question`}), material,
+          tasksEditor(id), material,
           guided.map(l => lines(`Hints at ${l.name}, one on each line`, () => hints[l.id]?.[id], v => { (hints[l.id] ||= {})[id] = v; },
             {placeholder: (l.hints[id] || []).join('\n'), help:'Empty: the common hints shown in grey are used. Do not give away the diagnosis or what to order.'})));
       })];
@@ -442,19 +486,20 @@ const PARTS = {
       h('details', {style:'margin-top:14px'}, h('summary', {}, 'The whole text of the file'), report.blocks.map(b => h('blockquote', {}, b.text)))]; },
 };
 
+const newId = prefix => prefix + [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
 function newCriterion(values){
-  const id = 'c_' + [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const id = newId('c_');
   return {task_id:null, expected:'', alternatives:[], max_points:null, partial_credit:'', applies_when:'', critical:false, image:null, orders:[], evidence:'', ...values, id};
 }
 function criterionCard(c, n){
-  const tasks = V.tasks[c.stage], results = Object.keys(D.content[c.stage] || {}).filter(() => c.stage === 'exam' || c.stage === 'labs');
+  const tasks = tasksOf(c.stage), results = Object.keys(D.content[c.stage] || {}).filter(() => c.stage === 'exam' || c.stage === 'labs');
   const images = V.images.filter(i => placesOf(i.src).some(p => p.stage === c.stage));
   const gone = c.task_id && !tasks.some(t => t.id === c.task_id);
   return h('div', {class:'card', 'data-criterion': c.id},
     h('div', {class:'row'}, h('h3', {}, `Criterion ${n}`), button('Delete', () => { D.rubric.criteria.splice(D.rubric.criteria.indexOf(c), 1); changed(); render(); }, 'link danger')),
     field('What is expected', c, 'expected', {area:true}),
     h('div', {class:'two'}, field('Points', c, 'max_points', {number:true, max:100}),
-      select('Answer it is read from', c, 'task_id', [['', 'Dialogue or what was ordered'], ...tasks.map(t => [t.id, t.label]), ...(gone ? [[c.task_id, 'A question no longer in the case']] : [])]),
+      select('Answer it is read from', c, 'task_id', [['', 'Dialogue or what was ordered'], ...tasks.map(t => [t.id, t.label || 'A question without text']), ...(gone ? [[c.task_id, 'A question no longer in the case']] : [])]),
       images.length ? select('Image it describes', c, 'image', [['', 'None'], ...images.map(i => [i.src, imageName(i)])]) : null),
     lines('Also accepted, one on each line', () => c.alternatives, v => { c.alternatives = v; }),
     field('What earns part of the points', c, 'partial_credit', {area:true, help:'Empty: all or nothing.'}),
@@ -484,7 +529,7 @@ function previewOf(p){
     p.stages.map(s => h('div', {class:'card'}, h('div', {class:'row'}, h('h2', {}, s.name), h('span', {class:'muted'}, `${p.minutes[s.id]} min`)),
       s.hints.length ? [h('h3', {}, 'Hints'), h('ul', {}, s.hints.map(t => h('li', {}, t)))] : h('p', {class:'muted'}, 'No hints at this level.'),
       s.materials ? result(s.materials) : null,
-      h('h3', {}, 'The student must write'), h('ul', {}, s.tasks.map(t => h('li', {}, t.label))),
+      h('h3', {}, 'The student writes'), h('ul', {}, s.tasks.map(t => h('li', {}, t.label, t.optional ? h('span', {class:'muted'}, ' (optional)') : null))),
       s.id === 'anamnesis' ? h('p', {class:'muted'}, p.history_reminder) : null,
       s.results.map(result)))].flat(Infinity);
 }
