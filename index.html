@@ -373,6 +373,7 @@
     .fb-modal h3{font-size:16px; color:var(--blue-900); margin-bottom:4px;}
     .fb-modal p{font-size:12.5px; color:var(--muted); margin-bottom:14px;}
     .fb-modal textarea{width:100%; min-height:100px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:13.5px; outline:none; resize:vertical; font-family:inherit; margin-bottom:12px;}
+    @media(pointer:coarse){.fb-modal textarea{font-size:16px;}} /* iPhones zoom into smaller fields */
     .fb-modal textarea:focus{border-color:#86c9cf;}
     .fb-modal-btns{display:flex; gap:10px;}
     .fb-modal-btns button{flex:1;}
@@ -976,7 +977,7 @@ function closeReviewScreen() {
 
 function showReview(a) {
   const ev = a.evaluation || {};
-  document.getElementById('rv-grade').innerHTML = Grade.summary(a);
+  document.getElementById('rv-grade').innerHTML = Grade.summary(a) + Grade.diagnosis(a);
   document.getElementById('rv-more').innerHTML = Grade.details(a);
   showReviewPoints(ev.positive_points || [], ev.negative_points || []);
 }
@@ -1019,7 +1020,7 @@ function renderReview(a) {
   // The written answers of a stage. Work from before phase 2 has no list of tasks.
   const tasksHtml = (b, ids = {}) => (b.tasks || Object.entries({ task_answer: b.task_question, ...ids })
       .filter(([, label]) => label).map(([id, label]) => ({ id, label })))
-    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(b[t.id] || '(not answered)')}</div>`).join('');
+    .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}${t.optional ? ' (optional)' : ''}:</b> ${escapeHtml(b[t.id] || '(not answered)')}</div>`).join('');
   const ended = b => ({ timeout: ', time ran out', annulled: ', annulled' })[b.ended] || '';
 
   document.getElementById('rv-details').innerHTML = `

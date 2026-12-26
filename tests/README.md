@@ -31,6 +31,8 @@ python -m pytest
 | `test_e2e_exams.py` | Groups, exams and access to practice in a browser |
 | `test_analytics.py` | Figures against attempts worked out by hand, filters, CSV and Excel files, other organisations |
 | `test_e2e_analytics.py` | The analytics page in a browser |
+| `test_system.py` | Instructors, organisations, settings and the log of actions; own passwords of the staff |
+| `test_e2e_system.py` | The same in a browser |
 | `test_api_baseline.py` | Pages and sign-in with a password |
 | `test_ai_provider.py` | The switch between Groq and Claude Haiku |
 | `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |

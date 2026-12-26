@@ -37,11 +37,16 @@ STAFF_ROUTES = [("GET", "/api/admin/me"), ("GET", "/api/admin/students"), ("POST
                 ("GET", "/api/admin/practice"), ("PUT", f"/api/admin/practice/{NOBODY}"),
                 ("GET", "/api/admin/exams"), ("POST", "/api/admin/exams"), ("GET", "/api/admin/exam-options"),
                 ("GET", f"/api/admin/exams/{NOBODY}"), ("PUT", f"/api/admin/exams/{NOBODY}"),
+                ("GET", "/api/admin/system/staff"), ("POST", "/api/admin/system/staff"), ("POST", f"/api/admin/system/staff/{NOBODY}/reset-password"),
+                ("POST", f"/api/admin/system/staff/{NOBODY}/active"), ("GET", "/api/admin/system/organizations"),
+                ("POST", "/api/admin/system/organizations"), ("PUT", f"/api/admin/system/organizations/{NOBODY}"),
+                ("GET", "/api/admin/system/settings"), ("PUT", "/api/admin/system/settings"), ("GET", "/api/admin/system/log"),
                 *[("GET", f"/api/admin/analytics{path}") for path in ("", "/options", "/attempts", "/export.csv")],
                 *[("POST", f"/api/admin/exams/{NOBODY}/{step}") for step in ("assign", "cancel", "publish", f"participants/{NOBODY}")]]
 OPEN_ROUTES = {("GET", "/health"), ("HEAD", "/health"), ("GET", "/api/db-ping"), ("GET", "/"), ("HEAD", "/"),
                ("GET", "/{page}"), ("HEAD", "/{page}"), ("POST", "/api/login"), ("POST", "/api/change-password"),
-               ("POST", "/api/logout"), ("POST", "/api/admin/login"), ("POST", "/api/admin/logout")}
+               ("POST", "/api/logout"), ("POST", "/api/admin/login"), ("POST", "/api/admin/logout"),
+               ("POST", "/api/admin/change-password")}
 BODY = {"questions": QUESTION, "stage": "exam", "keys": ["vitals"], "message": "x", "status": "new"}
 
 
@@ -94,7 +99,7 @@ def test_repository_files_and_api_docs_are_not_served(student, path):
 
 
 def test_pages_name_no_case(api):
-    for name in ("index.html", "exam.html", "admin.html", "cases.html", "staff.js", "exams.html", "groups.html"):
+    for name in ("index.html", "exam.html", "admin.html", "cases.html", "staff.js", "exams.html", "groups.html", "system.html", "password.html"):
         text = api.get(f"/{name}").text
         assert not any(slug in text for slug in CASE_IDS)
 

@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import config, db
+from . import config, db, settings
 from .web import Throttle
 
 STUDENT_COOKIE = "medsim_student"
@@ -90,9 +90,9 @@ def normalize_token(raw) -> str:
 
 # ── Sessions ─────────────────────────────────────────
 async def open_session(response: Response, *, student_id: str = None, admin_id: str = None, not_after: str = None):
-    hours, cookie = ((config.STUDENT_SESSION_HOURS, STUDENT_COOKIE) if student_id
-                     else (config.STAFF_SESSION_HOURS, STAFF_COOKIE))
-    expires = now() + timedelta(hours=hours)
+    setting, cookie = (("student_session_hours", STUDENT_COOKIE) if student_id
+                       else ("staff_session_hours", STAFF_COOKIE))
+    expires = now() + timedelta(hours=await settings.value(setting))
     if not_after:
         expires = min(expires, datetime.fromisoformat(not_after.replace("Z", "+00:00")))
     secret = secrets.token_urlsafe(32)

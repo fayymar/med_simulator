@@ -12,20 +12,23 @@ Status after phase 7 (analytics and files). Later phases are marked.
 | Analytics, files with attempts | – | own organisation | all, or one organisation |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
+| Instructors, organisations, settings, log of actions | – | – | all |
+| Own password | until the first token | yes | yes |
 
 The server finds the user by the session cookie. IDs, roles and organisations sent by a browser are ignored.
 Something outside the user's scope answers 404, as if it did not exist. Nobody becomes a super admin through
-the site: see `deploy-phase1.md`. Creating organisations and staff still needs SQL.
+the site, and super admins cannot be switched off or reset there, so nobody can shut the last one out: see `deploy-phase1.md`.
 
 ## Sign-in
 
 - **Access token**: 20 random characters (about 99 bits), shown once when issued. The database keeps its SHA-256
-  digest. Valid for 180 days (`STUDENT_TOKEN_DAYS`). A new token, or revoking it, ends the student's sessions.
+  digest. Valid for 180 days (`STUDENT_TOKEN_DAYS`, or the settings page). A new token, or revoking it, ends the student's sessions.
 - **ID and password** (previous way): works for a student until their first token is issued, then never again.
   So the changeover happens student by student and needs no switch.
-- **Staff**: ID and password.
+- **Staff**: ID and password, at least 10 characters when they choose it. A new or reset account has a temporary password, which only
+  lets them choose their own (`password.html`). A change, a reset or switching the account off ends its sessions.
 - **Session**: a random value in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie; its digest is in `sessions`.
-  12 hours (`STUDENT_SESSION_HOURS`, `STAFF_SESSION_HOURS`).
+  12 hours (`STUDENT_SESSION_HOURS`, `STAFF_SESSION_HOURS`, or the settings page).
 - Issuing and revoking tokens and resetting passwords are written to `audit_log`, which the database does not let
   anybody change.
 
@@ -48,13 +51,14 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/attempts/{id}/orders` | `{page, stage, keys}` or `{page, stage, text, as_written?}`: results of examinations or investigations, and the tasks of the stage |
 | `GET /api/attempts/{id}/assets/{id}` | An image, once its investigation has been ordered |
 | `POST /api/attempts/{id}/finish` | Only for attempts started before phase 2 |
-| `POST /api/attempts/{id}/review` | Waits up to 15 seconds for the result: `{evaluation, grade}`, or 409 with the code `pending` (ask again), `failed` or `withheld`. `{retry: true}` puts a failed one into the queue again |
+| `POST /api/attempts/{id}/review` | Waits up to 15 seconds for the result: `{evaluation, grade, correct_diagnosis}`, or 409 with the code `pending` (ask again), `failed` or `withheld`. `{retry: true}` puts a failed one into the queue again |
 | `GET /api/attempts`, `GET /api/attempts/{id}` | Own results |
 | `GET /api/exams`, `GET /api/exams/{id}` | Own exams: state, window, what comes next (`{run, number}`) |
 | `POST /api/exams/{id}/start` | `{run, number, minutes, page}`: starts the next case, or goes on with the running one; returns the state of the attempt |
 | `POST /api/feedback` | |
 | `POST /api/admin/login`, `/logout`, `GET /api/admin/me` | |
-| `GET /api/admin/students`, `/students/{id}/attempts`, `/attempts/{id}`, `/attempts/{id}/assets/{id}` | |
+| `GET /api/admin/students`, `/students/{id}/attempts` | |
+| `GET /api/admin/attempts/{id}`, `/attempts/{id}/assets/{id}` | The work with `shown`: `{stage: {materials, results}}`, what the student was shown; an image of it |
 | `GET /api/admin/cases`, `POST /api/admin/cases` | Cases with their versions; `{title}`: a new empty draft |
 | `POST /api/admin/cases/import`, `GET /api/admin/case-template` | A .docx file as the body: a draft; the Word template |
 | `GET /api/admin/case-editor` | Catalogue, stages, levels |
@@ -78,6 +82,11 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/admin/exams/{id}/participants/{student}` | `{extra_runs, extended_until, reason}`: an exception for one student |
 | `POST /api/admin/exams/{id}/publish` | `{attempt_ids?, early?}`: results become visible |
 | `GET /api/admin/analytics`, `/attempts`, `/export.csv`, `/export.xlsx`, `/options` | Figures; the attempts behind them, 50 a page; files; what can be chosen. Filters: `mode`, `from`, `to`, `tz`, `group`, `student`, `case`, `version`, `level`, `exam`, `attempts=latest`, `organization` (super admin). The list and files also take `status`, `missed` (a criterion) and `omitted` (`stage.task`) |
+| `POST /api/admin/change-password` | `{login, old_password, new_password}`: any staff member, also with a temporary password |
+| `GET`, `POST /api/admin/system/staff`, `POST .../staff/{id}/reset-password`, `/active` | Super admin only, as all of `/system`. `{organization_id}`: a new instructor; the temporary password is shown once; `{active}` |
+| `GET`, `POST /api/admin/system/organizations`, `PUT .../{id}` | `{name}` |
+| `GET`, `PUT /api/admin/system/settings` | `{settings: {name: number}}`, all of them |
+| `GET /api/admin/system/log` | `audit_log`, 50 a page. Filters: `admin`, `organization`, `from`, `to`, `before` |
 | `GET /api/admin/feedback`, `PUT /api/admin/feedback/{id}/status` | |
 
 ## An attempt
@@ -94,7 +103,7 @@ The rules are in `api/attempts.py`. The server keeps the clock, the stages, the 
 - **Clock.** The student splits exactly 25 minutes, at least 1 per stage (`allocation`). Time used is `active_seconds`
   plus the time since `clock_started_at`. Stage *k* ends when it reaches the sum of the first *k* allocations, so saved
   time moves on by itself. Nothing has to run for this: each request first closes the stages whose time is over.
-- **Leaving a stage** needs every answer (`cases.tasks`), checked by the server; punctuation or spaces are not an answer.
+- **Leaving a stage** needs every required answer (`cases.tasks`), checked by the server; punctuation or spaces are not an answer.
   When the time runs out nothing is required: what was saved stays, and `stage_log` lists what is missing.
 - **Grace.** The last answers may arrive up to 5 seconds late. The next stage still began on time.
 - **Autosave.** The page saves 2 seconds after the student stops typing, at the latest every 8 seconds, and when it is
@@ -124,6 +133,8 @@ the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `re
 - **Images**: each opened image adds a required task `image_<asset ID>` to its stage. Images that were not opened add
   nothing. The reviewer model cannot see images: it gets the written report of the case instead.
   The student gets an image without its report, which would give away the description.
+- **Checking the work**: instructors see the same results and images, taken from the case version of the attempt, with the
+  student's description next to each image. They also get the report of the images (`report`), marked as not shown to the student.
 
 ## Difficulty
 
@@ -172,8 +183,23 @@ Empty for versions published before phase 4: their attempts get a review in word
 - Criterion: `{id, stage, task_id, expected, alternatives[], max_points, partial_credit, applies_when, critical, image, orders[],
   evidence}`. `id` stays the same in later versions. `task_id` is a written answer of that stage, `image` the `source_path` of an
   image to describe, `orders` catalogue keys the student must have ordered. `critical` marks a mistake and fails nobody.
-- The written tasks stay in `cases.tasks`: five fixed conclusions, one optional question per stage in the case
-  (`stages.<stage>.question`), and a description of every opened image. All are required.
+
+## Questions of a case
+
+`cases.tasks` says what the student writes in each stage. All of it depends on the case version only, not on the level.
+
+- A stage may list its questions in the content: `stages.<stage>.tasks`, `[{id, label, placeholder?, optional?}]`, in the order
+  the student sees them. The author adds, words, orders and deletes them in the editor and says which may be skipped.
+- Without a list the stage has the common questions (`cases.common_tasks`), plus `stages.<stage>.question` if the case has one.
+  The first five cases and Word files use this. The first change in the editor turns it into a list with the same IDs.
+- **The conclusion stays**: `cases.CONCLUSIONS` cannot be deleted or made optional, and it closes every stage but the last.
+- **IDs are permanent.** Answers, criteria (`task_id`) and analytics refer to them. Common questions keep their IDs when they are
+  reworded; added ones get `q_` and 8 hex digits, the same in every later version and copy.
+- An optional answer left empty stops nobody and is not an omission. If a criterion reads it, that criterion gets 0 points: the
+  editor warns about it.
+- Every opened image adds its required description by itself.
+- **Rollback**: code from before this feature does not know `tasks`. Once a version with such a list has been published, running
+  attempts would lose their added questions and submitted ones their criteria. Archive those versions before going back.
 
 ## Grading
 
@@ -187,6 +213,8 @@ submitted ─(database trigger)─▶ job: pending ─▶ running ─▶ done, a
   server takes up to `GRADERS` (8) jobs at once, whether or not the student is waiting. If it stops, it gives them back; if it dies,
   they are taken again after 5.5 minutes. The last two tries use the other AI provider, if it has a key; `evaluation.model` says
   which one answered. When all fail, the work stays and there is no score; the student or an instructor can ask again.
+- **The correct diagnosis** is part of every result, with or without a rubric. It follows the same rules as the result: not in an
+  unpublished exam, not while an exam closes the case, not for an annulled attempt.
 - **Without the AI** (`api/scoring.py`): an unanswered question, a missing order and an undescribed image get 0 points, and a
   criterion that only asks for orders is counted. An image that was not opened costs points once: if another criterion of the stage
   requires the investigation that shows it, the image's own criterion does not apply; otherwise it gets 0.
@@ -252,6 +280,13 @@ draft ──assign──▶ assigned ──cancel──▶ cancelled      (a dra
 
 Chosen by us, **not yet confirmed by the owner**: a case can be started until the closing time and then gets its full 25 minutes;
 the limit counts goes through the whole exam; there is no common score for several cases, only the score of each.
+
+## Administration
+
+`system.html`, `api/system.py`, `api/settings.py`. Three settings can be changed: how long tokens of students are valid, and how long students
+and staff stay signed in. They apply to later tokens and sign-ins. `system_settings` keeps every change; the last row is in force, and without
+one, or if it cannot be read, the environment variables apply. Keys and the choice of the AI stay on the server.
+An organisation can be created and renamed, not switched off or deleted.
 
 ## Analytics
 

@@ -91,8 +91,10 @@ async def load_orders(attempt: dict):
 
 
 def missing(attempt: dict, case: dict) -> list:
+    """The required answers of the current stage that are not there."""
     given = attempt["answers"].get(attempt["stage"], {})
-    return [t["id"] for t in cases.tasks(case, attempt, attempt["orders"])[attempt["stage"]] if not is_answered(given.get(t["id"]))]
+    return [t["id"] for t in cases.tasks(case, attempt, attempt["orders"])[attempt["stage"]]
+            if not t.get("optional") and not is_answered(given.get(t["id"]))]
 
 
 def close_stage(attempt: dict, case: dict, end: float, ended: str):
@@ -163,10 +165,10 @@ async def submission(attempt: dict, case: dict) -> dict:
         done, given = attempt["stage_log"][stage], attempt["answers"].get(stage, {})
         blocks[stage].update(
             {t["id"]: given.get(t["id"], "") for t in tasks}, 
-            tasks=[{k: t[k] for k in ("id", "label", "image") if k in t} for t in tasks],
+            tasks=[{k: t[k] for k in ("id", "label", "image", "optional") if k in t} for t in tasks],
             duration_seconds=round(done["seconds"]), ended=done["ended"], missing=done["missing"])
     return {"blocks": blocks, "diagnosis": blocks["final"]["diagnosis"],
-            "treatment_plan": blocks["final"]["treatment_plan"], "duration_seconds": round(attempt["active_seconds"])}
+            "treatment_plan": blocks["final"].get("treatment_plan", ""), "duration_seconds": round(attempt["active_seconds"])}
 
 
 async def save(attempt: dict, case: dict, **more):

@@ -44,16 +44,18 @@ async def load_rubric(version_id: str) -> dict:
 
 
 # ── Written tasks ────────────────────────────────────
-def _task(task_id: str, label: str, placeholder: str = "Your answer...") -> dict:
-    return {"id": task_id, "label": label, "placeholder": placeholder}
+# The student's own conclusion, required in every stage. The question about the results, where a case has one, is that of `labs`.
+CONCLUSIONS = {"anamnesis": ("summary",), "exam": ("summary",), "preliminary_diagnosis": ("text",),
+               "labs": ("task_answer", "summary"), "final": ("diagnosis",)}
 
 
-def tasks(case: dict, attempt: dict, orders: list) -> dict:
-    """The answers each stage asks for, all of them required. Every stage ends with the student's own conclusion.
+def _task(task_id: str, label: str, placeholder: str = "", optional: bool = False) -> dict:
+    """`optional` is there only when true: the student may leave the stage without this answer."""
+    return {"id": task_id, "label": label, "placeholder": placeholder or "Your answer...", **({"optional": True} if optional else {})}
 
-    Each image the student has opened adds a description of it; an image that was not opened asks for nothing.
-    IDs are kept with the submitted work and must not change.
-    """
+
+def common_tasks(case: dict) -> dict:
+    """The questions of a case that does not list its own. `stages.<stage>.question` adds one."""
     asked = {stage: s["question"] for stage, s in (case.get("stages") or {}).items() if s.get("question")}
     result = {
         "anamnesis": [_task("summary", "Summary of the history",
@@ -69,14 +71,24 @@ def tasks(case: dict, attempt: dict, orders: list) -> dict:
                   _task("treatment_plan", "Management plan for the MDT (clinical and non-clinical)", "Detailed plan: "
                         "further work-up, treatment, follow-up, non-clinical measures, etc.")],
     }
-    result = {stage: ([_task("task_answer", asked[stage])] if stage in asked else []) + result[stage]
-              for stage in STAGES}
+    return {stage: ([_task("task_answer", asked[stage])] if stage in asked else []) + result[stage]
+            for stage in STAGES}
+
+
+def tasks(case: dict, attempt: dict, orders: list) -> dict:
+    """The answers each stage asks for: the list of the case (`stages.<stage>.tasks`) or, without one, the common questions.
+
+    Each image the student has opened adds a required description of it; an image that was not opened asks for nothing.
+    IDs are kept with the submitted work and must not change.
+    """
+    own = {stage: s["tasks"] for stage, s in (case.get("stages") or {}).items() if s.get("tasks")}
+    result = {stage: [_task(t["id"], t["label"], t.get("placeholder"), t.get("optional")) for t in own[stage]]
+              if stage in own else common for stage, common in common_tasks(case).items()}
     if attempt.get("difficulty"):  # attempts started before phase 3 have no image descriptions
         for stage, images in shown_images(case, orders).items():
             result[stage] = [_image_task(case, image) for image in images] + result[stage]
     if attempt.get("difficulty") == "advanced":  # no hints, not even in the empty fields
-        result = {stage: [_task(t["id"], t["label"]) | ({"image": t["image"]} if "image" in t else {})
-                          for t in stage_tasks] for stage, stage_tasks in result.items()}
+        result = {stage: [{**t, **_task(t["id"], t["label"])} for t in stage_tasks] for stage, stage_tasks in result.items()}
     return result
 
 
@@ -160,6 +172,26 @@ def shown_images(case: dict, orders: list) -> dict:
 
 def opened_assets(case: dict, orders: list) -> set:
     return {case["assets"][i["src"]] for images in shown_images(case, orders).values() for i in images}
+
+
+def for_staff(case: dict, attempt: dict, orders: list) -> dict:
+    """{stage: {materials, results}}: what the student of this attempt was shown, for the instructor who checks the work.
+
+    `report` is the written report of the images. Students have not seen it since phase 3, so it is marked apart.
+    """
+    def staff_images(images):
+        return [{**i, "src": i["src"].replace("/api/", "/api/admin/", 1)} for i in images]
+
+    materials = opening(case, attempt, orders, STAGES)["materials"]
+    shown = {stage: {"materials": {**m, "images": staff_images(m["images"])}, "results": []} for stage, m in materials.items()}
+    for o in orders:
+        stage, key = o["stage"], o["item_key"]
+        item = result(case, attempt["id"], stage, key, o["label"])
+        if item.get("images"):
+            item["images"] = staff_images(item["images"])
+            item["report" if attempt.get("difficulty") else "rows"] = case[stage][key].get("rows") or []
+        shown.setdefault(stage, {"materials": None, "results": []})["results"].append(item)
+    return shown
 
 
 # ── What the models see ──────────────────────────────

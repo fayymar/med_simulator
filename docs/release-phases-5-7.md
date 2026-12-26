@@ -65,4 +65,4 @@ On 26 December 2026 on staging, with real Supabase, Render (free plan) and Haiku
 - Scores of the same conclusions without reasons: 87.5 at Easy, 71 at Advanced; with reasons 100 at Advanced.
 - Found and fixed: the instructor's list of exams answered HTTP 500 as soon as an exam existed.
 
-Not rehearsed: a class of 50 on Render, going back on Render, and the restore of a backup copy.
+Not rehearsed: a class of 50 on Render and going back on Render. The restore of a backup copy was tried locally: `restore-backup.md`.

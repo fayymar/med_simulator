@@ -503,7 +503,7 @@ async def review(attempt_id: str, request: Request):
                 raise Refused("failed", "Your answers are saved, but the review could not be made. Please try again later.")
             raise Refused("pending", "Your answers are saved. The review is still being prepared.")
     refuse_withheld(attempt)  # an instructor may have corrected it meanwhile
-    return {k: v for k, v in (await result(attempt)).items() if k in ("evaluation", "grade")}
+    return {k: v for k, v in (await result(attempt)).items() if k in ("evaluation", "grade", "correct_diagnosis")}
 
 
 def refuse_withheld(attempt: dict):
@@ -599,7 +599,17 @@ async def result(attempt: dict) -> dict:
     if (shown["evaluation"] or {}).get("criteria"):
         shown["evaluation"] = {**shown["evaluation"], "criteria": [
             {k: v for k, v in c.items() if k != "rationale"} for c in shown["evaluation"]["criteria"]]}
-    return {**shown, "grade": grading.in_force(attempt, corrections)}
+    return {**shown, "grade": grading.in_force(attempt, corrections), "correct_diagnosis": await correct_diagnosis(attempt)}
+
+
+async def correct_diagnosis(attempt: dict):
+    """The diagnosis of the attempt's own case version, once the work is evaluated. The caller has checked that the result is open.
+
+    Not for an annulled attempt: the student may take the case again.
+    """
+    if attempt["status"] != "completed" or attempt.get("voided_at") or not attempt.get("case_version_id"):
+        return None
+    return (await cases.load(attempt["case_version_id"]))["correct_diagnosis"]
 
 
 async def unfinished_attempts(student: dict) -> list:

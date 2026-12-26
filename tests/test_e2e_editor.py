@@ -9,7 +9,7 @@ from api import cases
 from api.auth import STAFF_COOKIE
 from api.editor import WORD_TEMPLATE
 from conftest import ADMIN_A, CASE_IDS, SUPER_ADMIN
-from exam_ui import sign_in
+from exam_ui import expect_stage, field, next_stage, sign_in, start_case
 from test_editor import png
 from test_word_import import ANSWER
 
@@ -102,6 +102,61 @@ def test_results_and_images(app, page):
         assert (page.locator(".preview", has_text="No hints at this level").count() == 0) == hint
     expect(page.locator(".preview b", has_text="I")).to_have_count(0)  # text, not HTML
     page.wait_for_function("[...document.querySelectorAll('.preview img')].every(i => i.complete && i.naturalWidth > 0)")
+
+
+def stage_card(page, name):
+    return page.locator("#section section.card").filter(has=page.get_by_role("heading", name=name, exact=True))
+
+
+def test_questions_of_the_case_reach_the_student(app, page):
+    new_version(page)
+    go(page, "Stages and hints")
+    exam = stage_card(page, "Physical examination")
+    expect(exam.locator(".task")).to_have_count(1)
+    expect(exam.get_by_role("checkbox")).to_be_disabled()  # the conclusion
+    expect(exam.get_by_role("button", name="Delete: Question 1")).to_be_disabled()
+    for text in ("Which side?", "Anything <b>else</b>?"):
+        exam.get_by_role("button", name="+ Question").click()
+        page.keyboard.type(text)
+    exam.get_by_role("checkbox").nth(1).uncheck()
+    expect(exam.get_by_role("button", name="Move down: Question 2")).to_be_disabled()  # the conclusion stays last
+    exam.get_by_role("button", name="Move up: Question 2").click()
+    exam.get_by_label("Question 3", exact=True).fill("What do you conclude?")
+    expect_saved(page)
+    tasks = row(app)["content"]["en"]["stages"]["exam"]["tasks"]
+    assert [(t["label"], t.get("optional", False)) for t in tasks] == [
+        ("Anything <b>else</b>?", True), ("Which side?", False), ("What do you conclude?", False)]
+    assert tasks[2]["id"] == "summary"
+
+    final = stage_card(page, "Diagnosis and management")
+    final.get_by_role("button", name="Delete: Question 2").click()
+    page.locator("dialog").get_by_role("button", name="Delete").click()
+    expect(final.locator(".task")).to_have_count(2)
+    go(page, "Rubric")  # a question can be chosen at once
+    page.get_by_role("button", name="+ Criterion").nth(1).click()
+    page.get_by_label("Answer it is read from").select_option(label="Which side?")
+    expect_saved(page)
+    assert row(app)["rubric"]["criteria"][0]["task_id"] == tasks[1]["id"]
+    go(page, "Preview")
+    page.get_by_role("button", name="Easy", exact=True).click()
+    expect(page.locator(".preview li", has_text="Anything <b>else</b>? (optional)")).to_be_visible()
+
+    # Published, as far as a student can tell.
+    for v in app.db.tables["case_versions"]:
+        if v["case_id"] == row(app)["case_id"]:
+            v["status"] = "published" if v["version"] == 2 else "archived"
+    start_case(page, CASE)
+    next_stage(page, "anamnesis")
+    expect_stage(page, "exam")
+    side = field(page, "exam", tasks[1]["id"])
+    expect(page.locator("label", has_text="Anything <b>else</b>?")).to_contain_text("(optional)")
+    field(page, "exam").fill("Conclusion")
+    expect(page.locator("#pstep-exam .p-sub")).to_have_text("Answers 1/2")
+    page.locator("#col-exam").get_by_role("button", name="Next").click()
+    expect(side).to_be_focused()
+    side.fill("Left")
+    page.locator("#col-exam").get_by_role("button", name="Next").click()
+    expect_stage(page, "preliminary_diagnosis")
 
 
 def test_a_colleague_changed_the_draft(app, page):

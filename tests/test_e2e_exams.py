@@ -204,7 +204,9 @@ def test_access_to_practice(app, page):
     second = page.locator("[data-case]").nth(1)
     second.get_by_label("Intermediate").uncheck()
     second.get_by_role("button", name="Save").click()
-    until(lambda: len(app.db.tables["practice_access"]) == 2)
+    # Not `until`: it sleeps, and the requests of the page pass through this very process.
+    expect(page.locator("#status")).to_have_text(f"Saved: {second.get_attribute('data-case')}")
+    assert len(app.db.tables["practice_access"]) == 2
     picture(page, "practice")
     phone(page)
     computer(page)

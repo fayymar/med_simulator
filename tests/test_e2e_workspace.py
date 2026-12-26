@@ -186,3 +186,20 @@ def test_a_missing_answer_is_shown_on_a_phone(app, page):
     expect(field(page, "anamnesis")).to_be_focused()
     show(page, "anamnesis", "chat")
     expect(page.locator("#chatinput-anamnesis")).to_be_visible()
+
+
+@pytest.mark.parametrize("size", [(1280, 800), (390, 844), (320, 568)])
+def test_many_questions_leave_room_for_the_results(app, page, size):
+    version = next(v for v in app.db.tables["case_versions"] if v["content"]["id"] == CASE_IDS[1])
+    version["content"]["en"]["stages"]["exam"] = {"tasks": [
+        *({"id": f"q_{i:08x}", "label": f"Question {i}"} for i in range(8)), {"id": "summary", "label": "Conclusion"}]}
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    start_case(page, CASE_IDS[1])
+    next_stage(page, "anamnesis")
+    expect_stage(page, "exam")
+    show(page, "exam", "answers")
+    field(page, "exam").scroll_into_view_if_needed()
+    answer, results, footer = (page.locator(f"#col-exam {s}").bounding_box() for s in ("#answer-exam-summary", ".pane-answers .col-body", ".col-footer"))
+    assert answer["y"] + answer["height"] <= footer["y"] + 1 and results["height"] >= 60
+    next_stage(page, "exam")
+    expect_stage(page, "preliminary_diagnosis")

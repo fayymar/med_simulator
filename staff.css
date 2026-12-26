@@ -37,3 +37,6 @@ textarea{resize:vertical; min-height:64px; field-sizing:content; max-height:60vh
 :disabled{background:#fafafa;}
 .two{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0 12px; align-items:end;}
 .check{display:flex; gap:8px; align-items:flex-start; margin:0 0 8px;} .check input{margin-top:4px;}
+input[type=file]{max-width:100%;}
+/* iPhones zoom into a page when a field with smaller text is tapped. */
+@media (pointer:coarse){input:not([type=checkbox]):not([type=file]),textarea,select{font-size:16px;}}

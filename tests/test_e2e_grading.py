@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from api.auth import STAFF_COOKIE
 from conftest import ADMIN_A
 from exam_ui import field, next_stage, order, sign_in, start_case
-from rubric_tools import CT_IMAGE, SLUG, attempt, criterion, grader, rubric, set_rubric, until
+from rubric_tools import CT_IMAGE, SLUG, attempt, criterion, graded, grader, rubric, set_rubric, until
 
 RUBRIC = rubric(criterion("labs", task_id="task_answer"), criterion("labs", "ct", image=CT_IMAGE, partial_credit="Half"),
                 criterion("final", task_id="diagnosis"), criterion("final", "plan", task_id="treatment_plan", critical=True))
@@ -119,3 +119,72 @@ def test_a_slow_evaluation_does_not_hold_the_student(app, page):
     expect(page.locator("#cover-btn")).to_be_visible()
     expect(page.locator("#res-grade .grade-total")).to_contain_text("100 / 100", timeout=12_000)
     assert len(app.groq.evaluator_requests) == 1
+
+
+def test_instructor_sees_the_images_and_results_next_to_the_answers(app, page):
+    start_case(page, SLUG)
+    next_stage(page, "anamnesis")
+    order(page, "exam", ["vitals"])
+    for stage in ("exam", "preliminary_diagnosis"):
+        next_stage(page, stage)
+    order(page, "labs", ["adrenal_ct", "electrolytes", "troponin"])
+    page.locator("#colcontent-labs .image-task textarea").fill(f"A round shadow {ATTACK}")
+    next_stage(page, "labs")
+    next_stage(page, "final")
+    correct = page.locator(".grade-diagnosis")
+    expect(page.locator("#res-grade").locator(correct)).to_contain_text("Correct diagnosis:")
+    picture(page, "student-diagnosis")
+    page.click("#res-back-btn")
+    page.click(".cab-attempt")
+    expect(page.locator("#rv-grade").locator(correct)).to_contain_text("Correct diagnosis:")
+
+    sign_in(page, STAFF_COOKIE, admin_id=ADMIN_A)
+    page.goto("/admin.html")
+    page.click(".student-row")
+    page.click(".attempt-row")
+    expect(page.locator("#at-grade").locator(correct)).to_contain_text("Correct diagnosis:")
+    results = page.locator("#at-details .rv-result")
+    expect(results).to_have_count(4)
+    ct = results.filter(has=page.locator("img"))
+    expect(ct).to_contain_text(f"A round shadow {ATTACK}")
+    expect(ct.locator(".rv-report")).to_contain_text("the student did not see it")
+    ct.scroll_into_view_if_needed()
+    expect(ct.locator("img")).to_have_js_property("complete", True)
+    assert ct.locator("img").evaluate("img => img.naturalWidth") > 0
+    expect(page.locator("#at-details")).to_contain_text("The information you requested is not available.")
+    # The description stands next to the image only, not a second time in the list of answers.
+    assert page.locator("#at-details").inner_text().count("A round shadow") == 1
+    assert page.locator("#injected").count() == 0
+    picture(page, "instructor-images")
+    with page.expect_popup() as opened:
+        ct.locator("a").click()
+    assert "/api/admin/attempts/" in opened.value.url
+    page.set_viewport_size({"width": 375, "height": 800})
+    assert fits(page)
+    picture(page, "instructor-images-phone")
+
+
+def test_staff_pages_on_a_small_touch_screen(app, student, _browser):
+    """Fields that do not make an iPhone zoom in, buttons beside each other, whole words."""
+    graded(app, student, RUBRIC)
+    context = _browser.new_context(base_url=app.url, viewport={"width": 320, "height": 568}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    page.app = app
+    page.goto("/admin.html")
+    small = """[...document.querySelectorAll('input:not([type=checkbox]):not([type=file]), textarea, select')]
+        .filter(e => e.offsetWidth && parseFloat(getComputedStyle(e).fontSize) < 16).length"""
+    assert page.evaluate(small) == 0
+    sign_in(page, STAFF_COOKIE, admin_id=ADMIN_A)
+    page.reload()
+    expect(page.locator("#at-logout1")).to_be_visible()
+    first, second = page.locator("#password-link").bounding_box(), page.locator("#at-logout1").bounding_box()
+    assert second["y"] >= first["y"] + first["height"] or second["x"] >= first["x"] + first["width"]
+    page.goto("/password.html")
+    assert page.evaluate(small) == 0
+    page.goto(f"/admin.html#attempt={attempt(app)['id']}")
+    page.reload()
+    name = page.locator(".grade-stage-head span:first-child", has_text="Investigations")
+    expect(name).to_be_visible()
+    one_line = page.locator(".grade-stage-head span:first-child", has_text="History").bounding_box()["height"]
+    assert name.bounding_box()["height"] == one_line
+    context.close()

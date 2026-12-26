@@ -13,7 +13,7 @@ from fakes import FakeSupabase
 MIGRATIONS = ROOT / "api" / "migrations"
 FILES = ["001_baseline.sql", "002_access_and_cases.sql", "003_remove_raw_staff_tokens.sql",
          "004_attempt_workflow.sql", "005_difficulty_and_requests.sql", "006_case_editor.sql",
-         "007_grading.sql", "008_exams.sql"]
+         "007_grading.sql", "008_exams.sql", "009_system.sql"]
 BINARIES = sorted(Path("/usr/lib/postgresql").glob("*/bin"))[-1:] or [
     Path(p).parent for p in [shutil.which("initdb")] if p]
 
@@ -508,3 +508,52 @@ def test_only_the_backend_may_use_groups_and_exams(sql, case):
             with pytest.raises(Refused, match="permission denied"):
                 sql(f"SET ROLE {role}; {call}")
     assert sql("SELECT count(*) FROM pg_class WHERE relnamespace = 'medsim_en'::regnamespace AND relkind = 'r' AND NOT relrowsecurity") == ["0"]
+
+
+def test_system_pages_keep_accounts_and_the_previous_version_working(sql):
+    migrate(sql, *FILES[:8])
+    sql(OLD_DATA)
+    before = sql("SELECT id, login, password_hash, role, is_active FROM medsim_en.admins")
+    migrate(sql, FILES[8], FILES[8])
+    assert sql("SELECT id, login, password_hash, role, is_active FROM medsim_en.admins") == before
+    assert sql("SELECT must_change_password FROM medsim_en.admins") == ["f"]
+    sql(f"INSERT INTO medsim_en.admins (organization_id, login, password_hash, password_salt) VALUES ({ORG}, 'ADM-02', 'h', 's')")
+
+    sql("SET ROLE service_role; INSERT INTO medsim_en.system_settings (admin_id, settings) "
+        "SELECT id, '{\"student_token_days\": 30}' FROM medsim_en.admins WHERE login = 'ADM-01'")
+    for change in ("UPDATE medsim_en.system_settings SET settings = '{}'", "DELETE FROM medsim_en.system_settings"):
+        with pytest.raises(Refused, match="not allowed"):
+            sql(change)
+    for role in ("anon", "authenticated"):
+        with pytest.raises(Refused, match="permission denied"):
+            sql(f"SET ROLE {role}; SELECT * FROM medsim_en.system_settings")
+
+
+def test_a_backup_copy_can_be_put_back(sql, case):
+    """docs/restore-backup.sql"""
+    sql(OLD_DATA + ATTEMPT.format("'{}'"))
+    sql("UPDATE medsim_en.attempts SET status = 'submitted', stage = NULL")
+    sql("INSERT INTO medsim_en.audit_log (action) VALUES ('one'), ('two')")
+    tables = sql("SELECT tablename FROM pg_tables WHERE schemaname = 'medsim_en' ORDER BY 1")
+    sql("CREATE SCHEMA copy; " + "".join(f"CREATE TABLE copy.{t} AS TABLE medsim_en.{t};" for t in tables))
+
+    def rows():
+        return {t: sql(f"SELECT t::text FROM medsim_en.{t} t ORDER BY 1") for t in tables}
+    before = rows()
+    assert before["attempts"] and before["grading_jobs"] and before["case_assets"]
+    restore = (ROOT / "docs" / "restore-backup.sql").read_text(encoding="utf-8").replace("MEDSIM_BACKUP", "copy")
+
+    sql("TRUNCATE medsim_en.attempts CASCADE; UPDATE medsim_en.students SET password_hash = 'x';"
+        "INSERT INTO medsim_en.feedback (message) VALUES ('later')")
+    damaged = rows()
+    sql("CREATE TABLE copy.kept AS TABLE copy.students; DELETE FROM copy.students")
+    with pytest.raises(Refused, match="rows of .* break"):
+        sql(restore)
+    assert rows() == damaged
+
+    sql("INSERT INTO copy.students SELECT * FROM copy.kept; DROP TABLE copy.kept")
+    sql(restore)
+    assert rows() == before
+    sql("INSERT INTO medsim_en.audit_log (action) VALUES ('three')")  # the counter goes on after the last number
+    with pytest.raises(Refused, match="cannot be changed"):
+        sql("UPDATE medsim_en.attempts SET diagnosis = 'x'")
