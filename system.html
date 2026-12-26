@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Administration — Patient Simulator</title>
+<link rel="stylesheet" href="staff.css">
+<script src="staff.js"></script>
+<style>
+  nav{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px;} nav .btn[aria-current]{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .scroll{overflow-x:auto;} table{border-collapse:collapse; width:100%;}
+  th,td{text-align:left; padding:8px 12px 8px 0; border-top:1px solid var(--line-soft); vertical-align:top;} tr:first-child th{border-top:0;}
+  td .row{flex-wrap:nowrap;} .nowrap{white-space:nowrap;} .details{overflow-wrap:anywhere; min-width:200px;}
+  .secret{display:inline-block; font-size:20px; font-weight:800; letter-spacing:1px; border:1px dashed var(--blue); border-radius:8px; padding:4px 12px; user-select:all;}
+  .filters{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 12px;}
+  .settings{max-width:560px;} .settings input{max-width:140px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Administration</h1><div class="status" id="status" role="status"></div></div>
+  <div class="row" id="actions"></div>
+</header>
+<main id="main"></main>
+<dialog id="dialog"></dialog>
+
+<script>
+'use strict';
+const TABS = {instructors: ['Instructors', showInstructors], organisations: ['Organisations', showOrganisations],
+  settings: ['Settings', showSettings], log: ['Log of actions', showLog]};
+const system = path => request(`/system${path}`);
+const table = (heads, rows) => h('div', {class:'scroll'}, h('table', {}, h('tr', {}, heads.map(t => h('th', {}, t))), rows));
+const row = (...cells) => h('tr', {}, cells.map(c => c instanceof HTMLTableCellElement ? c : h('td', {}, c)));
+const nameOf = (list, id, field) => list.find(x => x.id === id)?.[field] || '–';
+let shown = 0;
+
+async function show(){
+  const tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'instructors', turn = ++shown;
+  let content;
+  try{ content = await TABS[tab][1](); }
+  catch(e){ content = [h('p', {class:'note error'}, e.message)]; }
+  if(turn !== shown) return; // another tab was opened meanwhile
+  $('main').replaceChildren(h('nav', {'aria-label':'Administration'}, Object.entries(TABS).map(([id, [name]]) =>
+    h('a', {href:`#${id}`, class:'btn', 'aria-current': id === tab && 'page'}, name))), ...content);
+}
+const redo = (e, step, done) => run(e, async () => { await step(); await show(); say(done); });
+
+// ── Instructors ──
+async function showInstructors(){
+  const [staff, organisations] = await Promise.all([system('/staff'), system('/organizations')]);
+  return [h('section', {class:'card'},
+    h('div', {class:'row'}, h('h2', {}, 'Instructors'), button('Add an instructor', () => addInstructor(organisations), 'main')),
+    h('p', {class:'muted'}, 'Accounts are anonymous IDs. Keep the list of who has which ID yourself, outside this site.'),
+    table(['ID', 'Organisation', 'State', ''], staff.map(a => row(h('td', {class:'nowrap'}, h('b', {}, a.login)), nameOf(organisations, a.organization_id, 'name'), state(a),
+      a.role === 'super_admin' ? null : h('div', {class:'row'},
+        button('Reset password', e => resetPassword(e, a)),
+        a.is_active ? button('Switch off', e => switchOff(e, a), 'danger')
+          : button('Switch on', e => redo(e, () => send(`/system/staff/${a.id}/active`, {active: true}), `${a.login} can sign in again`)))))))];
+}
+function state(a){
+  if(!a.is_active) return h('span', {class:'chip'}, 'Switched off');
+  if(a.role === 'super_admin') return h('span', {class:'chip'}, 'Super admin');
+  return a.must_change_password ? h('span', {class:'chip draft'}, 'Temporary password') : h('span', {class:'chip published'}, 'Active');
+}
+function showSecret({login, temp_password}){
+  if($('dialog').open) $('dialog').close();
+  dialog(h('h2', {}, `Temporary password for ${login}`), h('p', {}, h('code', {class:'secret'}, temp_password)),
+    h('p', {}, 'Write it down now: it cannot be shown again. The instructor signs in with it and then chooses a password of their own.'),
+    h('div', {class:'row'}, button('Close', () => $('dialog').close(), 'main')));
+}
+function addInstructor(organisations){
+  const organisation = h('select', {}, organisations.map(o => h('option', {value: o.id}, o.name)));
+  const message = h('p', {class:'status bad', role:'alert'});
+  dialog(h('h2', {}, 'Add an instructor'), h('p', {}, 'The next free ID is used. The instructor sees only the students, attempts and exams of this organisation.'),
+    h('label', {class:'f'}, h('span', {}, 'Organisation'), organisation), message,
+    h('div', {class:'row'}, button('Add', async e => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      try{
+        showSecret(await send('/system/staff', {organization_id: organisation.value}));
+        await show();
+      }catch(error){ message.textContent = error.message; b.disabled = false; }
+    }, 'main'), button('Cancel', () => $('dialog').close())));
+}
+async function resetPassword(e, a){
+  const b = {currentTarget: e.currentTarget};
+  if(await ask(`Reset the password of ${a.login}?`, 'The present password stops working at once, and the instructor is signed out.', 'Reset', {danger:true}))
+    run(b, async () => { showSecret(await send(`/system/staff/${a.id}/reset-password`)); await show(); });
+}
+async function switchOff(e, a){
+  const b = {currentTarget: e.currentTarget};
+  if(await ask(`Switch off ${a.login}?`, 'The instructor is signed out and cannot sign in until you switch the account on again. Everything they have done stays.', 'Switch off', {danger:true}))
+    redo(b, () => send(`/system/staff/${a.id}/active`, {active: false}), `${a.login} is switched off`);
+}
+
+// ── Organisations ──
+async function showOrganisations(){
+  const [organisations, staff] = await Promise.all([system('/organizations'), system('/staff')]);
+  return [h('section', {class:'card'},
+    h('div', {class:'row'}, h('h2', {}, 'Organisations'), button('Add an organisation', async () => {
+      const name = await ask('New organisation', 'Its students, groups, exams and results are seen only by its own instructors. After this, add an instructor to it.', 'Add', {field:'Name'});
+      if(name) redo(null, () => send('/system/organizations', {name}), 'Added');
+    }, 'main')),
+    table(['Name', 'Students', 'Instructors', ''], organisations.map(o => row(h('b', {}, o.name), o.students,
+      staff.filter(a => a.organization_id === o.id && a.role === 'instructor' && a.is_active).length,
+      button('Rename', async () => {
+        const name = await ask('Rename the organisation', 'Nothing else changes.', 'Save', {field:'Name', value: o.name});
+        if(name && name !== o.name) redo(null, () => send(`/system/organizations/${o.id}`, {name}, 'PUT'), 'Saved');
+      })))))];
+}
+
+// ── Settings ──
+const SETTINGS = {
+  student_token_days: ['Access tokens of students are valid for, days', 'For tokens issued from now on. Tokens already issued keep their date.'],
+  student_session_hours: ['Students stay signed in for, hours', 'From the next sign-in. Longer than the longest exam.'],
+  staff_session_hours: ['Staff stay signed in for, hours', 'From the next sign-in.'],
+};
+const AI = {groq: 'Groq', haiku: 'Claude Haiku'};
+async function showSettings(){
+  const {settings, ai} = await system('/settings');
+  const inputs = Object.fromEntries(settings.map(s => [s.name, h('input', {type:'number', min: s.min, max: s.max, step: 1, required: true, value: s.value})]));
+  return [h('form', {class:'card settings', onsubmit: e => {
+      e.preventDefault();
+      redo({currentTarget: e.submitter}, () => send('/system/settings', {settings: Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)]))}, 'PUT'), 'Saved');
+    }}, h('h2', {}, 'Settings'),
+    settings.map(s => h('label', {class:'f'}, h('span', {}, SETTINGS[s.name][0]), inputs[s.name],
+      h('small', {}, `${SETTINGS[s.name][1]} From ${s.min} to ${s.max}; usually ${s.default}.`))),
+    h('button', {class:'btn main', type:'submit'}, 'Save')),
+  h('section', {class:'card settings'}, h('h2', {}, 'AI in use'),
+    h('p', {}, `Patient: ${AI[ai.patient]}. Review of the work: ${AI[ai.review]}.`),
+    h('p', {class:'muted'}, 'It is changed on the server, together with its keys, not on this page.'))];
+}
+
+// ── Log ──
+async function showLog(){
+  const [staff, organisations] = await Promise.all([system('/staff'), system('/organizations')]);
+  const select = (label, list, field) => h('select', {'aria-label': label, onchange: () => load()}, h('option', {value:''}, 'All'), list.map(x => h('option', {value: x.id}, x[field])));
+  const person = select('Person', staff, 'login'), organisation = select('Organisation', organisations, 'name');
+  const from = h('input', {type:'date', onchange: () => load()}), to = h('input', {type:'date', onchange: () => load()});
+  const list = h('div', {}), more = button('Show earlier entries', e => run(e, () => load(true)));
+  const day = (input, add) => { const [y, m, d] = input.value.split('-').map(Number); return new Date(y, m - 1, d + add).toISOString(); };
+  let last = null, turn = 0;
+  async function load(next = false){
+    const mine = ++turn, asked = new URLSearchParams();
+    if(person.value) asked.set('admin', person.value);
+    if(organisation.value) asked.set('organization', organisation.value);
+    if(from.value) asked.set('from', day(from, 0));
+    if(to.value) asked.set('to', day(to, 1));
+    if(next && last) asked.set('before', last);
+    let answer;
+    try{ answer = await system(`/log?${asked}`); }
+    catch(e){ if(mine === turn) say(e.message, true); return; }
+    if(mine !== turn) return;
+    say('');
+    const rows = answer.entries.map(x => row(h('td', {class:'nowrap'}, date(x.created_at)), nameOf(staff, x.admin_id, 'login'), actionName(x.action),
+      nameOf(organisations, x.organization_id, 'name'), h('td', {class:'details'}, details(x.details))));
+    if(next) list.querySelector('table').append(...rows);
+    else list.replaceChildren(rows.length ? table(['Time', 'Person', 'Action', 'Organisation', 'Details'], rows) : h('p', {}, 'No entries.'));
+    last = answer.entries.at(-1)?.id ?? last;
+    more.hidden = !answer.more;
+  }
+  await load();
+  const field = (label, input) => h('label', {class:'f'}, h('span', {}, label), input);
+  return [h('section', {class:'card'}, h('h2', {}, 'Log of actions'),
+    h('p', {class:'muted'}, 'What the staff have done. Entries cannot be changed or deleted, and never contain passwords or tokens.'),
+    h('div', {class:'filters'}, field('Person', person), field('Organisation', organisation), field('From', from), field('To', to)), list, more)];
+}
+const actionName = a => { const s = a.replaceAll('_', ' ').replace('organization', 'organisation'); return s[0].toUpperCase() + s.slice(1); };
+const isId = v => /^[\da-f]{8}-[\da-f-]{27}$/.test(v);
+function text(v){
+  if(v === null || v === '') return '–';
+  if(Array.isArray(v)) return !v.length ? 'none' : v.every(isId) ? String(v.length) : v.slice(0, 5).map(text).join(', ') + (v.length > 5 ? ` and ${v.length - 5} more` : '');
+  if(typeof v === 'object') return Object.entries(v).map(([k, x]) => `${k.replaceAll('_', ' ')} ${text(x)}`).join(', ');
+  return String(v);
+}
+const details = d => Object.entries(d || {}).map(([k, v]) => h('div', {}, `${k.replaceAll('_', ' ').replace('organization', 'organisation')}: ${text(v)}`));
+
+$('actions').replaceChildren(h('a', {href:'admin.html', class:'btn'}, '← Students'));
+window.onhashchange = () => { say(''); show(); };
+show();
+</script>
+</body>
+</html>

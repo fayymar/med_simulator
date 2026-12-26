@@ -98,7 +98,7 @@ class FakeSupabase(_Server):
     # Columns that must be unique together, as in api/migrations.
     UNIQUE = {
         "organizations": [], "students": [("login",)], "admins": [("login",)], "attempts": [], "feedback": [],
-        "student_tokens": [("token_hash",)], "sessions": [("token_hash",)], "audit_log": [],
+        "student_tokens": [("token_hash",)], "sessions": [("token_hash",)], "audit_log": [], "system_settings": [],
         "cases": [("slug",)], "case_versions": [("case_id", "version")],
         "case_assets": [("case_version_id", "source_path")],
         "attempt_messages": [("attempt_id", "seq"), ("attempt_id", "client_id")],
@@ -114,6 +114,7 @@ class FakeSupabase(_Server):
                      "stage_log": {}, "answers": {}, "page_id": None, "revision": 0, "finished_at": None,
                      "voided_at": None, "voided_by": None, "void_reason": None, "difficulty": None, "difficulty_version": None,
                      "score": None, "passed": None, "published_at": None, "exam_run_id": None, "exam_case_id": None},
+        "admins": {"must_change_password": False, "is_active": True},
         "feedback": {"status": "new", "organization_id": None},
         "student_tokens": {"revoked_at": None, "last_used_at": None},
         "sessions": {"revoked_at": None, "student_id": None, "admin_id": None},
@@ -156,6 +157,9 @@ class FakeSupabase(_Server):
                     return False
             elif condition == "not.is.null":
                 if row.get(column) is None:
+                    return False
+            elif op == "lt" and column == "id":
+                if not row["id"] < int(value):
                     return False
             elif op in ("lt", "gte"):  # used for timestamps
                 if row.get(column) is None or (datetime.fromisoformat(actual) < datetime.fromisoformat(value)) != (op == "lt"):
@@ -279,7 +283,7 @@ class FakeSupabase(_Server):
         added = []
         for new in rows if isinstance(rows, list) else [rows]:
             now = datetime.now(timezone.utc).isoformat()
-            row_id = next(self._ids) if table in ("attempt_orders", "audit_log") else str(uuid.uuid4())
+            row_id = next(self._ids) if table in ("attempt_orders", "audit_log", "system_settings") else str(uuid.uuid4())
             row = {"id": row_id, "created_at": now, **copy.deepcopy(self.DEFAULTS.get(table, {})), **new}
             if table == "cases":
                 row.setdefault("family_id", str(uuid.uuid4()))

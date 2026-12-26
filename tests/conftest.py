@@ -97,7 +97,7 @@ def app(_running_app):
     db.reset()
     db.tables.update({t: [dict(r) for r in rows] for t, rows in _running_app.case_tables.items()})
     account = {**PASSWORD_HASH, "is_active": True}
-    db.tables["organizations"] = [{"id": ORG_A, "slug": "a"}, {"id": ORG_B, "slug": "b"}]
+    db.tables["organizations"] = [{"id": ORG_A, "slug": "a", "name": "University A"}, {"id": ORG_B, "slug": "b", "name": "University B"}]
     db.tables["students"] = [
         {"id": STUDENT_A, "organization_id": ORG_A, "login": "STU-901", "must_change_password": False, **account},
         {"id": STUDENT_B, "organization_id": ORG_B, "login": "STU-902", "must_change_password": False, **account},

@@ -154,7 +154,8 @@
 <div id="screen-dash">
   <div class="dash-header">
     <div><div class="brand" id="at-dash-brand"></div><div class="who" id="dash-who">—</div></div>
-    <button class="logout-btn" onclick="adminLogout()" id="at-logout1"></button>
+    <div><a class="logout-btn" id="password-link" style="text-decoration:none;">Change password</a>
+    <button class="logout-btn" onclick="adminLogout()" id="at-logout1"></button></div>
   </div>
   <div class="dash-nav">
     <button class="dash-nav-btn active" id="navtab-students" onclick="switchDashTab('students')"></button>
@@ -162,6 +163,7 @@
     <a class="dash-nav-btn" href="exams.html" style="text-decoration:none;">Exams</a>
     <a class="dash-nav-btn" href="analytics.html" style="text-decoration:none;">Analytics</a>
     <a class="dash-nav-btn" href="cases.html" style="text-decoration:none;">Cases</a>
+    <a class="dash-nav-btn" id="nav-system" href="system.html" style="text-decoration:none; display:none;">Administration</a>
     <button class="dash-nav-btn" id="navtab-feedback" onclick="switchDashTab('feedback')"><span id="at-nav-fb-text"></span> <span class="fb-badge" id="fb-badge" style="display:none;"></span></button>
   </div>
   <div class="dash-body">
@@ -365,6 +367,7 @@ async function adminLogin(){
   try{
     const admin = await api('/login', {login, password});
     document.getElementById('li-password').value = '';
+    if(admin.must_change_password){ location.href = `password.html#${admin.login}`; return; }
     enterDashboard(admin);
   }catch(e){
     err.textContent = e.message || UI_T.err_login_generic;
@@ -437,6 +440,8 @@ async function enterDashboard(admin){
   document.getElementById('screen-login').style.display = 'none';
   document.getElementById('screen-dash').style.display = 'block';
   document.getElementById('dash-who').textContent = admin.login || '';
+  document.getElementById('password-link').href = `password.html#${admin.login}`;
+  document.getElementById('nav-system').style.display = admin.role === 'super_admin' ? '' : 'none';
   api('/feedback').then(items=>{
     const n = items.filter(i=>i.status!=='resolved').length;
     const badge = document.getElementById('fb-badge');

@@ -12,20 +12,23 @@ Status after phase 7 (analytics and files). Later phases are marked.
 | Analytics, files with attempts | – | own organisation | all, or one organisation |
 | Students, tokens, password reset | – | own organisation | all |
 | Feedback | send | own organisation | all, including anonymous |
+| Instructors, organisations, settings, log of actions | – | – | all |
+| Own password | until the first token | yes | yes |
 
 The server finds the user by the session cookie. IDs, roles and organisations sent by a browser are ignored.
 Something outside the user's scope answers 404, as if it did not exist. Nobody becomes a super admin through
-the site: see `deploy-phase1.md`. Creating organisations and staff still needs SQL.
+the site, and super admins cannot be switched off or reset there, so nobody can shut the last one out: see `deploy-phase1.md`.
 
 ## Sign-in
 
 - **Access token**: 20 random characters (about 99 bits), shown once when issued. The database keeps its SHA-256
-  digest. Valid for 180 days (`STUDENT_TOKEN_DAYS`). A new token, or revoking it, ends the student's sessions.
+  digest. Valid for 180 days (`STUDENT_TOKEN_DAYS`, or the settings page). A new token, or revoking it, ends the student's sessions.
 - **ID and password** (previous way): works for a student until their first token is issued, then never again.
   So the changeover happens student by student and needs no switch.
-- **Staff**: ID and password.
+- **Staff**: ID and password, at least 10 characters when they choose it. A new or reset account has a temporary password, which only
+  lets them choose their own (`password.html`). A change, a reset or switching the account off ends its sessions.
 - **Session**: a random value in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie; its digest is in `sessions`.
-  12 hours (`STUDENT_SESSION_HOURS`, `STAFF_SESSION_HOURS`).
+  12 hours (`STUDENT_SESSION_HOURS`, `STAFF_SESSION_HOURS`, or the settings page).
 - Issuing and revoking tokens and resetting passwords are written to `audit_log`, which the database does not let
   anybody change.
 
@@ -79,6 +82,11 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/admin/exams/{id}/participants/{student}` | `{extra_runs, extended_until, reason}`: an exception for one student |
 | `POST /api/admin/exams/{id}/publish` | `{attempt_ids?, early?}`: results become visible |
 | `GET /api/admin/analytics`, `/attempts`, `/export.csv`, `/export.xlsx`, `/options` | Figures; the attempts behind them, 50 a page; files; what can be chosen. Filters: `mode`, `from`, `to`, `tz`, `group`, `student`, `case`, `version`, `level`, `exam`, `attempts=latest`, `organization` (super admin). The list and files also take `status`, `missed` (a criterion) and `omitted` (`stage.task`) |
+| `POST /api/admin/change-password` | `{login, old_password, new_password}`: any staff member, also with a temporary password |
+| `GET`, `POST /api/admin/system/staff`, `POST .../staff/{id}/reset-password`, `/active` | Super admin only, as all of `/system`. `{organization_id}`: a new instructor; the temporary password is shown once; `{active}` |
+| `GET`, `POST /api/admin/system/organizations`, `PUT .../{id}` | `{name}` |
+| `GET`, `PUT /api/admin/system/settings` | `{settings: {name: number}}`, all of them |
+| `GET /api/admin/system/log` | `audit_log`, 50 a page. Filters: `admin`, `organization`, `from`, `to`, `before` |
 | `GET /api/admin/feedback`, `PUT /api/admin/feedback/{id}/status` | |
 
 ## An attempt
@@ -257,6 +265,13 @@ draft ──assign──▶ assigned ──cancel──▶ cancelled      (a dra
 
 Chosen by us, **not yet confirmed by the owner**: a case can be started until the closing time and then gets its full 25 minutes;
 the limit counts goes through the whole exam; there is no common score for several cases, only the score of each.
+
+## Administration
+
+`system.html`, `api/system.py`, `api/settings.py`. Three settings can be changed: how long tokens of students are valid, and how long students
+and staff stay signed in. They apply to later tokens and sign-ins. `system_settings` keeps every change; the last row is in force, and without
+one, or if it cannot be read, the environment variables apply. Keys and the choice of the AI stay on the server.
+An organisation can be created and renamed, not switched off or deleted.
 
 ## Analytics
 
