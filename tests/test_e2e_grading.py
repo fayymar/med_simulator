@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from api.auth import STAFF_COOKIE
 from conftest import ADMIN_A
 from exam_ui import field, next_stage, order, sign_in, start_case
-from rubric_tools import CT_IMAGE, SLUG, attempt, criterion, grader, rubric, set_rubric, until
+from rubric_tools import CT_IMAGE, SLUG, attempt, criterion, graded, grader, rubric, set_rubric, until
 
 RUBRIC = rubric(criterion("labs", task_id="task_answer"), criterion("labs", "ct", image=CT_IMAGE, partial_credit="Half"),
                 criterion("final", task_id="diagnosis"), criterion("final", "plan", task_id="treatment_plan", critical=True))
@@ -162,3 +162,29 @@ def test_instructor_sees_the_images_and_results_next_to_the_answers(app, page):
     page.set_viewport_size({"width": 375, "height": 800})
     assert fits(page)
     picture(page, "instructor-images-phone")
+
+
+def test_staff_pages_on_a_small_touch_screen(app, student, _browser):
+    """Fields that do not make an iPhone zoom in, buttons beside each other, whole words."""
+    graded(app, student, RUBRIC)
+    context = _browser.new_context(base_url=app.url, viewport={"width": 320, "height": 568}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    page.app = app
+    page.goto("/admin.html")
+    small = """[...document.querySelectorAll('input:not([type=checkbox]):not([type=file]), textarea, select')]
+        .filter(e => e.offsetWidth && parseFloat(getComputedStyle(e).fontSize) < 16).length"""
+    assert page.evaluate(small) == 0
+    sign_in(page, STAFF_COOKIE, admin_id=ADMIN_A)
+    page.reload()
+    expect(page.locator("#at-logout1")).to_be_visible()
+    first, second = page.locator("#password-link").bounding_box(), page.locator("#at-logout1").bounding_box()
+    assert second["y"] >= first["y"] + first["height"] or second["x"] >= first["x"] + first["width"]
+    page.goto("/password.html")
+    assert page.evaluate(small) == 0
+    page.goto(f"/admin.html#attempt={attempt(app)['id']}")
+    page.reload()
+    name = page.locator(".grade-stage-head span:first-child", has_text="Investigations")
+    expect(name).to_be_visible()
+    one_line = page.locator(".grade-stage-head span:first-child", has_text="History").bounding_box()["height"]
+    assert name.bounding_box()["height"] == one_line
+    context.close()

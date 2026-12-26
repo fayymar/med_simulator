@@ -108,6 +108,7 @@
   .rv-image img{display:block; width:100%; max-height:300px; object-fit:contain; background:#000; border-radius:8px;}
   .rv-report{background:var(--line-soft); border-radius:8px; padding:8px 10px; margin-top:8px;}
   @media (max-width:560px){ .rv-image{grid-template-columns:minmax(0,1fr);} }
+  @media (pointer:coarse){ .field input{font-size:16px;} } /* iPhones zoom into smaller fields */
   .loading{text-align:center; padding:40px; color:var(--muted); font-size:13px;}
 
   .dash-nav{display:flex; overflow-x:auto; gap:8px; background:#fff; border-bottom:1px solid var(--line); padding:0 20px;}
@@ -154,7 +155,7 @@
 <div id="screen-dash">
   <div class="dash-header">
     <div><div class="brand" id="at-dash-brand"></div><div class="who" id="dash-who">—</div></div>
-    <div><a class="logout-btn" id="password-link" style="text-decoration:none;">Change password</a>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end;"><a class="logout-btn" id="password-link" style="text-decoration:none;">Change password</a>
     <button class="logout-btn" onclick="adminLogout()" id="at-logout1"></button></div>
   </div>
   <div class="dash-nav">

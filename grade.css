@@ -8,7 +8,7 @@
 .grade-verdict.fail{background:#fdeaea; color:#7a2424;}
 .grade-note{font-size:12px; color:#5a6b7b; margin-top:4px;}
 .grade-stage{padding:8px 0; border-top:1px solid #e2e8ec;}
-.grade-stage-head{display:flex; gap:10px; align-items:baseline;}
+.grade-stage-head{display:flex; gap:10px; align-items:baseline; overflow-wrap:break-word;}
 .grade-stage-head span:first-child{flex:1; font-weight:600;}
 .grade-stage-head .grade-weight{font-size:12px; color:#5a6b7b;}
 .grade-stage-head b{min-width:44px; text-align:right;}
@@ -29,5 +29,6 @@
 .grade-form input,.grade-form textarea{font:inherit; border:1px solid #b9c9d4; border-radius:9px; padding:8px 10px; box-sizing:border-box;}
 .grade-form textarea{width:100%; min-height:44px; margin-top:4px; resize:vertical;}
 .grade-form input{width:90px; margin-right:8px;}
+@media (pointer:coarse){.grade-form input,.grade-form textarea{font-size:16px;}} /* iPhones zoom into smaller fields */
 .grade-form .err-msg{text-align:left;}
 .grade-revision{border-top:1px solid #edf3f6; padding:8px 0;}

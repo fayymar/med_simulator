@@ -527,3 +527,33 @@ def test_system_pages_keep_accounts_and_the_previous_version_working(sql):
     for role in ("anon", "authenticated"):
         with pytest.raises(Refused, match="permission denied"):
             sql(f"SET ROLE {role}; SELECT * FROM medsim_en.system_settings")
+
+
+def test_a_backup_copy_can_be_put_back(sql, case):
+    """docs/restore-backup.sql"""
+    sql(OLD_DATA + ATTEMPT.format("'{}'"))
+    sql("UPDATE medsim_en.attempts SET status = 'submitted', stage = NULL")
+    sql("INSERT INTO medsim_en.audit_log (action) VALUES ('one'), ('two')")
+    tables = sql("SELECT tablename FROM pg_tables WHERE schemaname = 'medsim_en' ORDER BY 1")
+    sql("CREATE SCHEMA copy; " + "".join(f"CREATE TABLE copy.{t} AS TABLE medsim_en.{t};" for t in tables))
+
+    def rows():
+        return {t: sql(f"SELECT t::text FROM medsim_en.{t} t ORDER BY 1") for t in tables}
+    before = rows()
+    assert before["attempts"] and before["grading_jobs"] and before["case_assets"]
+    restore = (ROOT / "docs" / "restore-backup.sql").read_text(encoding="utf-8").replace("MEDSIM_BACKUP", "copy")
+
+    sql("TRUNCATE medsim_en.attempts CASCADE; UPDATE medsim_en.students SET password_hash = 'x';"
+        "INSERT INTO medsim_en.feedback (message) VALUES ('later')")
+    damaged = rows()
+    sql("CREATE TABLE copy.kept AS TABLE copy.students; DELETE FROM copy.students")
+    with pytest.raises(Refused, match="rows of .* break"):
+        sql(restore)
+    assert rows() == damaged
+
+    sql("INSERT INTO copy.students SELECT * FROM copy.kept; DROP TABLE copy.kept")
+    sql(restore)
+    assert rows() == before
+    sql("INSERT INTO medsim_en.audit_log (action) VALUES ('three')")  # the counter goes on after the last number
+    with pytest.raises(Refused, match="cannot be changed"):
+        sql("UPDATE medsim_en.attempts SET diagnosis = 'x'")

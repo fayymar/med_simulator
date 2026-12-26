@@ -16,6 +16,10 @@ page itself fail.
 Deploy the previous commit; the database can stay as it is. The previous version uses the usual session and token times and lets somebody
 with a temporary password in without asking for a new one.
 
+Tried on 26 December 2026 on a local copy with invented data, back to `87b3d04` and forward again: the pages of the staff, results, a practice case
+begun on the new version, and the hiding of unpublished results worked; no evaluation, score or answer changed. A running attempt of a case with its own questions
+showed the common questions instead, and its own again after going forward: see "Questions of a case" in `architecture.md`.
+
 ## If the only super admin forgets the password
 
 It cannot be reset on the site. Create a hash with `api/tools/generate_accounts.py` and set it with SQL.
