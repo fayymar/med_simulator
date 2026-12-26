@@ -1,0 +1,33 @@
+/* The result of an attempt with scores, the same for students and instructors. */
+.grade{font-size:13px; line-height:1.5; color:#13354d; margin-bottom:20px; overflow-wrap:anywhere;}
+.grade-total{text-align:center; margin-bottom:16px;}
+.grade-total b{font-size:42px; font-weight:800; color:#1a5276; line-height:1.1;}
+.grade-total span{font-size:16px; color:#5a6b7b;}
+.grade-verdict{display:inline-block; border-radius:999px; padding:4px 14px; font-weight:800; font-size:13px;}
+.grade-verdict.pass{background:#dff4ef; color:#0a4a3a;}
+.grade-verdict.fail{background:#fdeaea; color:#7a2424;}
+.grade-note{font-size:12px; color:#5a6b7b; margin-top:4px;}
+.grade-stage{padding:8px 0; border-top:1px solid #e2e8ec;}
+.grade-stage-head{display:flex; gap:10px; align-items:baseline;}
+.grade-stage-head span:first-child{flex:1; font-weight:600;}
+.grade-stage-head .grade-weight{font-size:12px; color:#5a6b7b;}
+.grade-stage-head b{min-width:44px; text-align:right;}
+.grade-bar{height:6px; border-radius:3px; background:#e2e8ec; margin-top:5px; overflow:hidden;}
+.grade-bar i{display:block; height:100%; background:#1a5276;}
+.grade-comment{background:#eaf1f8; border-radius:10px; padding:8px 12px; margin-top:8px; white-space:pre-line;}
+.grade h4{font-size:13px; font-weight:700; margin:16px 0 8px;}
+.grade ul{margin:0; padding-left:20px;}
+.grade-critical{border:1px solid #d99; background:#fdeaea; color:#7a2424; border-radius:12px; padding:10px 14px; margin-top:14px;}
+.grade-critical h4{margin-top:0;}
+.grade details{border:1px solid #d8e4ec; border-radius:12px; padding:0 14px; margin-bottom:8px; background:#fff;}
+.grade summary{cursor:pointer; padding:11px 0; font-weight:700;}
+.grade-criterion{border-top:1px solid #edf3f6; padding:10px 0;}
+.grade-criterion p{margin:0 0 4px;}
+.grade-criterion q{color:#5a6b7b;}
+.grade-criterion .muted{font-size:12px; color:#5a6b7b;}
+.grade-form label{display:block; font-weight:600; margin-top:12px;}
+.grade-form input,.grade-form textarea{font:inherit; border:1px solid #b9c9d4; border-radius:9px; padding:8px 10px; box-sizing:border-box;}
+.grade-form textarea{width:100%; min-height:44px; margin-top:4px; resize:vertical;}
+.grade-form input{width:90px; margin-right:8px;}
+.grade-form .err-msg{text-align:left;}
+.grade-revision{border-top:1px solid #edf3f6; padding:8px 0;}

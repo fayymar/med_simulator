@@ -57,6 +57,7 @@ def _running_app():
     env = {k: v for k, v in os.environ.items() if k not in ("CHAT_MODEL", "GROQ_MODEL", "AI_PROVIDER", "PATIENT_AI", "EVALUATOR_AI")}
     env.update(GROQ_API_KEY="test-key", GROQ_URL=f"{groq.url}/openai/v1/chat/completions",
                SUPABASE_URL=db.url, SUPABASE_SERVICE_KEY="sb_secret_test", SUPABASE_SCHEMA="medsim_en", COOKIE_SECURE="0", STARTS_PER_HOUR="1000", EXPIRY_CHECK_SECONDS="1",
+               GRADING_CHECK_SECONDS="0.2", GRADING_WAIT_SECONDS="8", GRADING_RETRY_SECONDS="0.1,0.1",
                NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost")
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", str(port),

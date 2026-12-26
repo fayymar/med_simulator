@@ -5,6 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Instructor Panel — Patient Simulator</title>
+<link rel="stylesheet" href="grade.css">
+<script src="grade.js"></script>
+<script src="staff.js"></script>
 <style>
   :root{
     --blue:#1a5276; --blue-dark:#0d3d60; --blue-900:#083554;
@@ -72,6 +75,7 @@
   .attempt-row{display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:10px; cursor:pointer;}
   .attempt-row:hover{border-color:#b5d4f4;}
   .attempt-title{font-weight:700; font-size:13.5px; color:var(--blue-900);}
+  .attempt-score{font-size:12px; font-weight:700; color:var(--blue-900); text-align:right;}
   .attempt-date{font-size:11.5px; color:var(--muted); margin-top:2px;}
 
   /* REVIEW (attempt detail) */
@@ -94,7 +98,7 @@
   .rv-chat-line b{color:var(--blue);}
   .loading{text-align:center; padding:40px; color:var(--muted); font-size:13px;}
 
-  .dash-nav{display:flex; gap:8px; background:#fff; border-bottom:1px solid var(--line); padding:0 20px;}
+  .dash-nav{display:flex; overflow-x:auto; gap:8px; background:#fff; border-bottom:1px solid var(--line); padding:0 20px;}
   .dash-nav-btn{background:none; border:0; border-bottom:2px solid transparent; padding:12px 6px; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer; display:flex; align-items:center; gap:6px;}
   .dash-nav-btn.active{color:var(--blue); border-bottom-color:var(--blue);}
   .fb-badge{background:var(--danger); color:#fff; font-size:10px; font-weight:800; border-radius:10px; padding:1px 6px;}
@@ -142,6 +146,9 @@
   </div>
   <div class="dash-nav">
     <button class="dash-nav-btn active" id="navtab-students" onclick="switchDashTab('students')"></button>
+    <a class="dash-nav-btn" href="groups.html" style="text-decoration:none;">Groups</a>
+    <a class="dash-nav-btn" href="exams.html" style="text-decoration:none;">Exams</a>
+    <a class="dash-nav-btn" href="analytics.html" style="text-decoration:none;">Analytics</a>
     <a class="dash-nav-btn" href="cases.html" style="text-decoration:none;">Cases</a>
     <button class="dash-nav-btn" id="navtab-feedback" onclick="switchDashTab('feedback')"><span id="at-nav-fb-text"></span> <span class="fb-badge" id="fb-badge" style="display:none;"></span></button>
   </div>
@@ -195,6 +202,9 @@
       <button class="reset-pass-btn" id="annul-btn" style="margin-bottom:20px;"></button>
       <div class="empty-msg" id="attempt-unfinished" style="display:none;"></div>
       <div id="attempt-work">
+      <div id="at-publish" class="reset-pass-box"></div>
+      <div id="at-grading" class="reset-pass-box"></div>
+      <div id="at-grade"></div>
 
       <div class="points-section">
         <div class="points-title good" id="at-positive-title"></div>
@@ -204,6 +214,8 @@
         <div class="points-title bad" id="at-negative-title"></div>
         <div id="at-negative"></div>
       </div>
+      <div id="at-more"></div>
+      <div id="at-correct"></div>
 
       <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--line);">
         <h3 style="font-size:14px; margin-bottom:14px; color:var(--blue-900);" id="at-details-title"></h3>
@@ -225,7 +237,7 @@ async function api(path, body, method = 'POST'){
   const data = await res.json();
   if(!res.ok){
     if(res.status === 401) showLogin();
-    throw new Error(data.detail || `HTTP ${res.status}`);
+    throw Object.assign(new Error(data.detail || `HTTP ${res.status}`), {code: data.code});
   }
   return data;
 }
@@ -262,7 +274,11 @@ en: {
   issue_all_done: 'Tokens issued: {n}. The file is the only copy: keep it safe and hand the tokens out one by one.',
   download_again: 'Download the file again', request_failed: 'The request failed',
   token_states: { active: '', revoked: 'access revoked', expired: 'token expired' }, uses_password: 'signs in with a password',
-  review_pending: 'The AI review is not ready yet',
+  review_pending: 'The AI review is not ready yet', reviews_failed: 'reviews that failed: {n}',
+  review_failed: 'The AI review could not be made (tries: {n}): {e}.', review_again: 'Try the review again',
+  scores_title: 'Correct the scores', scores_note: 'The total and the pass are counted from the scores of the stages. The scores of the AI and every earlier correction are kept.',
+  score_comment: 'Comment for the student', score_general: 'General comment for the student', score_reason: 'Reason for the correction (only the staff see it)',
+  score_save: 'Save the correction', score_ai: 'AI: {n}', score_history: 'Corrections', score_original: 'The AI gave {n}',
   no_attempts: 'This student has no attempts yet', load_attempts_failed: 'Failed to load attempts',
   case_default: 'Case', load_attempt_failed: 'Failed to load attempt',
   no_positive: 'No points noted', no_negative: 'No mistakes noted',
@@ -273,6 +289,8 @@ en: {
   sec: 'sec', diagnosis_lbl: 'Diagnosis', treatment_lbl: 'Management',
   ended_timeout: ', time ran out', ended_annulled: ', annulled',
   in_progress: 'In progress', in_progress_note: 'The student has not finished yet: the answers appear here when the work is submitted.',
+  exam: 'Exam', exam_case: 'case', exam_published: 'The student can see this result.', exam_hidden: 'The student cannot see this result yet.',
+  exam_publish: 'Publish this result', exam_early: 'Some students can still take this exam, and the result shows the expected answers. Publish it now?',
   annulled: 'Annulled', annul_btn: 'Annul this attempt',
   annul_prompt: 'Annul this attempt? It will no longer count, but its answers are kept. An unfinished attempt ends now, and the student can start again. Give the reason (the student will see it):',
   detail_anamnesis: '💬 History taking', detail_exam: '🩺 Physical examination', detail_prelim: '📋 Preliminary diagnosis',
@@ -435,7 +453,7 @@ async function loadStudents(){
         <div class="student-avatar">${escapeHtml((s.login||'?').replace(/\D/g,'').slice(-2) || '?')}</div>
         <div class="student-info">
           <div class="student-name">${escapeHtml(s.login)}</div>
-          <div class="student-meta">${studentState(s)}</div>
+          <div class="student-meta">${[escapeHtml(s.groups.join(', ')), studentState(s), s.reviews_failed ? UI_T.reviews_failed.replace('{n}', s.reviews_failed) : ''].filter(Boolean).join(' · ')}</div>
         </div>
         <div class="student-count">${s.cases_completed}</div>
       </div>
@@ -458,16 +476,6 @@ function showIssueAll(){
   const btn = document.getElementById('issue-all-btn');
   btn.style.display = n ? '' : 'none';
   btn.textContent = UI_T.issue_all_btn.replace('{n}', n);
-}
-
-function downloadTokens(issued){
-  // A cell that starts with = + - @ could run as a formula in a spreadsheet.
-  const cell = v => `"${String(v).replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""')}"`;
-  const rows = [['student_id', 'access_token', 'valid_until'], ...issued.map(i => [i.login, i.token, i.expires_at.slice(0, 10)])];
-  const url = URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'], {type:'text/csv'}));
-  const a = Object.assign(document.createElement('a'), {href: url, download: 'access-tokens.csv'});
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 async function issueAllTokens(){
@@ -566,9 +574,9 @@ async function loadStudentAttempts(){
       <div class="attempt-row" onclick="openAttempt('${a.id}')">
         <div>
           <div class="attempt-title">${escapeHtml(a.case_title) || UI_T.case_default}</div>
-          <div class="attempt-date">${attemptDate(a)}</div>
+          <div class="attempt-date">${escapeHtml(attemptDate(a))}</div>
         </div>
-
+        <div class="attempt-score">${a.voided_at ? '' : a.status==='submitted' ? UI_T.review_pending : Grade.short(a)}</div>
       </div>
     `).join('');
   }catch(e){
@@ -588,7 +596,7 @@ function backToStudent(){
 function attemptDate(a){
   const date = new Date(a.finished_at || a.started_at).toLocaleDateString(UI_T.date_locale);
   const level = a.difficulty ? ` · ${a.difficulty[0].toUpperCase()}${a.difficulty.slice(1)}` : '';
-  return date + level + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
+  return date + level + (a.exam ? ` · ${UI_T.exam}: ${a.exam.title}, ${UI_T.exam_case} ${a.exam.number}` : '') + (a.status==='in_progress' ? ` · ${UI_T.in_progress}` : '') + (a.voided_at ? ` · ${UI_T.annulled}` : '');
 }
 
 async function annulAttempt(attemptId){
@@ -628,6 +636,8 @@ function renderAttempt(a){
   document.getElementById('attempt-unfinished').style.display = a.status==='in_progress' ? '' : 'none';
 
   const ev = a.evaluation || {};
+  showGrading(a);
+  showPublication(a);
 
   document.getElementById('at-positive').innerHTML = (ev.positive_points||[]).length
     ? ev.positive_points.map(p=>`<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
@@ -661,6 +671,81 @@ function renderAttempt(a){
   `;
 }
 
+// ── GRADE ─────────────────────────────────────────────
+function showGrading(a){
+  document.getElementById('at-grade').innerHTML = Grade.summary(a);
+  document.getElementById('at-more').innerHTML = Grade.details(a, true);
+  const failed = a.status==='submitted' && !a.voided_at && a.grading?.state==='failed';
+  document.getElementById('at-grading').innerHTML = !failed ? '' : `<div class="point-item bad">${
+    escapeHtml(UI_T.review_failed.replace('{n}', a.grading.tries).replace('{e}', a.grading.last_error))}</div>
+    <button class="reset-pass-btn" id="review-again-btn">${UI_T.review_again}</button>`;
+  if(failed) document.getElementById('review-again-btn').onclick = e => reviewAgain(e.target, a.id);
+
+  const box = document.getElementById('at-correct');
+  if(!a.grade){ box.innerHTML = ''; return; }
+  const stages = a.grade.stages.filter(s => s.score!==null);
+  box.innerHTML = `<div class="grade">
+    ${a.voided_at ? '' : `<details><summary>${UI_T.scores_title}</summary><form class="grade-form" id="grade-form">
+      <div class="grade-note">${UI_T.scores_note}</div>
+      ${stages.map(s => `<label>${escapeHtml(s.name)}<br>
+        <input type="number" name="score-${s.id}" min="0" max="100" step="0.1" required value="${s.score}">${UI_T.score_ai.replace('{n}', a.evaluation.scores[s.id])}</label>
+        <textarea name="comment-${s.id}" maxlength="5000" aria-label="${escapeHtml(s.name)}: ${UI_T.score_comment}" placeholder="${UI_T.score_comment}">${escapeHtml(s.comment)}</textarea>`).join('')}
+      <label>${UI_T.score_general}<textarea name="comment" maxlength="5000">${escapeHtml(a.grade.comment)}</textarea></label>
+      <label>${UI_T.score_reason}<textarea name="reason" maxlength="2000" required></textarea></label>
+      <button class="primary-btn" type="submit" style="margin:12px 0;">${UI_T.score_save}</button><div class="err-msg" role="alert"></div>
+    </form></details>`}
+    ${a.revisions.length ? `<h4>${UI_T.score_history}</h4><div class="grade-note">${UI_T.score_original.replace('{n}', a.evaluation.total)}</div>
+      ${a.revisions.map(r => `<div class="grade-revision"><b>${r.before.total} → ${r.after.total}</b> · ${escapeHtml(r.by)} · ${new Date(r.created_at).toLocaleString(UI_T.date_locale)}
+        <div>${stages.filter(s => r.before.scores[s.id]!==r.after.scores[s.id]).map(s => `${escapeHtml(s.name)}: ${r.before.scores[s.id]} → ${r.after.scores[s.id]}`).join('; ')}</div>
+        <div>${escapeHtml(r.reason)}</div></div>`).join('')}` : ''}
+  </div>`;
+  const form = document.getElementById('grade-form');
+  if(form) form.onsubmit = e => { e.preventDefault(); correctGrade(form, a, stages); };
+}
+
+// The result of an exam is hidden from the student until it is published, and again after a correction.
+function showPublication(a){
+  const box = document.getElementById('at-publish');
+  if(!a.exam || a.status!=='completed' || a.voided_at){ box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="grade-note">${a.published_at ? UI_T.exam_published : UI_T.exam_hidden}</div>
+    ${a.published_at ? '' : `<button class="reset-pass-btn" id="publish-btn">${UI_T.exam_publish}</button>`}`;
+  if(!a.published_at) document.getElementById('publish-btn').onclick = e => publishResult(e.target, a);
+}
+
+async function publishResult(button, a, early = false){
+  button.disabled = true;
+  try{
+    await api(`/exams/${a.exam.exam_id}/publish`, {attempt_ids: [a.id], early});
+    await openAttempt(a.id);
+  }catch(e){
+    button.disabled = false;
+    if(e.code !== 'early') alert(e.message || UI_T.request_failed);
+    else if(confirm(UI_T.exam_early)) await publishResult(button, a, true);
+  }
+}
+
+async function correctGrade(form, a, stages){
+  const value = name => form.elements[name].value;
+  const button = form.querySelector('button'), error = form.querySelector('.err-msg');
+  button.disabled = true; error.textContent = '';
+  try{
+    await api(`/attempts/${a.id}/grade`, {number: a.revisions.length, comment: value('comment'), reason: value('reason'),
+      scores: Object.fromEntries(stages.map(s => [s.id, Number(value(`score-${s.id}`))])),
+      comments: Object.fromEntries(stages.map(s => [s.id, value(`comment-${s.id}`)]))});
+    await Promise.all([openAttempt(a.id), loadStudentAttempts()]);
+  }catch(e){
+    error.textContent = e.message || UI_T.request_failed;
+    button.disabled = false;
+  }
+}
+
+async function reviewAgain(button, attemptId){
+  button.disabled = true;
+  try{ await api(`/attempts/${attemptId}/review-again`, {}); }
+  catch(e){ alert(e.message || UI_T.request_failed); }
+  await openAttempt(attemptId);
+}
+
 // ── INIT ──────────────────────────────────────────────
 (function init(){
   translateAdminPage();
@@ -670,7 +755,14 @@ function renderAttempt(a){
   document.getElementById('issue-token-btn').textContent = UI_T.issue_btn;
   document.getElementById('revoke-token-btn').textContent = UI_T.revoke_btn;
   document.getElementById('reset-pass-btn').textContent = UI_T.reset_pass_btn;
-  api('/me').then(enterDashboard).catch(()=>{});
+  api('/me').then(async admin => {
+    await enterDashboard(admin);
+    const linked = location.hash.match(/^#attempt=([\w-]+)$/); // from the page of an exam
+    if(!linked) return;
+    history.replaceState(null, '', location.pathname);
+    await openStudent((await api(`/attempts/${linked[1]}`)).student_id);
+    await openAttempt(linked[1]);
+  }).catch(()=>{});
   document.addEventListener('keydown', e => {
     if(e.key !== 'Enter') return;
     if(document.getElementById('screen-login').style.display !== 'none'){

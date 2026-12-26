@@ -5,6 +5,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Patient Simulator — clinical training platform</title>
+  <link rel="stylesheet" href="grade.css">
+  <script src="grade.js"></script>
   <style>
     :root{
       --blue:#1a5276; --blue-dark:#0d3d60; --blue-900:#083554;
@@ -279,6 +281,7 @@
     .cab-attempt{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; margin-bottom:10px;}
     .cab-attempt-info{display:flex; flex-direction:column; gap:3px;}
     .cab-attempt-title{color:var(--blue-900); font-weight:700; font-size:14px;}
+    .cab-attempt-score{color:var(--blue-900); font-size:12px; font-weight:700; text-align:right;}
     .cab-attempt-date{color:var(--muted); font-size:12px;}
     @media(max-width:640px){.cabinet-overlay{padding:16px 10px;} .cabinet-shell{padding:20px 16px 24px; border-radius:20px;} .cabinet-greeting h1{font-size:22px;} .metric-grid{grid-template-columns:1fr 1fr;} .cabinet-top{gap:8px;} .cabinet-top .brand-mark{width:38px; height:38px; border-radius:11px;} .cabinet-top .brand-title{font-size:15px !important;} .cabinet-logout{font-size:12px; padding:7px 10px; white-space:nowrap;} .profile-page-title{font-size:20px; margin:14px 0 18px;}}
 
@@ -593,6 +596,11 @@
       <div class="metric"><span data-key="m_time">Practice time</span><b id="cab-time">—</b></div>
     </div>
 
+    <div class="case-picker" id="cab-exams" style="display:none; margin-top:8px;">
+      <h3>Exams</h3>
+      <div id="cab-exams-list"></div>
+    </div>
+
     <button class="primary-btn green cabinet-start-btn" onclick="startCase()" data-key="cab_start">Start new case →</button>
 
     <div class="case-picker" id="case-picker" style="display:none;">
@@ -623,6 +631,8 @@
       <h1 class="profile-page-title" id="rv-title" style="margin-bottom:2px;">—</h1>
       <div style="color:var(--muted); font-size:13px; margin-bottom:20px;" id="rv-date">—</div>
 
+      <div id="rv-grade"></div>
+
       <div class="points-section">
         <div class="points-title good">✅ What was done well</div>
         <div class="points-list" id="rv-positive"></div>
@@ -632,6 +642,7 @@
         <div class="points-title bad">⚠️ What was missed or done incorrectly</div>
         <div class="points-list" id="rv-negative"></div>
       </div>
+      <div id="rv-more"></div>
 
       <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--line);">
         <h3 style="font-size:14px; margin-bottom:14px; color:var(--blue-900);">Attempt details</h3>
@@ -717,7 +728,7 @@ async function api(path, body) {
   });
   if (res.status === 401 && currentLogin) location.reload(); // the session has ended
   const data = await res.json();
-  if (!res.ok) throw Object.assign(new Error(data.detail || `HTTP ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.detail || `HTTP ${res.status}`), { status: res.status, code: data.code });
   return data;
 }
 
@@ -854,6 +865,10 @@ async function showCabinet(login) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showFb); else showFb();
   document.getElementById('cab-history-list').innerHTML = '<div class="cab-loading" data-key="cab_loading">Loading...</div>';
 
+  showExams().catch(() => {
+    document.getElementById('cab-exams').style.display = 'block';
+    document.getElementById('cab-exams-list').innerHTML = '<div class="cab-empty">Failed to load your exams. Please reload the page.</div>';
+  });
   try {
     const data = await api('/attempts');
     const stats = data.stats || {};
@@ -864,9 +879,9 @@ async function showCabinet(login) {
 
     const listEl = document.getElementById('cab-history-list');
     const unfinished = (data.unfinished || []).map(a => `
-        <div class="cab-attempt unfinished" onclick="location.href='exam.html?attempt=${a.id}'" style="cursor:pointer;">
+        <div class="cab-attempt unfinished" onclick="location.href='exam.html?${a.exam ? `exam=${a.exam.exam_id}` : `attempt=${a.id}`}'" style="cursor:pointer;">
           <div class="cab-attempt-info">
-            <div class="cab-attempt-title">${escapeHtml(a.teaser)}</div>
+            <div class="cab-attempt-title">${escapeHtml(a.exam ? `${a.exam.title}, case ${a.exam.number} of ${a.exam.of}` : a.teaser)}</div>
             <div class="cab-attempt-date">${a.paused ? 'Paused' : 'In progress, the clock is running'} · ${Math.ceil(a.total_left / 60)} min left</div>
           </div>
           <div class="case-card-go">Continue →</div>
@@ -878,8 +893,9 @@ async function showCabinet(login) {
         <div class="cab-attempt" onclick="openReviewScreen('${a.id}')" style="cursor:pointer;">
           <div class="cab-attempt-info">
             <div class="cab-attempt-title">${escapeHtml(a.case_title || 'Case')}</div>
-            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${levelName(a)}${a.voided_at ? ' · Annulled' : ''}</div>
+            <div class="cab-attempt-date">${formatCabDate(a.finished_at)}${levelName(a)}${a.exam ? ` · Exam: ${escapeHtml(a.exam.title)}` : ''}${a.voided_at ? ' · Annulled' : ''}</div>
           </div>
+          <div class="cab-attempt-score">${a.voided_at ? '' : a.status === 'submitted' ? (a.exam ? 'Not published yet' : 'Result not ready') : Grade.short(a)}</div>
         </div>
       `).join('');
     }
@@ -887,6 +903,28 @@ async function showCabinet(login) {
     document.getElementById('cab-history-list').innerHTML = `<div class="cab-empty">${T.en.cab_error}</div>`;
   }
 
+}
+
+// ── EXAMS ─────────────────────────────────────────────
+const EXAM_STATES = { assigned: 'Not open yet', not_started: 'Open', in_progress: 'In progress', submitted: 'Submitted. The results are not published yet', published: 'Results published',
+  expired: 'Closed. You did not take it', incomplete: 'Closed. Not all cases were taken' };
+const examTime = (iso, timeZone) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone });
+
+async function showExams() {
+  const exams = await api('/exams');
+  document.getElementById('cab-exams').style.display = exams.length ? 'block' : 'none';
+  document.getElementById('cab-exams-list').innerHTML = exams.map(e => {
+    const go = e.current ? 'Continue →' : e.next ? (e.next.number > 1 ? 'Next case →' : 'Open →') : '';
+    return `
+      <div class="case-card" ${go ? `onclick="location.href='exam.html?exam=${e.id}'"` : 'style="cursor:default"'}>
+        <div>
+          <div class="case-card-spec">${escapeHtml(e.cancelled ? 'Cancelled' : EXAM_STATES[e.state])}</div>
+          <div class="case-card-teaser">${escapeHtml(e.title)}</div>
+          <div class="cab-attempt-date">${examTime(e.opens_at, e.timezone)} – ${examTime(e.closes_at, e.timezone)} (${escapeHtml(e.timezone)}) · cases: ${e.cases}, ${e.minutes_per_case} min each</div>
+        </div>
+        <div class="case-card-go">${go}</div>
+      </div>`;
+  }).join('');
 }
 
 // ── REVIEW PAST ATTEMPT ───────────────────────────────
@@ -899,22 +937,48 @@ async function openReviewScreen(attemptId) {
 
   try {
     const a = await api(`/attempts/${attemptId}`);
+    openedReview = attemptId;
     renderReview(a);
-    if (a.status === 'submitted' && !a.voided_at) { // the work is saved, but the AI review failed at the time
-      showReviewPoints([], []);
-      document.getElementById('rv-positive').textContent = 'The review is being prepared...';
-      const { evaluation } = await api(`/attempts/${attemptId}/review`, {}).catch(e => ({ evaluation: e }));
-      if (evaluation instanceof Error) document.getElementById('rv-positive').textContent = evaluation.message;
-      else showReviewPoints(evaluation.positive_points, evaluation.negative_points);
-    }
+    if (a.status === 'submitted' && !a.voided_at) await waitForReview(a);
   } catch (e) {
-    document.getElementById('review-loading').textContent = 'Could not load the attempt';
+    document.getElementById('review-loading').textContent = e.code === 'exam_open' ? e.message : 'Could not load the attempt';
+  }
+}
+
+let openedReview = null;  // the attempt on the screen
+// The work is saved, but the review is still being made, or it failed: then opening it asks for another try.
+async function waitForReview(a) {
+  const say = text => {
+    document.getElementById('rv-positive').textContent = text;
+    document.getElementById('rv-negative').textContent = '';
+  };
+  say('The review is being prepared...');
+  for (let body = { retry: true }; openedReview === a.id; body = {}) {
+    try {
+      const review = await api(`/attempts/${a.id}/review`, body);
+      if (openedReview === a.id) showReview(review);
+      return;
+    } catch (e) {
+      if (e.code !== 'pending') {
+        if (openedReview === a.id) say(e.status ? e.message : T.en.err_conn);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
   }
 }
 
 function closeReviewScreen() {
+  openedReview = null;
   document.getElementById('review-screen').style.display = 'none';
   document.getElementById('cabinet-screen').style.display = 'flex';
+}
+
+function showReview(a) {
+  const ev = a.evaluation || {};
+  document.getElementById('rv-grade').innerHTML = Grade.summary(a);
+  document.getElementById('rv-more').innerHTML = Grade.details(a);
+  showReviewPoints(ev.positive_points || [], ev.negative_points || []);
 }
 
 function showReviewPoints(positive, negative) {
@@ -934,8 +998,7 @@ function renderReview(a) {
   document.getElementById('rv-date').textContent = formatCabDate(a.finished_at) + levelName(a)
     + (a.voided_at ? `. Annulled by an instructor: ${a.void_reason}` : '');
 
-  const ev = a.evaluation || {};
-  showReviewPoints(ev.positive_points || [], ev.negative_points || []);
+  showReview(a);
 
   const blocks = a.blocks || {};
   const anamnesis = blocks.anamnesis || {};

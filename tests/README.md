@@ -23,12 +23,22 @@ python -m pytest
 | `test_editor.py` | The case editor: versions, approval, checks before publishing, rubric, images, who may do what |
 | `test_word_import.py` | Word files: dangerous ones are refused, and only what the document says gets into the draft |
 | `test_e2e_editor.py` | The case editor in a browser |
+| `test_scoring.py` | Scores by a rubric: arithmetic, what needs no AI, which answers of the AI are refused |
+| `test_grading.py` | The queue: failures, restarts, retries; corrections by instructors; results of exams |
+| `test_e2e_grading.py` | Scores and corrections in a browser |
+| `test_roster.py` | Anonymous IDs, groups, CSV files, who may practise which case |
+| `test_exams.py` | Exams: window, order, attempts allowed, exceptions, warnings, publication, other organisations |
+| `test_e2e_exams.py` | Groups, exams and access to practice in a browser |
+| `test_analytics.py` | Figures against attempts worked out by hand, filters, CSV and Excel files, other organisations |
+| `test_e2e_analytics.py` | The analytics page in a browser |
 | `test_api_baseline.py` | Pages and sign-in with a password |
 | `test_ai_provider.py` | The switch between Groq and Claude Haiku |
 | `test_migrations.py` | The SQL files on a temporary PostgreSQL; skipped if it is not installed |
 | `test_e2e_baseline.py` | Student and instructor journeys in a browser |
 
 Nobody waits 25 minutes: `pass_time` moves the start of the clock back in the fake database.
+
+A class of 50 at once on a test copy of the site: `load/README.md`. It is not part of `pytest`.
 
 The files do not depend on each other, so they can run in parallel, one `pytest` per file.
 

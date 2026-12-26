@@ -37,6 +37,12 @@ async def load(version_id: str) -> dict:
     return _versions[version_id]
 
 
+async def load_rubric(version_id: str) -> dict:
+    """The rubric of a published version, or None if it has none. Kept apart from the content: only the grader needs it."""
+    rubric = (await db.select_one("case_versions", "rubric", id=db.eq(version_id)))["rubric"]
+    return rubric if rubric and rubric["criteria"] else None
+
+
 # ── Written tasks ────────────────────────────────────
 def _task(task_id: str, label: str, placeholder: str = "Your answer...") -> dict:
     return {"id": task_id, "label": label, "placeholder": placeholder}

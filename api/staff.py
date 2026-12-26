@@ -1,10 +1,12 @@
 """What staff can do. An instructor sees one organisation, a super admin all of them."""
+from collections import Counter
 from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import attempts as work, auth, cases, config, db
+from . import attempts as work, auth, cases, config, db, exams, grading, scoring
+from .authoring import STAGE_NAMES
 from .student import RESULT_FIELDS, asset_response
 from .web import as_text, as_uuid, limiter, read_json
 
@@ -59,21 +61,33 @@ async def scoped(staff: dict, table: str, row_id, name: str, columns: str = "*")
 async def students(request: Request):
     staff = await auth.require_staff(request)
     rows = await db.select("students", "id,login,must_change_password", order="login", **scope(staff))
-    attempts = await db.select("attempts", "student_id", status="in.(submitted,completed)", voided_at="is.null",
+    attempts = await db.select_all("attempts", "id,student_id,status", status="in.(submitted,completed)", voided_at="is.null",
                                **scope(staff))
-    tokens = await db.select("student_tokens", "student_id,issued_at,expires_at,last_used_at,revoked_at",
-                             order="issued_at")
-    latest = {t["student_id"]: t for t in tokens}
-    counts = {}
-    for a in attempts:
-        counts[a["student_id"]] = counts.get(a["student_id"], 0) + 1
+    failed = {j["attempt_id"] for j in await db.select("grading_jobs", "attempt_id", state="eq.failed")}
+    tokens = await db.select_all("student_tokens", "student_id,issued_at,expires_at,last_used_at,revoked_at")
+    latest = {t["student_id"]: t for t in sorted(tokens, key=lambda t: t["issued_at"])}
+    groups = await group_names([s["id"] for s in rows])
+    counts = Counter(a["student_id"] for a in attempts)
+    failures = Counter(a["student_id"] for a in attempts if a["status"] == "submitted" and a["id"] in failed)
     return [{
         "id": s["id"],
         "login": s["login"],
         "must_change_password": bool(s["must_change_password"]) and s["id"] not in latest,
-        "cases_completed": counts.get(s["id"], 0),
+        "cases_completed": counts[s["id"]],
+        "reviews_failed": failures[s["id"]],
         "token": token_status(latest.get(s["id"])),
+        "groups": groups.get(s["id"], []),
     } for s in rows]
+
+
+async def group_names(student_ids: list) -> dict:
+    """{student ID: [names of the groups]}"""
+    members = await db.select_in("group_members", "student_id", student_ids)
+    names = {g["id"]: g["name"] for g in await db.select_in("groups", "id", {m["group_id"] for m in members}, "id,name")}
+    result = {}
+    for m in sorted(members, key=lambda m: names[m["group_id"]]):
+        result.setdefault(m["student_id"], []).append(names[m["group_id"]])
+    return result
 
 
 def token_status(token) -> dict:
@@ -117,7 +131,9 @@ async def issue_tokens(request: Request, response: Response):
     await db.insert("student_tokens", [{
         "student_id": s["id"], "token_hash": auth.digest(auth.normalize_token(token)), "issued_by": staff["id"],
         "issued_at": now.isoformat(), "expires_at": expires_at} for s, token in issued])
-    return {"expires_at": expires_at, "tokens": [{"login": s["login"], "token": token} for s, token in issued]}
+    groups = await group_names(ids)
+    return {"expires_at": expires_at, "tokens": [
+        {"login": s["login"], "groups": groups.get(s["id"], []), "token": token} for s, token in issued]}
 
 
 @router.post("/students/{student_id}/revoke-token")
@@ -152,18 +168,71 @@ async def student_attempts(student_id: str, request: Request):
     staff = await auth.require_staff(request)
     student = await scoped(staff, "students", student_id, "student", "id,organization_id")
     rows = await db.select("attempts", "id,case_title,status,started_at,finished_at,duration_seconds,voided_at,"
-                           "difficulty,allocation",
+                           "difficulty,allocation,score,passed,mode,published_at,exam_run_id,exam_case_id",
                            student_id=db.eq(student["id"]), order="started_at.desc", **scope(staff))
+    places = await exams.places(rows)
     # Unfinished attempts from before phase 2 have no clock and never end: they are not shown.
-    return [{k: v for k, v in a.items() if k != "allocation"} for a in rows
+    return [{**{k: v for k, v in a.items() if k not in ("allocation", "exam_run_id", "exam_case_id")},
+             "exam": places.get(a["id"])} for a in rows
             if a["status"] != "in_progress" or work.has_clock(a)]
 
 
 @router.get("/attempts/{attempt_id}")
 async def attempt_detail(attempt_id: str, request: Request):
     staff = await auth.require_staff(request)
-    return {k: v for k, v in (await scoped(staff, "attempts", attempt_id, "attempt")).items()
-            if k in (*RESULT_FIELDS.split(","), "started_at", "student_id")}
+    attempt = await scoped(staff, "attempts", attempt_id, "attempt")
+    corrections = await grading.revisions(attempt["id"])
+    ids = {c["admin_id"] for c in corrections}
+    logins = {a["id"]: a["login"] for a in await db.select("admins", "id,login", id=db.is_in(ids))} if ids else {}
+    return {**{k: attempt.get(k) for k in (*RESULT_FIELDS.split(","), "started_at", "student_id")},
+            "exam": (await exams.places([attempt])).get(attempt["id"]),
+            "grade": grading.in_force(attempt, corrections),
+            "revisions": [{**{k: c[k] for k in ("number", "created_at", "before", "after", "comments", "comment", "reason")},
+                           "by": logins.get(c["admin_id"], "")} for c in corrections],
+            "grading": await db.select_one("grading_jobs", "state,tries,due_at,last_error", attempt_id=db.eq(attempt["id"]))}
+
+
+@router.post("/attempts/{attempt_id}/review-again")
+async def review_again(attempt_id: str, request: Request):
+    """Puts an evaluation that has failed for good into the queue again."""
+    staff = await auth.require_staff(request)
+    attempt = await scoped(staff, "attempts", attempt_id, "attempt", "id,organization_id,voided_at")
+    if attempt["voided_at"] or not await grading.retry(attempt["id"]):
+        raise HTTPException(409, "This review is not waiting for another try. Reload the page to see its state.")
+    return {"ok": True}
+
+
+@router.post("/attempts/{attempt_id}/grade")
+async def correct_grade(attempt_id: str, request: Request):
+    """`{number, scores: {stage: 0-100}, comments: {stage: text}, comment, reason}`: an instructor's correction.
+
+    `number` is that of the last correction the instructor has seen (0: none). The total and the pass follow from the
+    weights and the pass mark the attempt began with. The AI's evaluation and earlier corrections stay as they are.
+    """
+    staff = await auth.require_staff(request)
+    data = await read_json(request)
+    attempt = await scoped(staff, "attempts", attempt_id, "attempt")
+    if attempt["status"] != "completed" or attempt["score"] is None or attempt["voided_at"]:
+        raise HTTPException(409, "This attempt has no scores to correct")
+    evaluation, corrections = attempt["evaluation"], await grading.revisions(attempt["id"])
+    if data.get("number") != len(corrections):
+        raise HTTPException(409, "A colleague has corrected this grade meanwhile. Reload the page to see it.")
+    before = corrections[-1]["after"] if corrections else {k: evaluation[k] for k in ("scores", "total", "passed")}
+    scores, comments = data.get("scores"), data.get("comments")
+    if not isinstance(scores, dict) or set(scores) != set(before["scores"]) \
+            or not all(type(s) in (int, float) and 0 <= s <= 100 and round(s, 1) == s for s in scores.values()):
+        raise HTTPException(400, "Each stage needs a score from 0 to 100 with at most one decimal")
+    if not isinstance(comments, dict) or not set(comments) <= set(STAGE_NAMES):
+        raise HTTPException(400, "Invalid comments")
+    comments = {stage: as_text(text, "comment", 5000).strip() for stage, text in comments.items()}
+    reason = as_text(data.get("reason"), "reason", 2000).strip()
+    if not reason:
+        raise HTTPException(400, "Give a reason for the correction")
+    after = {"scores": scores, **scoring.total(scores, evaluation["weights"], evaluation["passing_threshold"])}
+    await db.call("revise_grade", p_attempt=attempt["id"], p_number=len(corrections) + 1, p_admin=staff["id"],
+                  p_before=before, p_after=after, p_comments={s: t for s, t in comments.items() if t},
+                  p_comment=as_text(data.get("comment"), "comment", 5000).strip(), p_reason=reason)
+    return {"ok": True}
 
 
 @router.post("/attempts/{attempt_id}/annul")
@@ -178,6 +247,7 @@ async def annul(attempt_id: str, request: Request):
         if attempt.get("voided_at"):
             return {"ok": True}
         await auth.audit(staff, "attempt_annulled", attempt["organization_id"], attempt=attempt["id"], reason=reason)
+        void = {"voided_at": auth.now().isoformat(), "voided_by": staff["id"], "void_reason": reason}
         if attempt["status"] == "in_progress":
             if not work.has_clock(attempt):
                 raise HTTPException(409, "This attempt was started on an earlier version of the site")
@@ -188,9 +258,10 @@ async def annul(attempt_id: str, request: Request):
             end = work.used(attempt, now)
             while attempt["stage"]:
                 work.close_stage(attempt, case, end, "annulled")
-            await work.save(attempt, case)
-        await db.update("attempts", {"voided_at": auth.now().isoformat(), "voided_by": staff["id"],
-                                     "void_reason": reason}, id=db.eq(attempt["id"]))
+            await work.save(attempt, case, **void)  # at once: otherwise the queue would evaluate it
+        else:
+            await db.update("attempts", void, id=db.eq(attempt["id"]))
+        await db.update("grading_jobs", {"state": "cancelled"}, attempt_id=db.eq(attempt["id"]), state="in.(pending,failed)")
     return {"ok": True}
 
 

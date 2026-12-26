@@ -101,7 +101,7 @@ def test_student_list(app, student, staff):
     finish(student, start(app, student))
     start(app, student)  # not finished: not counted
     assert staff.get("/api/admin/students").json() == [
-        {"id": STUDENT_A, "login": "STU-901", "must_change_password": False, "cases_completed": 1, "token": None}]
+        {"id": STUDENT_A, "login": "STU-901", "must_change_password": False, "cases_completed": 1, "reviews_failed": 0, "token": None, "groups": []}]
 
 
 def test_reset_student_password(api, student, staff):

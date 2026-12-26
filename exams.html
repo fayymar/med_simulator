@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Exams — Patient Simulator</title>
+<link rel="stylesheet" href="staff.css">
+<script src="staff.js"></script>
+<style>
+  a.title{font-weight:700; font-size:15px;}
+  .wide{max-width:680px;}
+  .casebox{display:grid; grid-template-columns:24px minmax(0,1fr) 150px auto; gap:8px; align-items:center; margin-bottom:8px;}
+  .casebox .btn{padding:6px 10px;}
+  .people{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; max-height:240px; overflow:auto;}
+  .person{border:1px solid var(--line); border-radius:20px; padding:2px 4px 2px 11px; background:#fff;}
+  .person button{border:0; background:none; cursor:pointer; color:var(--muted); padding:0 7px;}
+  .participant{border-top:1px solid var(--line-soft); padding:9px 0; display:grid; grid-template-columns:110px 130px minmax(0,1fr) auto; gap:6px 12px; align-items:start;}
+  .result{display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; margin-bottom:4px;}
+  .chip.published,.chip.good{background:var(--mint); color:var(--green);}
+  .chip.review,.chip.in_progress{background:var(--amber-soft); color:var(--amber);}
+  .chip.failed,.chip.incomplete,.chip.expired{background:var(--danger-soft); color:#7a2424;}
+  .pick{max-height:180px; overflow:auto; border:1px solid var(--line); border-radius:9px; padding:8px 10px; margin-bottom:10px;}
+  ul{margin:4px 0; padding-left:20px;} .scroll{max-height:45vh; overflow:auto;}
+  .levels{display:flex; flex-wrap:wrap; gap:4px 18px;}
+  @media (max-width:760px){
+    .casebox{grid-template-columns:20px minmax(0,1fr);} .casebox>:nth-child(n+3){grid-column:2;}
+    .participant{grid-template-columns:auto 1fr;} .participant>:nth-child(n+3){grid-column:1 / -1;}
+    header{padding:10px 14px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Exams</h1><div class="status" id="status" role="status"></div></div>
+  <div class="row" id="actions"></div>
+</header>
+<main id="main"></main>
+<dialog id="dialog"></dialog>
+
+<script>
+'use strict';
+const STATES = {assigned:'Not open yet', not_started:'Not started', in_progress:'In progress', submitted:'Submitted', processing:'Being evaluated',
+  failed:'Evaluation failed', review:'Ready to publish', published:'Published', expired:'Did not start', incomplete:'Incomplete', voided:'Annulled'};
+const chip = (state, text) => h('span', {class:`chip ${state}`}, text || STATES[state]);
+const LEVEL = {easy:'Easy', intermediate:'Intermediate', advanced:'Advanced'};
+const MINUTES = 25;
+// "2027-02-12T10:00", a time of the exam's own time zone, for reading.
+const when = local => new Date(`${local}Z`).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short', timeZone:'UTC'});
+const inZone = (utc, timeZone) => new Date(utc).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short', timeZone});
+const field = (label, input, note) => h('label', {class:'f'}, h('span', {}, label), input, note ? h('small', {}, note) : null);
+const select = (label, options, value, onchange) =>
+  h('select', {'aria-label': label, onchange}, options.map(([id, name]) => h('option', {value: id, selected: id === value}, name)));
+const go = hash => { if(location.hash === `#${hash}`) route(); else location.hash = hash; };
+
+// ── LIST ─────────────────────────────────────────────
+async function showList(){
+  const exams = await request('/exams');
+  $('title').textContent = 'Exams';
+  $('actions').replaceChildren(h('a', {href:'admin.html', class:'btn'}, '← Students'), h('a', {href:'groups.html', class:'btn'}, 'Groups'),
+    button('Access to practice', () => go('practice')), button('New exam', () => go('new'), 'main'));
+  $('main').replaceChildren(...exams.map(e => h('section', {class:'card'},
+    h('div', {class:'row'}, h('a', {class:'title', href:`#exam=${e.id}`}, e.title), phase(e)),
+    h('div', {class:'muted'}, `${inZone(e.opens_at, e.timezone)} – ${inZone(e.closes_at, e.timezone)} (${e.timezone}) · cases: ${e.cases} · students: ${e.participants}, begun: ${e.begun}`))),
+    ...(exams.length ? [] : [h('p', {}, 'There are no exams yet.')]));
+}
+function phase(e){
+  if(e.status === 'draft') return chip('draft', 'Draft');
+  if(e.status === 'cancelled') return chip('failed', 'Cancelled');
+  const now = Date.now();
+  return now < Date.parse(e.opens_at) ? chip('assigned', 'Assigned') : now < Date.parse(e.closes_at) ? chip('good', 'Open now') : chip('closed', 'Closed');
+}
+
+// ── ONE EXAM ─────────────────────────────────────────
+async function showExam(id){
+  const e = await request(`/exams/${id}`);
+  const login = Object.fromEntries(e.participants.map(p => [p.student_id, p.login]));
+  const caseTitle = Object.fromEntries(e.cases.map(c => [c.case_id, c.title]));
+  const all = e.participants.flatMap(p => p.runs.flatMap(r => r.cases));
+  const ready = all.filter(c => c.state === 'review');
+  const again = async done => { await showExam(id); say(done); };
+  $('title').textContent = e.title;
+  $('actions').replaceChildren(button('← All exams', () => go('')),
+    e.status === 'cancelled' ? '' : button('Change', () => go(`edit=${id}`)),
+    e.status === 'cancelled' ? '' : button(e.status === 'draft' ? 'Delete the draft' : 'Cancel the exam', async event => { const b = {currentTarget: event.currentTarget};
+      if(await ask(e.status === 'draft' ? 'Delete this draft?' : 'Cancel this exam?', e.status === 'draft' ? 'Students have not seen it.'
+          : 'No case can be started any more. Cases already begun go on, and results stay and can be published.', e.status === 'draft' ? 'Delete' : 'Cancel the exam', {danger:true}))
+        run(b, async () => { await send(`/exams/${id}/cancel`, {revision: e.revision}); if(e.status === 'draft') go(''); else await again('Cancelled'); }); }, 'danger'),
+    e.status === 'draft' ? button('Give to the students', event => run(event, () => confirmSeen({revision: e.revision}, body => send(`/exams/${id}/assign`, body), login, caseTitle,
+      () => again('The students have this exam now'))), 'main') : '',
+    ready.length ? button(`Publish all ready results (${ready.length})`, event => publish(event, e, null, again), 'main') : '');
+
+  const counts = {};
+  e.participants.forEach(p => { counts[p.state] = (counts[p.state] || 0) + 1; });
+  const problems = [
+    !e.cases.length || !e.participants.length ? 'Add at least one case and one student before you give the exam to the students.' : null,
+    ...e.cases.filter(c => !c.has_rubric).map(c => `“${c.title}” has no rubric: its results are a review in words, without scores.`),
+  ].filter(Boolean);
+  $('main').replaceChildren(
+    ...(e.status === 'draft' ? [h('p', {class:'note warning'}, 'This is a draft: students do not see it.')] : e.status === 'cancelled' ? [h('p', {class:'note error'}, 'This exam is cancelled.')] : []),
+    ...problems.map(p => h('p', {class:'note warning'}, p)),
+    h('section', {class:'card'}, h('p', {}, h('b', {}, `${when(e.opens_at)} – ${when(e.closes_at)}`), ` (${e.timezone})`),
+      h('p', {class:'muted'}, `A case can be started until the closing time and then gets its full ${MINUTES} minutes. Attempts at the exam: ${e.attempt_limit}. `
+        + `Order of the cases: ${e.case_order === 'random' ? 'drawn for each student' : 'as listed'}. Practice of these cases during the exam: ${e.locks_practice ? 'closed for its students' : 'open'}.`),
+      h('ol', {}, e.cases.map(c => h('li', {}, `${c.title} · version ${c.version}${c.archived ? ' (no longer the published one)' : ''} · ${LEVEL[c.difficulty]}`))),
+      e.instructions ? h('p', {style:'white-space:pre-wrap'}, e.instructions) : null),
+    ...(e.seen_before.length ? [h('details', {class:'note warning'}, h('summary', {}, `Students who have taken these cases before: ${new Set(e.seen_before.map(s => s.student_id)).size}`),
+      seenList(e.seen_before, login, caseTitle))] : []),
+    h('section', {class:'card', id:'participants'}, h('div', {class:'row'}, h('h3', {}, `Students: ${e.participants.length}`),
+      h('div', {class:'row'}, e.status === 'draft' ? null : Object.entries(counts).map(([state, n]) => chip(state, `${STATES[state]}: ${n}`)))),
+      e.participants.map(p => participantRow(e, p, again))));
+}
+
+function seenList(seen, login, caseTitle){
+  return h('div', {class:'scroll'}, h('ul', {}, seen.map(s => h('li', {}, `${login[s.student_id]}: ${caseTitle[s.case_id]} · ${s.last.mode} on ${date(s.last.started_at)}`
+    + `${s.last.difficulty ? `, ${LEVEL[s.last.difficulty]}` : ''}${s.attempts > 1 ? ` (${s.attempts} attempts)` : ''}${s.saw_answers ? ' · could see the expected answers' : ''}`))));
+}
+
+// Runs `step`; if the server warns that some students know a case, asks and runs it again.
+async function confirmSeen(body, step, login, caseTitle, done){
+  try{ await step(body); }
+  catch(e){
+    if(e.code !== 'seen_before') throw e;
+    const {seen, confirm} = e.data;
+    return dialog(h('h2', {}, 'Some students know these cases'),
+      h('p', {}, 'They have taken them before, at some level or version. The result of a practice shows the expected answers, so this exam may not measure what these students can do. You can go back and choose other cases or students.'),
+      seenList(seen, login, caseTitle),
+      h('div', {class:'row'}, button('Go back', () => $('dialog').close(), 'main'), button('Give it to them all the same', event => { const b = {currentTarget: event.currentTarget};
+        run(b, async () => { $('dialog').close(); await confirmSeen({...body, seen_confirmed: confirm}, step, login, caseTitle, done); }); })));
+  }
+  await done();
+}
+
+function participantRow(e, p, again){
+  const title = Object.fromEntries(e.cases.map(c => [c.id, c.title]));
+  return h('div', {class:'participant', 'data-login': p.login}, h('b', {}, p.login), h('div', {}, e.status === 'draft' ? null : chip(p.state)),
+    h('div', {}, p.runs.map(r => h('div', {}, e.attempt_limit + p.extra_runs > 1 ? h('div', {class:'muted'}, `Attempt ${r.number}`) : null, r.cases.map(c => h('div', {class:'result'},
+      h('span', {}, `${c.number}. ${title[c.exam_case_id]}`), chip(c.state),
+      c.attempt && c.attempt.score !== null ? h('b', {}, `${c.attempt.score} / 100${c.attempt.passed ? ' · Passed' : ' · Not passed'}`) : null,
+      c.attempt ? h('a', {href:`admin.html#attempt=${c.attempt.id}`}, 'Open') : null,
+      c.state === 'review' ? button('Publish', event => publish(event, e, [c.attempt.id], again), 'link') : null,
+      c.voided.map(v => h('a', {class:'muted', href:`admin.html#attempt=${v.id}`}, 'annulled attempt')))))),
+      p.extra_runs || p.extended_until ? h('div', {class:'muted'}, [p.extra_runs ? `Extra attempts: ${p.extra_runs}` : '', p.extended_until ? `May start until ${when(p.extended_until)}` : ''].filter(Boolean).join(' · ')) : null),
+    e.status === 'assigned' ? button('Allow more', () => moreDialog(e, p, again)) : h('span'));
+}
+
+function moreDialog(e, p, again){
+  const runs = h('input', {type:'number', min:0, max:20, value: p.extra_runs}), until = h('input', {type:'datetime-local', value: p.extended_until || ''}), reason = h('textarea');
+  const message = h('p', {class:'status bad', role:'alert'});
+  dialog(h('h2', {}, `More time or attempts for ${p.login}`),
+    h('p', {}, 'After a technical failure. To let a student repeat only one case, open that attempt and annul it: the case can then be started again while the exam is open.'),
+    field('Extra attempts at the whole exam', runs), field(`May start cases until (${e.timezone})`, until, 'Leave empty to keep the closing time of the exam'),
+    field('Reason (kept in the log)', reason), message,
+    h('div', {class:'row'}, button('Save', async event => {
+      const b = event.currentTarget;
+      b.disabled = true;
+      try{
+        await send(`/exams/${e.id}/participants/${p.student_id}`, {extra_runs: Number(runs.value), extended_until: until.value || null, reason: reason.value});
+        $('dialog').close();
+        await again('Saved');
+      }catch(error){ message.textContent = error.message; b.disabled = false; }
+    }, 'main'), button('Cancel', () => $('dialog').close())));
+}
+
+async function publish(event, e, ids, again){
+  const b = {currentTarget: event.currentTarget}, body = ids ? {attempt_ids: ids} : {};
+  if(!ids && !await ask('Publish all ready results?', 'The students will see their scores, the review and the expected answers.', 'Publish')) return;
+  run(b, async () => {
+    let r;
+    try{ r = await send(`/exams/${e.id}/publish`, body); }
+    catch(error){
+      if(error.code !== 'early') throw error;
+      if(!await ask('Publish before the exam is over?', `${error.message} Those who see them could pass them on.`, 'Publish now', {danger:true})) return;
+      r = await send(`/exams/${e.id}/publish`, {...body, early: true});
+    }
+    await again(`Results published: ${r.published}`);
+  });
+}
+
+// ── NEW AND CHANGE ───────────────────────────────────
+async function showForm(id){
+  const [options, students, groups, e] = await Promise.all([request('/exam-options'), request('/students'), request('/groups'), id ? request(`/exams/${id}`) : null]);
+  const begun = !!e && e.participants.some(p => p.runs.length);
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const cases = e ? e.cases.map(c => ({version_id: c.version_id, difficulty: c.difficulty})) : [];
+  const chosen = new Set(e ? e.participants.map(p => p.student_id) : []);
+  const started = new Set(e ? e.participants.filter(p => p.runs.length).map(p => p.student_id) : []);
+  const byId = Object.fromEntries(students.map(s => [s.id, s]));
+  // A case of this exam whose version is not the published one any more can stay in it.
+  const versions = [...options.cases.map(c => ({...c})), ...(e ? e.cases.filter(c => !options.cases.some(o => o.version_id === c.version_id))
+    .map(c => ({id: c.case_id, version_id: c.version_id, version: c.version, title: c.title, has_rubric: c.has_rubric, old: true})) : [])];
+  const info = v => versions.find(o => o.version_id === v);
+
+  const title = h('input', {maxlength:200, value: e?.title || ''}), instructions = h('textarea', {maxlength:5000, value: e?.instructions || ''});
+  const opens = h('input', {type:'datetime-local', value: e?.opens_at || '', disabled: begun, onchange: check}), closes = h('input', {type:'datetime-local', value: e?.closes_at || '', onchange: check});
+  const zone = select('Time zone', options.timezones.map(z => [z, z]), e?.timezone || (options.timezones.includes(here) ? here : 'UTC'));
+  zone.disabled = begun;
+  const order = select('Order of the cases', [['fixed', 'As listed here'], ['random', 'Random, drawn for each student']], e?.case_order || 'fixed');
+  order.disabled = begun;
+  const limit = h('input', {type:'number', min:1, max:20, value: e?.attempt_limit || 1, disabled: begun});
+  const locks = h('input', {type:'checkbox', checked: e ? e.locks_practice : true});
+  const caseList = h('div', {id:'cases'}), people = h('div', {id:'people'}), hint = h('div', {role:'status'});
+
+  function drawCases(){
+    caseList.replaceChildren(...cases.map((c, i) => h('div', {class:'casebox'}, h('b', {}, `${i + 1}.`),
+      select(`Case ${i + 1}`, versions.map(v => [v.version_id, `${v.title}${v.old ? ` (version ${v.version}, not the published one)` : ''}`]), c.version_id, x => { c.version_id = x.target.value; check(); }),
+      select(`Level of case ${i + 1}`, options.levels.map(l => [l.id, l.name]), c.difficulty, x => { c.difficulty = x.target.value; }),
+      h('div', {class:'row'}, button('↑', () => { [cases[i - 1], cases[i]] = [cases[i], cases[i - 1]]; drawCases(); }), button('✕', () => { cases.splice(i, 1); drawCases(); }, 'danger')))),
+      button('Add a case', () => { const free = versions.find(v => !cases.some(c => info(c.version_id).id === v.id));
+        if(free) cases.push({version_id: free.version_id, difficulty: 'intermediate'}); drawCases(); }));
+    caseList.querySelectorAll('.casebox').forEach((box, i) => { const [up, remove] = box.querySelectorAll('button');
+      up.ariaLabel = `Move case ${i + 1} up`; remove.ariaLabel = `Remove case ${i + 1}`; up.disabled = !i; });
+    if(begun) caseList.querySelectorAll('select, button').forEach(x => { x.disabled = true; });
+    check();
+  }
+  function drawPeople(){
+    const listed = [...chosen].map(s => byId[s]).filter(Boolean).sort((a, b) => a.login.localeCompare(b.login));
+    people.replaceChildren(h('b', {}, `Students: ${listed.length}`), h('div', {class:'people'}, listed.map(s => h('span', {class:'person'}, s.login,
+      started.has(s.id) ? ' (has begun) ' : h('button', {type:'button', 'aria-label':`Remove ${s.login}`, onclick: () => { chosen.delete(s.id); drawPeople(); }}, '✕')))));
+    check();
+  }
+  function check(){
+    const minutes = (Date.parse(`${closes.value}Z`) - Date.parse(`${opens.value}Z`)) / 60000, notes = [];
+    if(cases.length && minutes < cases.length * MINUTES) notes.push(`The exam is open for ${minutes} minutes, but ${cases.length} cases take up to ${cases.length * MINUTES}. A student who uses all the time cannot start the last ones.`);
+    if(new Set(cases.map(c => info(c.version_id).id)).size < cases.length) notes.push('Each case can be in an exam only once.');
+    const noToken = [...chosen].filter(s => byId[s] && byId[s].token?.state !== 'active').length;
+    if(noToken) notes.push(`Students without a valid access token: ${noToken}. Issue tokens on the page “Groups” or “Students” before the exam.`);
+    hint.replaceChildren(...notes.map(n => h('p', {class:'note warning'}, n)));
+  }
+
+  async function save(event){
+    const body = {title: title.value, instructions: instructions.value, opens_at: opens.value, closes_at: closes.value, timezone: zone.value, case_order: order.value,
+      attempt_limit: Number(limit.value), locks_practice: locks.checked, cases, student_ids: [...chosen], revision: e?.revision};
+    await run(event, async () => {
+      if(!e) return go(`exam=${(await send('/exams', body)).id}`);
+      await confirmSeen(body, b => send(`/exams/${id}`, b, 'PUT'), Object.fromEntries(students.map(s => [s.id, s.login])),
+        Object.fromEntries(versions.map(v => [v.id, v.title])), () => go(`exam=${id}`));
+    });
+  }
+
+  $('title').textContent = e ? `Change: ${e.title}` : 'New exam';
+  $('actions').replaceChildren(button('Cancel', () => go(id ? `exam=${id}` : '')), button('Save', save, 'main'));
+  const groupPick = select('Group', groups.map(g => [g.id, `${g.name} (${g.student_ids.length})`]), groups[0]?.id);
+  $('main').replaceChildren(
+    ...(begun ? [h('p', {class:'note warning'}, 'Somebody has begun this exam. Its cases, their order, the opening time and the number of attempts stay as they are.')] : []),
+    hint,
+    h('section', {class:'card'}, field('Title (students see it)', title), field('Instructions for the students', instructions, 'In English. Shown before each case.')),
+    h('section', {class:'card'}, h('div', {class:'two'}, field('Opens', opens), field('Closes', closes), field('Time zone', zone)),
+      h('p', {class:'muted'}, `Cases can be started from the opening until the closing time. A case started before the closing time gets its full ${MINUTES} minutes.`),
+      h('div', {class:'two'}, field('Attempts at the exam', limit), field('Order of the cases', order)),
+      h('label', {class:'check'}, locks, h('span', {}, 'While the exam is open, its students cannot practise these cases or read their earlier results of them'))),
+    h('section', {class:'card'}, h('h3', {}, 'Cases'), h('p', {class:'muted'}, 'The version and the level are fixed when you save. Students do not choose the level.'), caseList),
+    h('section', {class:'card'}, h('h3', {}, 'Students'),
+      groups.length ? h('div', {class:'row', style:'margin:8px 0'}, h('div', {style:'flex:1; min-width:180px'}, groupPick), button('Add the group', () => {
+        groups.find(g => g.id === groupPick.value).student_ids.forEach(s => chosen.add(s)); drawPeople(); })) : h('p', {class:'muted'}, 'There are no groups yet. You can make them on the page “Groups”.'),
+      idsField('IDs, or a CSV file with them', students, found => { found.forEach(s => chosen.add(s.id)); drawPeople(); }),
+      h('p', {class:'muted'}, 'A group is added as it is now: students who join it later are not in the exam.'), people));
+  drawCases();
+  drawPeople();
+}
+
+// ── ACCESS TO PRACTICE ───────────────────────────────
+async function showPractice(){
+  const [rules, students, groups] = await Promise.all([request('/practice'), request('/students'), request('/groups')]);
+  $('title').textContent = 'Access to practice';
+  $('actions').replaceChildren(button('← All exams', () => go('')));
+  $('main').replaceChildren(h('p', {class:'muted'}, 'Practice is unlimited, and its result, with the expected answers, is shown at once. Close a case here if you want to keep it for an exam. Attempts already begun go on.'),
+    ...rules.map(r => ruleCard(r, students, groups)));
+}
+
+function ruleCard(r, students, groups){
+  const chosen = new Set(r.student_ids), people = h('div', {class:'people'});
+  const groupBoxes = groups.map(g => h('input', {type:'checkbox', value: g.id, checked: r.group_ids.includes(g.id)}));
+  const levelBoxes = Object.keys(LEVEL).map(l => h('input', {type:'checkbox', value: l, checked: r.levels.includes(l)}));
+  const ticked = boxes => boxes.filter(b => b.checked).map(b => b.value);
+  const who = h('div', {}, h('div', {class:'pick'}, groups.length ? groups.map((g, i) => h('label', {class:'check'}, groupBoxes[i], h('span', {}, g.name))) : 'There are no groups yet.'),
+    h('details', {}, h('summary', {}, 'Single students'), idsField('IDs to add', students, found => { found.forEach(s => chosen.add(s.id)); draw(); }), people));
+  const access = select('Who may practise', [['everyone', 'All students'], ['selected', 'Only these groups and students'], ['nobody', 'Nobody']], r.access, draw);
+  function draw(){
+    who.style.display = access.value === 'selected' ? '' : 'none';
+    people.replaceChildren(...students.filter(s => chosen.has(s.id)).map(s => h('span', {class:'person'}, s.login,
+      h('button', {type:'button', 'aria-label':`Remove ${s.login}`, onclick: () => { chosen.delete(s.id); draw(); }}, '✕'))));
+  }
+  draw();
+  return h('section', {class:'card', 'data-case': r.title}, h('div', {class:'row'}, h('h3', {}, r.title)),
+    h('div', {class:'wide'}, field('Who may practise', access), who,
+      h('div', {class:'levels'}, h('b', {}, 'Levels:'), levelBoxes.map(b => h('label', {class:'check'}, b, h('span', {}, LEVEL[b.value])))),
+      button('Save', e => run(e, async () => {
+        await send(`/practice/${r.id}`, {access: access.value, group_ids: ticked(groupBoxes), student_ids: [...chosen], levels: ticked(levelBoxes)}, 'PUT');
+        say(`Saved: ${r.title}`);
+      }), 'main')));
+}
+
+// ── PAGES ────────────────────────────────────────────
+async function route(){
+  const [name, id] = location.hash.slice(1).split('=');
+  say('');
+  if($('dialog').open) $('dialog').close();
+  $('actions').replaceChildren();
+  $('main').replaceChildren(h('p', {class:'muted'}, 'Loading…'));
+  try{
+    if(name === 'exam') await showExam(id);
+    else if(name === 'new' || name === 'edit') await showForm(id);
+    else if(name === 'practice') await showPractice();
+    else await showList();
+  }catch(e){ $('main').replaceChildren(h('p', {class:'note error'}, e.message), h('a', {href:'exams.html'}, 'All exams')); }
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

@@ -17,19 +17,28 @@ STUDENT_ROUTES = [("GET", "/api/me"), ("GET", "/api/cases"), ("GET", f"/api/case
                   ("POST", f"/api/attempts/{NOBODY}/finish"), ("POST", f"/api/attempts/{NOBODY}/open"),
                   ("POST", f"/api/attempts/{NOBODY}/answers"), ("POST", f"/api/attempts/{NOBODY}/advance"),
                   ("POST", f"/api/attempts/{NOBODY}/pause"), ("POST", f"/api/attempts/{NOBODY}/resume"), ("POST", f"/api/attempts/{NOBODY}/review"),
-                  ("GET", f"/api/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", "/api/feedback")]
+                  ("GET", f"/api/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", "/api/feedback"),
+                  ("GET", "/api/exams"), ("GET", f"/api/exams/{NOBODY}"), ("POST", f"/api/exams/{NOBODY}/start")]
 STAFF_ROUTES = [("GET", "/api/admin/me"), ("GET", "/api/admin/students"), ("POST", "/api/admin/student-tokens"),
                 ("POST", f"/api/admin/students/{STUDENT_A}/revoke-token"),
                 ("POST", f"/api/admin/students/{STUDENT_A}/reset-password"),
                 ("GET", f"/api/admin/students/{STUDENT_A}/attempts"), ("GET", f"/api/admin/attempts/{NOBODY}"),
                 ("GET", f"/api/admin/attempts/{NOBODY}/assets/{NOBODY}"), ("POST", f"/api/admin/attempts/{NOBODY}/annul"),
+                ("POST", f"/api/admin/attempts/{NOBODY}/grade"), ("POST", f"/api/admin/attempts/{NOBODY}/review-again"),
                 ("GET", "/api/admin/cases"), ("POST", "/api/admin/cases"), ("POST", "/api/admin/cases/import"),
                 ("GET", "/api/admin/case-editor"), ("GET", "/api/admin/case-template"),
                 *[(method, f"/api/admin/case-versions/{NOBODY}{path}") for method, path in (
                     ("GET", ""), ("PUT", ""), ("POST", "/draft"), ("POST", "/copy"), ("POST", "/discard"), ("GET", "/preview/easy"),
                     ("POST", "/approve"), ("POST", "/publish"), ("POST", "/archive"), ("POST", "/restore"), ("POST", "/assets"),
                     ("GET", f"/assets/{NOBODY}"), ("DELETE", f"/assets/{NOBODY}"), ("POST", "/suggest-criteria"))],
-                ("GET", "/api/admin/feedback"), ("PUT", f"/api/admin/feedback/{NOBODY}/status")]
+                ("GET", "/api/admin/feedback"), ("PUT", f"/api/admin/feedback/{NOBODY}/status"),
+                ("GET", "/api/admin/groups"), ("POST", "/api/admin/groups"), ("POST", f"/api/admin/groups/{NOBODY}/members"),
+                ("DELETE", f"/api/admin/groups/{NOBODY}"), ("POST", "/api/admin/students/import"), ("POST", "/api/admin/students/create"),
+                ("GET", "/api/admin/practice"), ("PUT", f"/api/admin/practice/{NOBODY}"),
+                ("GET", "/api/admin/exams"), ("POST", "/api/admin/exams"), ("GET", "/api/admin/exam-options"),
+                ("GET", f"/api/admin/exams/{NOBODY}"), ("PUT", f"/api/admin/exams/{NOBODY}"),
+                *[("GET", f"/api/admin/analytics{path}") for path in ("", "/options", "/attempts", "/export.csv")],
+                *[("POST", f"/api/admin/exams/{NOBODY}/{step}") for step in ("assign", "cancel", "publish", f"participants/{NOBODY}")]]
 OPEN_ROUTES = {("GET", "/health"), ("HEAD", "/health"), ("GET", "/api/db-ping"), ("GET", "/"), ("HEAD", "/"),
                ("GET", "/{page}"), ("HEAD", "/{page}"), ("POST", "/api/login"), ("POST", "/api/change-password"),
                ("POST", "/api/logout"), ("POST", "/api/admin/login"), ("POST", "/api/admin/logout")}
@@ -85,7 +94,7 @@ def test_repository_files_and_api_docs_are_not_served(student, path):
 
 
 def test_pages_name_no_case(api):
-    for name in ("index.html", "exam.html", "admin.html"):
+    for name in ("index.html", "exam.html", "admin.html", "cases.html", "staff.js", "exams.html", "groups.html"):
         text = api.get(f"/{name}").text
         assert not any(slug in text for slug in CASE_IDS)
 
@@ -239,7 +248,7 @@ def issue(client, *ids):
 
 def test_token_sign_in(app, api, staff):
     issued = issue(staff).json()
-    [login, token] = issued["tokens"][0].values()
+    login, token = (issued["tokens"][0][k] for k in ("login", "token"))
     assert login == "STU-901" and re.fullmatch(r"([a-hjkmnp-z2-9]{5}-){3}[a-hjkmnp-z2-9]{5}", token)
     assert api.post("/api/login", json={"token": f" {token.upper().replace('-', ' ')} "}).json() == {
         "login": "STU-901", "must_change_password": False}

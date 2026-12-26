@@ -4,51 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Cases — Patient Simulator</title>
+<link rel="stylesheet" href="staff.css">
+<script src="staff.js"></script>
 <style>
-  :root{
-    --blue:#1a5276; --blue-900:#083554; --green:#0f6e56; --mint:#e8f6f1;
-    --bg:#f7f6f2; --text:#13354d; --muted:#566878; --line:#d8e4ec; --line-soft:#edf3f6;
-    --danger:#a04444; --danger-soft:#fdeaea; --amber:#7a4a08; --amber-soft:#faeeda;
-    font-family:Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  }
-  *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5;}
-  button,input,textarea,select{font:inherit; color:inherit;}
-  h1{font-size:20px; margin:0; color:var(--blue-900);} h2{font-size:18px; margin:0 0 4px; color:var(--blue-900);}
-  h3{font-size:14px; margin:0; color:var(--blue-900);} p{margin:0 0 10px;}
-  a{color:var(--blue);}
-  :focus-visible{outline:2px solid #2a8fa8; outline-offset:1px;}
-  header{position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 20px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;}
-  header .grow{flex:1; min-width:160px;}
-  .status{font-size:12.5px; color:var(--muted);} .status.bad{color:var(--danger); font-weight:700;}
-  main{max-width:1120px; margin:0 auto; padding:20px 16px 60px;}
-  .btn{border:1px solid var(--line); background:#fff; color:var(--blue); font-weight:700; border-radius:10px; padding:8px 13px; cursor:pointer; font-size:13px; text-decoration:none;}
-  .btn:hover:not(:disabled){border-color:var(--blue);} .btn:disabled{opacity:.5; cursor:not-allowed;}
-  .btn.main{background:var(--blue); border-color:var(--blue); color:#fff;} .btn.danger{color:var(--danger);}
-  .btn.link{border:0; background:none; padding:4px 0;}
-  .row{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
-  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 12px;}
-  .card>.row:first-child{justify-content:space-between; margin-bottom:8px;}
-  .muted{color:var(--muted); font-size:12.5px;}
-  .chip{display:inline-block; font-size:11.5px; font-weight:700; border-radius:20px; padding:2px 10px; background:var(--line-soft); color:var(--muted);}
-  .chip.published{background:var(--mint); color:var(--green);} .chip.draft{background:var(--amber-soft); color:var(--amber);}
   .version{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; border-top:1px solid var(--line-soft); padding:9px 0;}
   .version .grow{flex:1; min-width:200px;}
-  .note{border-radius:10px; padding:9px 12px; margin:0 0 8px; background:var(--line-soft);}
-  .note.error{background:var(--danger-soft); color:#7a2424;} .note.warning{background:var(--amber-soft); color:var(--amber);}
-  .note.good{background:var(--mint); color:var(--green);}
 
   .editor{display:grid; grid-template-columns:210px minmax(0,1fr); gap:20px; align-items:start;}
   nav{position:sticky; top:76px; display:flex; flex-direction:column; gap:2px;}
   nav button{text-align:left; border:0; background:none; border-radius:9px; padding:8px 11px; cursor:pointer; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; gap:8px;}
   nav button.on{background:#fff; color:var(--blue); box-shadow:0 0 0 1px var(--line);}
   nav .n{background:var(--danger); color:#fff; border-radius:10px; font-size:11px; padding:0 7px; line-height:19px; height:19px;}
-  .f{display:block; margin:0 0 12px;} .f>span{display:block; font-weight:700; font-size:12.5px; color:var(--blue-900); margin-bottom:3px;}
-  .f>small{display:block; color:var(--muted); margin-top:2px;}
-  input:not([type=checkbox]):not([type=file]),textarea,select{width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:#fff;}
-  textarea{resize:vertical; min-height:64px; field-sizing:content; max-height:60vh;}
-  :disabled{background:#fafafa;}
-  .two{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0 12px; align-items:end;}
   .cells{display:grid; grid-template-columns:1.1fr 1.7fr 1fr 118px 34px; gap:6px; margin-bottom:6px;}
   .cells.head{font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:2px;}
   .cells .btn{padding:4px 0;}
@@ -58,11 +24,9 @@
   .pic input{margin-bottom:5px;}
   details{margin:-6px 0 12px;} summary{cursor:pointer; color:var(--muted); font-size:12.5px;}
   blockquote{margin:6px 0; padding:6px 10px; border-left:3px solid var(--line); background:#fcfcfb; white-space:pre-wrap; overflow-wrap:anywhere;}
-  .check{display:flex; gap:8px; align-items:flex-start; margin:0 0 8px;} .check input{margin-top:4px;}
   .preview table{border-collapse:collapse; width:100%; margin:4px 0 8px;} .preview td{border-top:1px solid var(--line-soft); padding:4px 8px 4px 0; vertical-align:top;}
   .preview li{margin-bottom:2px;}
   .preview .card>h3{margin:14px 0 4px;} .preview .card>h3:first-child{margin-top:0;}
-  dialog{border:1px solid var(--line); border-radius:16px; padding:22px; max-width:520px; width:calc(100% - 32px); color:inherit;} dialog::backdrop{background:rgba(8,53,84,.35);}
   @media (max-width:760px){
     .editor{grid-template-columns:minmax(0,1fr); gap:12px;}
     nav{position:static; flex-direction:row; overflow-x:auto; padding:2px;} nav button{white-space:nowrap;}
@@ -81,72 +45,14 @@
 
 <script>
 'use strict';
-const $ = id => document.getElementById(id);
-
-// Everything is put on the page as text, never as HTML: cases, Word files and AI answers are not trusted.
-function h(tag, props = {}, ...children){
-  const el = document.createElement(tag);
-  for(const [k, v] of Object.entries(props)){
-    if(v === undefined || v === null || v === false) continue;
-    if(k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if(k === 'class') el.className = v;
-    else if(k === 'value') el.value = v;
-    else if(k === 'checked' || k === 'disabled' || k === 'selected') el[k] = v;
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
-  return el;
-}
-const button = (label, onclick, cls = '') => h('button', {type:'button', class:`btn ${cls}`, onclick}, label);
-
-async function request(path, options = {}){
-  let res;
-  try{ res = await fetch('/api/admin' + path, options); }
-  catch(e){ throw new Error('No connection to the server'); }
-  if(res.status === 401){ leaving = true; location.href = 'admin.html'; }
-  let data = {};
-  try{ data = await res.json(); }catch(e){}
-  if(!res.ok) throw Object.assign(new Error(data.detail || `The request failed (${res.status})`), {status: res.status});
-  return data;
-}
-const send = (path, body = {}, method = 'POST') =>
-  request(path, {method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
-
-function dialog(...content){
-  $('dialog').replaceChildren(...content);
-  $('dialog').showModal();
-}
-// Asks before a step; resolves to the text (or true), or null.
-function ask(title, text, action, {field, value = '', danger} = {}){
-  return new Promise(resolve => {
-    const input = field && h('textarea', {value, 'aria-label': field});
-    const done = answer => { $('dialog').onclose = null; $('dialog').close(); resolve(answer); };
-    dialog(h('h2', {}, title), h('p', {}, text), field && h('label', {class:'f'}, h('span', {}, field), input),
-      h('div', {class:'row'}, button(action, () => { if(!input) done(true); else if(input.value.trim()) done(input.value.trim()); else input.focus(); }, danger ? 'danger' : 'main'),
-        button('Cancel', () => done(null))));
-    $('dialog').onclose = () => resolve(null);
-  });
-}
-const say = (text, bad) => { $('status').textContent = text; $('status').classList.toggle('bad', !!bad); };
-// Runs a step with its button off, and shows what went wrong.
-async function run(e, step){
-  const b = e?.currentTarget;
-  if(b) b.disabled = true;
-  try{ return await step(); }
-  catch(error){ say(error.message, true); }
-  finally{ if(b) b.disabled = false; }
-}
-const date = s => s ? new Date(s).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short'}) : '';
-
 let ED = null;         // catalogue, stages, levels
-let leaving = false;
 
 // ── LIST ─────────────────────────────────────────────
 async function showList(){
   V = null;
   document.title = 'Cases — Patient Simulator';
   $('title').textContent = 'Cases';
-  $('actions').replaceChildren(h('a', {href:'admin.html', class:'btn'}, '← Students'),
+  $('actions').replaceChildren(h('a', {href:'admin.html', class:'btn'}, '← Students'), h('a', {href:'exams.html', class:'btn'}, 'Exams'),
     h('a', {href:'/api/admin/case-template', class:'btn', download:''}, 'Word template'),
     button('Import from Word', importDialog), button('New case', newCase, 'main'));
   $('main').replaceChildren(h('p', {class:'muted'}, 'Loading…'));
@@ -459,8 +365,8 @@ const PARTS = {
     return [head('Stages and hints'),
       h('div', {class:'card'}, h('p', {}, 'Suggested time. The student may split the 25 minutes differently before the start.'),
         h('div', {class:'two'}, ED.stages.map(s => h('label', {class:'f'}, h('span', {}, s.name), minutes[s.id]))), total),
-      h('div', {class:'card'}, h('h3', {}, 'Levels'), ED.levels.map(l => h('p', {}, h('b', {}, `${l.name}. `), l.description, ' ', h('span', {class:'muted'}, `${l.required_depth} ${l.partial_credit_policy}`))),
-        h('p', {class:'muted'}, 'The levels are the same in every case and differ in hints and in how strict the review is. The patient, the results and the rubric do not depend on the level. Below you can replace the hints for this case.')),
+      h('div', {class:'card'}, h('h3', {}, 'Levels'), ED.levels.map(l => h('p', {}, h('b', {}, `${l.name}. `), l.description, ' ', h('span', {class:'muted'}, `${l.required_depth} ${l.partial_credit_policy} With a rubric, a correct conclusion without reasons gets ${l.without_reasons.at_least === 1 ? 'all the points' : `at most ${l.without_reasons.at_most * 100}% of the points`}.`))),
+        h('p', {class:'muted'}, 'The levels are the same in every case and differ in hints and in how strict the grading is. The patient, the results and the rubric do not depend on the level. Below you can replace the hints for this case.')),
       ED.stages.map(({id, name}) => {
         const s = stages[id] ||= {};
         const material = h('div');
@@ -551,7 +457,7 @@ function criterionCard(c, n){
       select('Answer it is read from', c, 'task_id', [['', 'Dialogue or what was ordered'], ...tasks.map(t => [t.id, t.label]), ...(gone ? [[c.task_id, 'A question no longer in the case']] : [])]),
       images.length ? select('Image it describes', c, 'image', [['', 'None'], ...images.map(i => [i.src, imageName(i)])]) : null),
     lines('Also accepted, one on each line', () => c.alternatives, v => { c.alternatives = v; }),
-    field('What earns part of the points', c, 'partial_credit', {area:true}),
+    field('What earns part of the points', c, 'partial_credit', {area:true, help:'Empty: all or nothing.'}),
     field('Applies only when', c, 'applies_when', {help:'Empty: always.'}),
     field('Data of the case that support it', c, 'evidence', {area:true}),
     results.length ? h('details', {open: c.orders.length > 0}, h('summary', {}, 'The student must have ordered'), results.map(key => h('label', {class:'check'},

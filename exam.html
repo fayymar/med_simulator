@@ -5,6 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; base-uri 'self'; form-action 'self';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Patient Simulator</title>
+<link rel="stylesheet" href="grade.css">
+<script src="grade.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -370,12 +372,17 @@
     <div class="instr-sub" id="instr-student-name"></div>
     <div class="instr-case" id="instr-case"></div>
 
-    <div class="instr-section">
+    <div class="instr-section" id="instr-purpose">
       <h3 id="instr-purpose-h"></h3>
       <div class="instr-purpose" id="instr-purpose-text"></div>
     </div>
 
-    <div class="instr-section">
+    <div class="instr-section" id="instr-exam" style="display:none;">
+      <h3 id="instr-exam-h"></h3>
+      <div class="instr-purpose" id="instr-exam-text" style="white-space:pre-line;"></div>
+    </div>
+
+    <div class="instr-section" id="instr-level">
       <h3 id="instr-level-h"></h3>
       <div class="levels" id="instr-levels" role="radiogroup" aria-labelledby="instr-level-h"></div>
       <div class="level-note" id="instr-level-note"></div>
@@ -432,6 +439,7 @@
       <div class="results-icon">📋</div>
       <div class="results-title" id="res-title"></div>
     </div>
+    <div id="res-grade"></div>
 
     <div class="points-section">
       <div class="points-title good" id="res-positive-title"></div>
@@ -442,6 +450,7 @@
       <div class="points-title bad" id="res-negative-title"></div>
       <div class="points-list" id="res-negative"></div>
     </div>
+    <div id="res-more"></div>
 
     <div class="results-btns">
       <button class="primary-btn" id="res-back-btn" onclick="backToCabinet()"></button>
@@ -503,6 +512,8 @@ const CASE_ID = PARAMS.get('case') || '';
 let ATTEMPT_ID = PARAMS.get('attempt');
 const PAGE_ID = newId();  // the server takes changes only from the page that opened the attempt last
 const attemptApi = (action, body = {}) => api(`/attempts/${ATTEMPT_ID}/${action}`, { page: PAGE_ID, ...body });
+const EXAM_ID = PARAMS.get('exam');
+let EXAM = null;          // the exam this case belongs to, as last loaded
 let CASE = null;          // what the server has opened so far
 
 // Materials of a stage, where a case has them, are given to the student at once.
@@ -867,11 +878,18 @@ en: {
   rule7: 'Each image you open needs a description in your own words before you go on.',
   rule6: 'Your work is saved as you type. If you close the page, the clock keeps running, and you can go on from the same place. Use "Pause" to stop the clock.',
   instr_start_btn: 'Start Case →',
+  exam_h: 'Instructions', exam_case: (n, of) => `Case ${n} of ${of}`, exam_run: n => `, attempt ${n}`,
+  exam_until: (time, zone) => `Cases can be started until ${time} (${zone}). A case you have started gets its full 25 minutes.`,
+  exam_short: n => `Not much time is left: ${n} cases have to be started before then, one after another.`,
+  exam_closed: 'No case can be started in this exam now.', exam_closed_title: 'The exam is not open',
+  exam_rule: 'Your work is saved as you type. An exam cannot be paused: if you close the page or lose the connection, the clock keeps running, and you can go on from the same place.',
+  exam_next: 'Next case →', exam_saved: 'Your work is saved', exam_more: 'The clock is not running now. Start the next case when you are ready.', exam_done: 'You have finished this exam. You will see the results on your dashboard when your instructor publishes them.',
   img_zoom_hint: 'Select the image to zoom, then drag to move',
   case_label: 'Patient:', case_load_failed: 'Failed to load the case. Please refresh the page.', case_start_failed: 'Failed to start the case. Please try again.',
   results_title: 'Case review',
   positive_title: '✅ What was done correctly', negative_title: '⚠️ What was missed or done incorrectly',
   back_to_cabinet: '← Back to dashboard',
+  review_wait_title: 'Your work is saved', review_wait: 'The review is being prepared. You can wait here or find it later on your dashboard.',
   submit_title: 'Submitting your work', submit_desc: 'Your answers are being saved and reviewed. This may take a few seconds.',
   fb_modal_title: 'Feedback', fb_modal_desc: 'Noticed a bug or have an idea? Write it here.',
   fb_placeholder: 'Describe what you noticed...', fb_sent: 'Thank you! Sent.', fb_cancel: 'Cancel',
@@ -903,20 +921,58 @@ function showScreen(id) {
 }
 
 function renderLevels() {
+  // An instructor may have closed some levels.
+  const suggested = (CASE.levels.find(l => l.id === 'intermediate') || CASE.levels[0]).id;
   document.getElementById('instr-levels').innerHTML = CASE.levels.map(l => `<label class="level">
-    <input type="radio" name="level" value="${escapeHtml(l.id)}" ${l.id === 'intermediate' ? 'checked' : ''}><b>${escapeHtml(l.name)}</b>${escapeHtml(l.description)}</label>`).join('');
+    <input type="radio" name="level" value="${escapeHtml(l.id)}" ${l.id === suggested ? 'checked' : ''}><b>${escapeHtml(l.name)}</b>${escapeHtml(l.description)}</label>`).join('');
 }
 
 async function startExam() {
   const btn = document.getElementById('instr-start-btn');
   btn.disabled = true;
   try {
+    if (EXAM_ID) return showAttempt(await api(`/exams/${EXAM_ID}/start`, { ...EXAM.next, minutes: stageMinutes, page: PAGE_ID }));
     // Trying again after a lost answer is safe: the server goes on with the attempt it has.
     showAttempt(await api('/attempts', { case_id: CASE_ID, minutes: stageMinutes, difficulty: document.querySelector('[name=level]:checked').value, page: PAGE_ID }));
   } catch (e) {
+    if (['exam_moved_on', 'exam_closed'].includes(e.code)) return showExam();
     document.getElementById('instr-case').textContent = e.code === 'reload' ? e.message : L.case_start_failed;
     btn.disabled = false;
   }
+}
+
+// ── EXAM ──────────────────────────────────────────────
+// What comes now: the case that is running, the next one, or nothing.
+async function showExam() {
+  EXAM = await api(`/exams/${encodeURIComponent(EXAM_ID)}`);
+  if (EXAM.current) { ATTEMPT_ID = EXAM.current; return openAttempt(); }
+  uncover();
+  if (!EXAM.next) return cover({ icon: '📋', title: L.exam_closed_title, text: L.exam_closed, button: L.back_to_cabinet, action: backToCabinet });
+  const { run, number } = EXAM.next, until = new Date(EXAM.closes_at), after = EXAM.cases - number;
+  document.getElementById('instr-title-text').textContent = EXAM.title;
+  document.getElementById('instr-case').textContent = L.exam_case(number, EXAM.cases) + (run > 1 ? L.exam_run(run) : '');
+  document.getElementById('instr-exam').style.display = '';
+  for (const id of ['instr-level', 'instr-purpose']) document.getElementById(id).style.display = 'none';
+  document.getElementById('instr-exam-text').textContent = [EXAM.instructions,
+    L.exam_until(until.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: EXAM.timezone }), EXAM.timezone),
+    after && (until - Date.now()) / 60000 < after * TOTAL_MINUTES ? L.exam_short(after + 1) : ''].filter(Boolean).join('\n\n');
+  CASE = { minutes: EXAM.minutes };
+  resetStageMinutes();
+  showScreen('screen-instruction');
+  window.scrollTo(0, 0);
+}
+
+// After a case the student decides when the next one begins. The result waits for the instructor.
+async function showExamSaved(late) {
+  cover({ icon: '⏱', title: L.exam_saved, text: L.submit_desc });
+  try {
+    EXAM = await api(`/exams/${encodeURIComponent(EXAM_ID)}`);
+  } catch (e) {
+    return cover({ icon: '📡', title: L.exam_saved, text: L.error_connection, button: L.save_retry, action: () => showExamSaved(late) });
+  }
+  const more = EXAM.next || EXAM.current;
+  cover({ icon: '📋', title: L.exam_saved, text: [late ? L.draft_late : '', more ? L.exam_more : L.exam_done].filter(Boolean).join(' '),
+    button: more ? L.exam_next : L.back_to_cabinet, action: more ? () => showExam().catch(() => showExamSaved()) : backToCabinet });
 }
 
 // ── OPENING AN ATTEMPT ────────────────────────────────
@@ -929,6 +985,7 @@ async function openAttempt() {
   try {
     showAttempt(await attemptApi('open'));
   } catch (e) {
+    if (e.code === 'exam_open') return cover({ icon: '🔒', title: e.message, text: '', button: L.back_to_cabinet, action: backToCabinet });
     if (e.status && e.status < 500 && e.code !== 'changed') { backToCabinet(); return; } // not the student's, or from an old version
     cover({ icon: '📡', title: L.open_failed_title, text: L.open_failed, button: L.save_retry, action: openAttempt });
   }
@@ -937,7 +994,7 @@ function keepOpenDraft() { if (CASE?.answers) keepDraft(); }
 
 function showAttempt(opened) {
   ATTEMPT_ID = opened.attempt_id;
-  history.replaceState(null, '', `exam.html?attempt=${ATTEMPT_ID}`);
+  if (!EXAM_ID) history.replaceState(null, '', `exam.html?attempt=${ATTEMPT_ID}`);
   if (opened.clock.status !== 'in_progress') return showReview();
   CASE = opened;
   savedAnswers = structuredClone(opened.answers);
@@ -1604,19 +1661,31 @@ function renderWritingBlock(blockId, content) {
 async function showReview(late) {
   stopClock();
   forgetDraft();
+  if (EXAM_ID) return showExamSaved(late);
   cover({ icon: '⏱', title: L.submit_title, text: L.submit_desc });
-  let evaluation;
-  try {
-    ({ evaluation } = await api(`/attempts/${ATTEMPT_ID}/review`, {}));
-  } catch (e) {
-    evaluation = { positive_points: [], negative_points: [L.review_failed] };
+  let review, lost = 0;
+  while (!review) {
+    try {
+      review = await api(`/attempts/${ATTEMPT_ID}/review`, {});
+    } catch (e) {
+      if (e.code === 'pending' || (!e.status && ++lost < 5)) {
+        cover({ icon: '⏱', title: L.review_wait_title, text: L.review_wait, button: L.back_to_cabinet, action: backToCabinet });
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      } else {
+        const message = ['withheld', 'exam_open'].includes(e.code) ? e.message : L.review_failed;
+        review = { evaluation: { positive_points: [], negative_points: [message] }, grade: null };
+      }
+    }
   }
   uncover();
-  if (late) evaluation = { ...evaluation, negative_points: [L.draft_late, ...evaluation.negative_points] };
-  showResults(evaluation);
+  const ev = review.evaluation;
+  showResults({ ...review, evaluation: late ? { ...ev, negative_points: [L.draft_late, ...ev.negative_points] } : ev });
 }
 
-function showResults(ev) {
+function showResults(review) {
+  const ev = review.evaluation;
+  document.getElementById('res-grade').innerHTML = Grade.summary(review);
+  document.getElementById('res-more').innerHTML = Grade.details(review);
   document.getElementById('res-positive').innerHTML = (ev.positive_points || []).length
     ? ev.positive_points.map(p => `<div class="point-item good">✅ ${escapeHtml(p)}</div>`).join('')
     : `<div class="point-item good">${L.no_positive}</div>`;
@@ -1687,7 +1756,8 @@ function translateInstructionScreen() {
   document.getElementById('timing-reset-btn').textContent = L.time_reset;
   document.getElementById('pause-btn').textContent = L.pause_btn;
 
-  const rules = [L.rule1, L.rule2, L.rule6, L.rule3, L.rule4, L.rule7, L.rule5];
+  document.getElementById('instr-exam-h').textContent = L.exam_h;
+  const rules = [L.rule1, L.rule2, EXAM_ID ? L.exam_rule : L.rule6, L.rule3, L.rule4, L.rule7, L.rule5];
   document.getElementById('instr-timing-hint').textContent = L.timing_hint;
   document.getElementById('instr-rules-list').innerHTML = rules.map(r => `<div class="instr-rule"><b>—</b> ${r}</div>`).join('');
 
@@ -1745,7 +1815,7 @@ function translateInstructionScreen() {
 })();
 
 (async function init() {
-  if (!CASE_ID && !ATTEMPT_ID) { window.location.href = 'index.html'; return; }
+  if (!CASE_ID && !ATTEMPT_ID && !EXAM_ID) { window.location.href = 'index.html'; return; }
   translateInstructionScreen();
   document.getElementById('fb-float-btn')?.classList.add('show');
 
@@ -1755,6 +1825,7 @@ function translateInstructionScreen() {
     studentName = (await api('/me')).login;
     document.getElementById('instr-student-name').textContent = `${L.welcome_prefix} ${studentName}`;
     document.getElementById('exam-student-name').textContent = studentName;
+    if (EXAM_ID) return await showExam();
     if (ATTEMPT_ID) return openAttempt();
     CASE = await api(`/cases/${encodeURIComponent(CASE_ID)}`);
     if (CASE.unfinished) { ATTEMPT_ID = CASE.unfinished; return openAttempt(); }
