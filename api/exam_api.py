@@ -1,4 +1,5 @@
 """What staff can do with exams and with access to practice."""
+from collections import Counter
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -80,11 +81,12 @@ async def all_exams(request: Request):
     begun = {(r["session_id"], r["student_id"]) for r in await db.select_in("exam_runs", "session_id", ids, "session_id,student_id")}
     exam_cases = await db.select_in("exam_cases", "session_id", ids, "session_id")
 
-    def count(rows) -> int:
-        return sum(r == s["id"] for r in rows)
+    def count(rows) -> Counter:
+        return Counter(r["session_id"] for r in rows)
+    students, cases_in = count(participants), count(exam_cases)
+    started = Counter(session_id for session_id, _ in begun)
     return [{**{k: s[k] for k in ("id", "title", "status", "opens_at", "closes_at", "timezone")},
-             "participants": count(p["session_id"] for p in participants), "begun": count(b[0] for b in begun),
-             "cases": count(c["session_id"] for c in exam_cases)} for s in sessions]
+             "participants": students[s["id"]], "begun": started[s["id"]], "cases": cases_in[s["id"]]} for s in sessions]
 
 
 @router.get("/exam-options")

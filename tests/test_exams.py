@@ -295,6 +295,15 @@ def test_times_are_those_of_the_time_zone(app, staff, student):
     assert "does not exist" in staff.post("/api/admin/exams", json=skipped).json()["detail"]
 
 
+def test_list_of_exams(app, staff, student):
+    begun = create(app, staff, CASE_IDS[:2], title="Begun")
+    begin_next(student, begun)
+    draft = create(app, staff, CASE_IDS[:1], (STUDENT_A,), title="Draft", assign=False)
+    listed = {e["id"]: e for e in staff.get("/api/admin/exams").json()}
+    assert {i: (e["title"], e["status"], e["cases"], e["participants"], e["begun"]) for i, e in listed.items()} == {
+        begun: ("Begun", "assigned", 2, 1, 1), draft: ("Draft", "draft", 1, 1, 0)}
+
+
 # ── Other organisations and other students ───────────
 def test_exams_of_others(app, student, other_student, staff, sign_in):
     exam_id, stranger = create(app, staff), sign_in(admin_id=ADMIN_B)
