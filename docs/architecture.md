@@ -94,7 +94,7 @@ The rules are in `api/attempts.py`. The server keeps the clock, the stages, the 
 - **Clock.** The student splits exactly 25 minutes, at least 1 per stage (`allocation`). Time used is `active_seconds`
   plus the time since `clock_started_at`. Stage *k* ends when it reaches the sum of the first *k* allocations, so saved
   time moves on by itself. Nothing has to run for this: each request first closes the stages whose time is over.
-- **Leaving a stage** needs every answer (`cases.tasks`), checked by the server; punctuation or spaces are not an answer.
+- **Leaving a stage** needs every required answer (`cases.tasks`), checked by the server; punctuation or spaces are not an answer.
   When the time runs out nothing is required: what was saved stays, and `stage_log` lists what is missing.
 - **Grace.** The last answers may arrive up to 5 seconds late. The next stage still began on time.
 - **Autosave.** The page saves 2 seconds after the student stops typing, at the latest every 8 seconds, and when it is
@@ -172,8 +172,23 @@ Empty for versions published before phase 4: their attempts get a review in word
 - Criterion: `{id, stage, task_id, expected, alternatives[], max_points, partial_credit, applies_when, critical, image, orders[],
   evidence}`. `id` stays the same in later versions. `task_id` is a written answer of that stage, `image` the `source_path` of an
   image to describe, `orders` catalogue keys the student must have ordered. `critical` marks a mistake and fails nobody.
-- The written tasks stay in `cases.tasks`: five fixed conclusions, one optional question per stage in the case
-  (`stages.<stage>.question`), and a description of every opened image. All are required.
+
+## Questions of a case
+
+`cases.tasks` says what the student writes in each stage. All of it depends on the case version only, not on the level.
+
+- A stage may list its questions in the content: `stages.<stage>.tasks`, `[{id, label, placeholder?, optional?}]`, in the order
+  the student sees them. The author adds, words, orders and deletes them in the editor and says which may be skipped.
+- Without a list the stage has the common questions (`cases.common_tasks`), plus `stages.<stage>.question` if the case has one.
+  The first five cases and Word files use this. The first change in the editor turns it into a list with the same IDs.
+- **The conclusion stays**: `cases.CONCLUSIONS` cannot be deleted or made optional, and it closes every stage but the last.
+- **IDs are permanent.** Answers, criteria (`task_id`) and analytics refer to them. Common questions keep their IDs when they are
+  reworded; added ones get `q_` and 8 hex digits, the same in every later version and copy.
+- An optional answer left empty stops nobody and is not an omission. If a criterion reads it, that criterion gets 0 points: the
+  editor warns about it.
+- Every opened image adds its required description by itself.
+- **Rollback**: code from before this feature does not know `tasks`. Once a version with such a list has been published, running
+  attempts would lose their added questions and submitted ones their criteria. Archive those versions before going back.
 
 ## Grading
 

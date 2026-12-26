@@ -114,8 +114,10 @@
   .pane-answers { flex-grow: 1.35; }
   .col-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .stage-tasks { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; flex-shrink: 0; }
-  .pane-answers .stage-tasks { border-top: 1px solid var(--border); }
+  /* A case may have many questions: they scroll, and the results stay in sight. */
+  .pane-answers .stage-tasks { border-top: 1px solid var(--border); max-height: 65%; overflow-y: auto; }
   .pane-summary { overflow-y: auto; }
+  .pane-answers .stage-tasks > * { flex-shrink: 0; }
   .pane-summary .stage-tasks { flex: 1; }
   .pane-summary .col-textarea-wrap { flex: 1; }
   .pane-summary .col-textarea { flex: 1; min-height: 110px; }
@@ -536,7 +538,7 @@ const renderTasks = stage => CASE.tasks[stage].filter(t => !t.image).map(t => re
 
 function renderTask(stage, t) {
   return `<div class="col-textarea-wrap">
-    <label for="${fieldId(stage, t.id)}">✍️ ${escapeHtml(t.label)}</label>
+    <label for="${fieldId(stage, t.id)}">✍️ ${escapeHtml(t.label)}${t.optional ? ` <i>(${L.optional})</i>` : ''}</label>
     <textarea class="col-textarea" id="${fieldId(stage, t.id)}" maxlength="20000" data-task="${escapeHtml(t.id)}"
       placeholder="${escapeHtml(t.placeholder)}" oninput="answerChanged('${stage}', this)">${escapeHtml(CASE.answers[stage]?.[t.id])}</textarea>
   </div>`;
@@ -834,7 +836,7 @@ en: {
   own_btn: 'Request', own_as_written: 'None of these. Request as written:',
   did_you_mean: 'Your request may mean one of these. Select what you need:',
   belongs_exam: 'this belongs to the physical examination stage.', belongs_labs: 'this can be ordered at the investigations stage.',
-  rail_used: 'used', rail_answers: 'Answers', rail_done: 'finished', rail_active: 'current stage', rail_locked: 'not open yet',
+  rail_used: 'used', rail_answers: 'Answers', optional: 'optional', rail_done: 'finished', rail_active: 'current stage', rail_locked: 'not open yet',
   viewing_text: 'Read only. The clock is running.', viewing_back: 'Back to:',
   level_h: 'Difficulty', level_note: 'The patient, the results and the time are the same at every level.', level_prefix: 'Level:',
   image_name: 'Image', img_open: 'Open the image',
@@ -1083,7 +1085,7 @@ function updateRail() {
     el.disabled = state === 'locked';
     el.setAttribute('aria-current', state === 'active' ? 'step' : 'false');
     el.querySelector('.p-icon').textContent = state === 'done' ? '✓' : i + 1;
-    const tasks = CASE.tasks[b.id], done = tasks.filter(t => isAnswered(CASE.answers[b.id]?.[t.id])).length;
+    const tasks = CASE.tasks[b.id].filter(t => !t.optional), done = tasks.filter(t => isAnswered(CASE.answers[b.id]?.[t.id])).length;
     const sub = state === 'done' ? `${fmtTime(Math.round(CASE.stage_log[b.id].seconds))} ${L.rail_used}`
       : state === 'active' ? `${L.rail_answers} ${done}/${tasks.length}` : `🔒 ${Math.round(CASE.allocation[b.id] / 60)} ${L.min_short}`;
     el.querySelector('.p-sub').textContent = sub;
@@ -1184,7 +1186,7 @@ function showMissing(stage, missing) {
   fields[0].focus();
 }
 
-// "Next": every answer must be there and in English. The server checks the answers again.
+// "Next": every required answer must be there, and all of them in English. The server checks the answers again.
 const isAnswered = text => /[\p{L}\p{N}]/u.test(text || '');
 function nextStage() {
   const stage = currentStage(), ids = CASE.tasks[stage].map(t => t.id);
@@ -1193,7 +1195,7 @@ function nextStage() {
     if (pane) { openPane(stage, pane.dataset.pane); pane.querySelector('.non-english').focus(); }
     return;
   }
-  const missing = ids.filter(task => !isAnswered(CASE.answers[stage]?.[task]));
+  const missing = CASE.tasks[stage].filter(t => !t.optional && !isAnswered(CASE.answers[stage]?.[t.id])).map(t => t.id);
   if (missing.length) return showMissing(stage, missing);
   closeStage();
 }

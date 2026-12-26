@@ -158,6 +158,19 @@ def test_images_of_several_cases_are_one_line(app, staff, lesson):
     assert [(t["id"], t["missing"], t["of"]) for t in of_case] == [("image_1", 1, 1), ("image_2", 0, 1)]
 
 
+def test_added_questions_of_several_cases_are_one_line(app, staff, lesson):
+    for n, slug, own in ((40, CASE_IDS[0], "q_00000001"), (41, CASE_IDS[1], "q_00000002")):
+        tasks = [{"id": own, "label": f"Added {n}"}, {"id": "q_0000000f", "label": "May be skipped", "optional": True}, {"id": "summary", "label": f"Reworded {n}"}]
+        add(app, n, lesson[0], 7, slug=slug, blocks={"exam": {"tasks": tasks}},
+            stage_log={s: {"seconds": 1, "ended": "completed", "missing": [own] if s == "exam" and n == 40 else []} for s in STAGES})
+    lines = {t["id"]: t for t in get(staff)["omissions"] if t["stage"] == "exam"}
+    assert set(lines) == {"added", "summary"} and (lines["added"]["missing"], lines["added"]["of"]) == (1, 2)
+    assert lines["summary"]["label"] == "Conclusion on the physical examination"
+    assert names(get(staff, "/attempts", omitted="exam.added")) == [uid(40)]
+    of_case = {t["id"]: t["label"] for t in get(staff, case=app.case_id(CASE_IDS[0]))["omissions"] if t["stage"] == "exam"}
+    assert of_case["q_00000001"] == "Added 40" and "q_0000000f" not in of_case
+
+
 # ── Filters ──────────────────────────────────────────
 @pytest.mark.parametrize("params, expected", [
     ({}, [7, 6, 5, 4, 3, 2, 1]), ({"level": "easy"}, [1]), ({"group": uid(200)}, [6, 3, 2, 1]), ({"student": uid(102)}, [6, 3]),

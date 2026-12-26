@@ -13,8 +13,8 @@ from fractions import Fraction
 from statistics import median
 from zoneinfo import ZoneInfo
 
-from . import attempts as work, auth, db, exams, grading
-from .authoring import STAGE_NAMES
+from . import attempts as work, auth, cases, db, exams, grading
+from .authoring import STAGE_NAMES, TASK_ID
 from .cases import STAGES
 from .scoring import exact, rounded
 
@@ -48,7 +48,7 @@ def facts(a: dict, job_state) -> dict:
         "title": a["case_title"] or "Case", "version_id": a["case_version_id"], "state": state,
         "score": None if a["score"] is None else float(a["score"]), "scores": a["scores"] or {}, "corrected": False,
         "stages": {s: {**log[s], "allocated": (a["allocation"] or {}).get(s)} for s in STAGES if s in log},
-        "tasks": [{"stage": s, "id": t["id"], "label": t["label"], "image": "image" in t,
+        "tasks": [{"stage": s, "id": t["id"], "label": t["label"], "image": "image" in t, "optional": bool(t.get("optional")),
                    "missing": t["id"] in log.get(s, {}).get("missing", [])} for s in STAGES for t in a[f"{s}_tasks"] or []],
         "criteria": [{k: c[k] for k in ("id", "stage", "expected", "result", "critical")} for c in a["criteria"] or []]}
 
@@ -153,16 +153,24 @@ def by_stage(rows: list, one_version: bool) -> list:
 def omissions(rows: list, one_version: bool) -> list:
     """Required answers left empty, of the finished attempts that had this task.
 
-    The question of a stage and the images differ from case to case, so with several versions they are one line each.
+    The questions a case adds and the images differ from case to case, so with several versions they are one line each.
+    The common questions then have their common wording.
     """
     found = {}
+    common = {(stage, t["id"]): t["label"] for stage, tasks in cases.common_tasks({}).items() for t in tasks}
     for r in finished(rows):
         tasks = {}
         for t in r["tasks"]:
-            if one_version or not (t["image"] or t["id"] == "task_answer"):
+            if t["optional"]:
+                continue
+            if one_version:
                 key, label = t["id"], t["label"]
+            elif t["image"]:
+                key, label = "image", "Descriptions of the opened images"
+            elif is_added(t):
+                key, label = "added", "Questions added by the authors of the cases"
             else:
-                key, label = ("image", "Descriptions of the opened images") if t["image"] else (t["id"], "Question of the stage")
+                key, label = t["id"], common.get((t["stage"], t["id"]), "Question of the stage" if t["id"] == "task_answer" else t["label"])
             entry = tasks.setdefault((t["stage"], key), [label, t["image"], False])
             entry[2] = entry[2] or t["missing"]
         for key, (label, image, missing) in tasks.items():
@@ -172,8 +180,13 @@ def omissions(rows: list, one_version: bool) -> list:
     return sorted(found.values(), key=lambda t: STAGES.index(t["stage"]))
 
 
+def is_added(task: dict) -> bool:
+    return bool(TASK_ID.match(task["id"]))
+
+
 def is_omitted(row: dict, stage: str, task: str) -> bool:
-    return any(t["missing"] and t["stage"] == stage and (t["id"] == task or task == "image" and t["image"]) for t in row["tasks"])
+    return any(t["missing"] and t["stage"] == stage and (t["id"] == task or task == "image" and t["image"] or task == "added" and is_added(t))
+               for t in row["tasks"])
 
 
 def by_criterion(rows: list) -> list:
