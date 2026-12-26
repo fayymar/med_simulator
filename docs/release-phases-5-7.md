@@ -35,7 +35,7 @@ or the next merge brings the new version back.
 |---|---|
 | No attempt has been started on the new version | the last commit of phase 4, `940e46a` |
 | Attempts have been started, but no exam | the last commit of phase 4 **with the new `api/difficulty.json`** |
-| **Any exam attempt exists** | the last commit of phase 6, if only the analytics are at fault; otherwise repair forward |
+| **Any exam attempt exists** | the last commit of phase 6 **with the fix of `api/exam_api.py` from 3a7cf76** (without it the instructor's list of exams answers HTTP 500), if only the analytics are at fault; otherwise repair forward |
 
 - Phase 4 knows nothing of exams: **it shows students their unpublished results, with the expected answers and the diagnosis in the title.** So after the
   first exam never go back to it.
@@ -57,4 +57,12 @@ of the live database were compared with migrations 001-006 (read only): the same
 - The class of 50 on one server limited to half a processor core: an exam of 4 minutes per case with an autosave every 5 seconds, and practice with everybody finishing at once.
   No errors, every answer kept. All 50 results came within 40 seconds of the end of the work, with an AI that needs 5-9 seconds.
 
-Not rehearsed: Supabase and Render themselves, Haiku, and the restore of a backup copy.
+On 26 December 2026 on staging, with real Supabase, Render (free plan) and Haiku, one to three invented students and an invented case and rubric:
+
+- 007 and 008 left all 160 attempts as they were; the tables and functions are those of the files.
+- Word import, publication, practice for one group, five practice cases with scores in 7-10 seconds, a correction, an exam with its result hidden until the
+  publication, practice and earlier results closed during the exam, analytics, CSV and Excel files.
+- Scores of the same conclusions without reasons: 87.5 at Easy, 71 at Advanced; with reasons 100 at Advanced.
+- Found and fixed: the instructor's list of exams answered HTTP 500 as soon as an exam existed.
+
+Not rehearsed: a class of 50 on Render, going back on Render, and the restore of a backup copy.
