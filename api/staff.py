@@ -5,13 +5,14 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import attempts as work, auth, cases, config, db, exams, grading, scoring
+from . import attempts as work, auth, cases, db, exams, grading, scoring, settings
 from .authoring import STAGE_NAMES
 from .student import RESULT_FIELDS, asset_response
 from .web import as_text, as_uuid, limiter, read_json
 
 router = APIRouter(prefix="/api/admin")
 
+MIN_PASSWORD = 10  # characters, for the staff
 MAX_TOKENS_AT_ONCE = 100  # keeps database request addresses short
 
 
@@ -24,6 +25,30 @@ def public(staff: dict) -> dict:
 async def login(request: Request, response: Response):
     data = await read_json(request)
     staff = await auth.find_by_password("admins", data.get("login"), data.get("password"))
+    if staff.get("must_change_password"):
+        return {"login": staff["login"], "must_change_password": True}
+    await auth.open_session(response, admin_id=staff["id"])
+    return public(staff)
+
+
+@router.post("/change-password")
+@limiter.limit("10/minute")
+async def change_password(request: Request, response: Response):
+    """`{login, old_password, new_password}`: for all staff, also with a temporary password. Ends every other session."""
+    data = await read_json(request)
+    new_password = as_text(data.get("new_password"), "password", 200)
+    if len(new_password) < MIN_PASSWORD:
+        raise HTTPException(400, f"The new password must be at least {MIN_PASSWORD} characters")
+    if new_password == data.get("old_password"):
+        raise HTTPException(400, "The new password must differ from the old one")
+    staff = await auth.find_by_password("admins", data.get("login"), data.get("old_password"))
+    pwd_hash, salt = await run_in_threadpool(auth.hash_password, new_password)
+    await auth.audit(staff, "own_password_changed", staff["organization_id"])
+    # Not if the password was reset or the account switched off in the meantime.
+    if not await db.update("admins", {"password_hash": pwd_hash, "password_salt": salt, "must_change_password": False},
+                           id=db.eq(staff["id"]), password_hash=db.eq(staff["password_hash"]), is_active="eq.true"):
+        raise HTTPException(409, "This account was changed at the same time. Please sign in again.")
+    await db.update("sessions", {"revoked_at": auth.now().isoformat()}, admin_id=db.eq(staff["id"]), revoked_at="is.null")
     await auth.open_session(response, admin_id=staff["id"])
     return public(staff)
 
@@ -127,7 +152,7 @@ async def issue_tokens(request: Request, response: Response):
     await revoke_access(ids)
     issued = [(s, auth.make_student_token()) for s in found]
     now = auth.now()
-    expires_at = (now + timedelta(days=config.STUDENT_TOKEN_DAYS)).isoformat()
+    expires_at = (now + timedelta(days=await settings.value("student_token_days"))).isoformat()
     await db.insert("student_tokens", [{
         "student_id": s["id"], "token_hash": auth.digest(auth.normalize_token(token)), "issued_by": staff["id"],
         "issued_at": now.isoformat(), "expires_at": expires_at} for s, token in issued])

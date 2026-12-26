@@ -14,6 +14,7 @@ and password), instructors with an ID and password. No personal data is stored.
     exam_api.py    staff API of exams and practice
     analytics.py   figures for the staff               analytics_api.py  their API
     export.py      CSV and Excel files
+    system.py      super admin API                     settings.py    settings changed on the site
     scoring.py     points and scores by a rubric       quotes.py      checks what the AI quotes
 """
 import asyncio
@@ -27,7 +28,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from . import ai, analytics_api, attempts, db, editor, exam_api, grading, roster, staff, student
+from . import ai, analytics_api, attempts, db, editor, exam_api, grading, roster, staff, student, system
 from .web import limiter
 
 log = logging.getLogger("uvicorn.error")
@@ -111,11 +112,12 @@ app.include_router(editor.router)
 app.include_router(roster.router)
 app.include_router(exam_api.router)
 app.include_router(analytics_api.router)
+app.include_router(system.router)
 
 # ── Pages (served by the same service: one address for pages and API) ──
 # Case files and images are not served: they contain the answers.
 SITE_DIR = Path(__file__).resolve().parent.parent
-PAGES = {"index.html", "exam.html", "admin.html", "cases.html", "exams.html", "groups.html", "analytics.html", "grade.js", "grade.css", "staff.js", "staff.css"}
+PAGES = {"index.html", "exam.html", "admin.html", "cases.html", "exams.html", "groups.html", "analytics.html", "system.html", "password.html", "grade.js", "grade.css", "staff.js", "staff.css"}
 
 
 @app.get("/")

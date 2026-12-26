@@ -14,14 +14,14 @@ One Render web service runs from this branch and serves both the pages and the A
 
 | Part | Where |
 |---|---|
-| Pages (`index.html`, `exam.html`, `admin.html`, `cases.html`) | served by the backend |
+| Pages (`index.html`, `exam.html`, `admin.html`, `cases.html`, `system.html` and others) | served by the backend |
 | Backend | `api/` (FastAPI) on Render |
 | Cases and images | private database tables, imported from `cases/` and `images/` |
 | Database | Supabase, schema `medsim_en` (same project as the Russian version) |
 | AI | Groq, model `openai/gpt-oss-120b` (default), or Claude Haiku 5.5: see below |
 
 Roles, API and data: `docs/architecture.md`. Moving an existing installation to this version: `docs/deploy-phase1.md`,
-then `docs/deploy-phase2.md`, `docs/deploy-phase3.md`, `docs/deploy-phase4.md`, `docs/deploy-phase5.md`, `docs/deploy-phase6.md` and `docs/deploy-phase7.md`.
+then `docs/deploy-phase2.md`, `docs/deploy-phase3.md`, `docs/deploy-phase4.md`, `docs/deploy-phase5.md`, `docs/deploy-phase6.md`, `docs/deploy-phase7.md` and `docs/deploy-system-pages.md`.
 
 ### Render service settings
 
@@ -57,6 +57,7 @@ the user, so a "Hello." goes before the patient's greeting; it does not accept `
 - Students sign in with an access token. An instructor issues it in `admin.html`, for one student or for everybody
   who has none; it is shown only once. Until the first token a student can use the ID and password issued earlier.
 - The database stores only hashes of passwords and tokens.
+- A super admin adds instructors and resets their passwords under "Administration"; every instructor can change their own password.
 - More accounts: `python api/tools/generate_accounts.py --students 50 --start-student 101 --admins 0 --out <folder>`,
   then run the generated `accounts.sql` in the Supabase SQL editor.
 - Lost token: the instructor opens the student and issues a new one; the old one stops working.
