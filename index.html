@@ -373,6 +373,7 @@
     .fb-modal h3{font-size:16px; color:var(--blue-900); margin-bottom:4px;}
     .fb-modal p{font-size:12.5px; color:var(--muted); margin-bottom:14px;}
     .fb-modal textarea{width:100%; min-height:100px; border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:13.5px; outline:none; resize:vertical; font-family:inherit; margin-bottom:12px;}
+    @media(pointer:coarse){.fb-modal textarea{font-size:16px;}} /* iPhones zoom into smaller fields */
     .fb-modal textarea:focus{border-color:#86c9cf;}
     .fb-modal-btns{display:flex; gap:10px;}
     .fb-modal-btns button{flex:1;}
