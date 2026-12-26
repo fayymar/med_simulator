@@ -976,7 +976,7 @@ function closeReviewScreen() {
 
 function showReview(a) {
   const ev = a.evaluation || {};
-  document.getElementById('rv-grade').innerHTML = Grade.summary(a);
+  document.getElementById('rv-grade').innerHTML = Grade.summary(a) + Grade.diagnosis(a);
   document.getElementById('rv-more').innerHTML = Grade.details(a);
   showReviewPoints(ev.positive_points || [], ev.negative_points || []);
 }

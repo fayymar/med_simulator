@@ -7,7 +7,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import attempts as work, auth, cases, config, db, exams, grading, scoring
 from .authoring import STAGE_NAMES
-from .student import RESULT_FIELDS, asset_response
+from .student import RESULT_FIELDS, asset_response, correct_diagnosis
 from .web import as_text, as_uuid, limiter, read_json
 
 router = APIRouter(prefix="/api/admin")
@@ -177,6 +177,14 @@ async def student_attempts(student_id: str, request: Request):
             if a["status"] != "in_progress" or work.has_clock(a)]
 
 
+async def shown_to_student(attempt: dict) -> dict:
+    """The results and images of a finished attempt. Attempts from before phase 1 have no case version to take them from."""
+    if attempt["status"] == "in_progress" or not attempt["case_version_id"]:
+        return {}
+    orders = await db.select("attempt_orders", "stage,item_key,label", attempt_id=db.eq(attempt["id"]), order="id")
+    return cases.for_staff(await cases.load(attempt["case_version_id"]), attempt, orders)
+
+
 @router.get("/attempts/{attempt_id}")
 async def attempt_detail(attempt_id: str, request: Request):
     staff = await auth.require_staff(request)
@@ -186,6 +194,7 @@ async def attempt_detail(attempt_id: str, request: Request):
     logins = {a["id"]: a["login"] for a in await db.select("admins", "id,login", id=db.is_in(ids))} if ids else {}
     return {**{k: attempt.get(k) for k in (*RESULT_FIELDS.split(","), "started_at", "student_id")},
             "exam": (await exams.places([attempt])).get(attempt["id"]),
+            "shown": await shown_to_student(attempt), "correct_diagnosis": await correct_diagnosis(attempt),
             "grade": grading.in_force(attempt, corrections),
             "revisions": [{**{k: c[k] for k in ("number", "created_at", "before", "after", "comments", "comment", "reason")},
                            "by": logins.get(c["admin_id"], "")} for c in corrections],

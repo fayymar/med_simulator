@@ -96,6 +96,18 @@
   .rv-empty{font-size:12px; color:var(--muted); font-style:italic;}
   .rv-chat-line{font-size:12.5px; line-height:1.6; margin-bottom:4px;}
   .rv-chat-line b{color:var(--blue);}
+  .rv-result{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere;}
+  .rv-result-title{font-weight:700; color:var(--blue-900); margin-bottom:4px;}
+  .rv-result-row{display:flex; justify-content:space-between; gap:12px; padding:3px 0; border-top:1px solid var(--line-soft);}
+  .rv-result-row > :first-child{flex:0 0 auto; max-width:45%;}
+  .rv-result-row > :last-child{min-width:0; text-align:right;}
+  .rv-result-row .ab{color:var(--danger); font-weight:700;}
+  .rv-result-row .wa{color:#8a5a00; font-weight:700;}
+  .rv-result small, .rv-image small{color:var(--muted);}
+  .rv-image{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:12px; margin:8px 0;}
+  .rv-image img{display:block; width:100%; max-height:300px; object-fit:contain; background:#000; border-radius:8px;}
+  .rv-report{background:var(--line-soft); border-radius:8px; padding:8px 10px; margin-top:8px;}
+  @media (max-width:560px){ .rv-image{grid-template-columns:minmax(0,1fr);} }
   .loading{text-align:center; padding:40px; color:var(--muted); font-size:13px;}
 
   .dash-nav{display:flex; overflow-x:auto; gap:8px; background:#fff; border-bottom:1px solid var(--line); padding:0 20px;}
@@ -293,6 +305,9 @@ en: {
   exam_publish: 'Publish this result', exam_early: 'Some students can still take this exam, and the result shows the expected answers. Publish it now?',
   annulled: 'Annulled', annul_btn: 'Annul this attempt',
   annul_prompt: 'Annul this attempt? It will no longer count, but its answers are kept. An unfinished attempt ends now, and the student can start again. Give the reason (the student will see it):',
+  not_available: 'The information you requested is not available.', image: 'Image', image_open: 'Open the image in a new tab',
+  image_answer: "Student's description", image_no_answer: 'The student was not asked to describe this image.',
+  image_report: 'Report from the case (the student did not see it)', given: 'given to every student',
   detail_anamnesis: '💬 History taking', detail_exam: '🩺 Physical examination', detail_prelim: '📋 Preliminary diagnosis',
   detail_labs: '🧪 Investigations', detail_final: '✅ Diagnosis and management',
   date_locale: 'en-GB',
@@ -656,24 +671,43 @@ function renderAttempt(a){
   const chatHtml = (t) => (!t || !t.length) ? `<div class="rv-empty">${UI_T.empty_stage}</div>` : t.map(m=>`<div class="rv-chat-line"><b>${m.role==='student'?UI_T.chat_student:UI_T.chat_patient}:</b> ${escapeHtml(m.text)}</div>`).join('');
   const listHtml = (items) => (!items || !items.length) ? `<div class="rv-empty">${UI_T.nothing_ordered}</div>` : items.map(i=>`<div class="rv-chat-line">• ${escapeHtml(i)}</div>`).join('');
 
-  // The written answers of a stage. Work from before phase 2 has no list of tasks.
+  // What the student was shown in a stage: results with their images, each next to the student's description of it.
+  const rowsHtml = rows => (rows || []).map(r => `<div class="rv-result-row"><span>${escapeHtml(r.k)}</span><span><span class="${escapeHtml(r.s)}">${escapeHtml(r.v)}</span>${r.r ? `<br><small>${escapeHtml(r.r)}</small>` : ''}</span></div>`).join('');
+  const imageHtml = (b, img) => {
+    const task = (b.tasks || []).find(t => t.image === img.id);
+    const caption = escapeHtml(img.caption || UI_T.image);
+    return `<div class="rv-image"><div><a href="${escapeHtml(img.src)}" target="_blank" rel="noopener" title="${UI_T.image_open}"><img src="${escapeHtml(img.src)}" alt="${caption}" loading="lazy"></a>
+      <small>${caption}${img.credit ? ` © ${escapeHtml(img.credit)}` : ''}</small></div>
+      <div>${task ? `<b>${UI_T.image_answer}:</b><br>${escapeHtml(b[task.id] || `(${UI_T.not_specified})`)}` : `<small>${UI_T.image_no_answer}</small>`}</div></div>`;
+  };
+  const resultHtml = (b, r, note = '') => `<div class="rv-result"><div class="rv-result-title">${escapeHtml(r.title || r.label)}${note}</div>
+    ${r.available === false ? UI_T.not_available : ''}${r.text ? `<div style="white-space:pre-line">${escapeHtml(r.text)}</div>` : ''}${rowsHtml(r.rows)}${(r.images || []).map(i => imageHtml(b, i)).join('')}
+    ${(r.report || []).length ? `<div class="rv-report"><b>${UI_T.image_report}</b>${rowsHtml(r.report)}</div>` : ''}</div>`;
+  const shown = a.shown || {};
+  const materialsHtml = stage => shown[stage]?.materials ? resultHtml(blocks[stage] || {}, shown[stage].materials, ` <small>(${UI_T.given})</small>`) : '';
+  // Work from before phase 1 has only the names of what was ordered.
+  const orderedHtml = stage => shown[stage]?.results.length ? shown[stage].results.map(r => resultHtml(blocks[stage], r)).join('') : listHtml((blocks[stage] || {}).ordered);
+  const besideImage = new Set(Object.values(shown).flatMap(s => [s.materials, ...s.results]).flatMap(r => r?.images || []).map(i => i.id));
+
+  // The other written answers of a stage. Work from before phase 2 has no list of tasks.
   const tasksHtml = (b, ids = {}) => (b.tasks || Object.entries({ task_answer: b.task_question, ...ids })
       .filter(([, label]) => label).map(([id, label]) => ({ id, label })))
+    .filter(t => !besideImage.has(t.image))
     .map(t => `<div class="rv-chat-line"><b>${escapeHtml(t.label)}:</b> ${escapeHtml(b[t.id] || `(${UI_T.not_specified})`)}</div>`).join('');
   const ended = b => ({ timeout: UI_T.ended_timeout, annulled: UI_T.ended_annulled })[b.ended] || '';
 
   document.getElementById('at-details').innerHTML = `
-    <div class="rv-detail-block"><h4>${UI_T.detail_anamnesis} (${anamnesis.duration_seconds||0} ${UI_T.sec}${ended(anamnesis)})</h4>${chatHtml(anamnesis.transcript)}${tasksHtml(anamnesis)}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_exam} (${exam.duration_seconds||0} ${UI_T.sec}${ended(exam)})</h4>${listHtml(exam.ordered)}${tasksHtml(exam)}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_prelim} (${prelim.duration_seconds||0} ${UI_T.sec}${ended(prelim)})</h4>${tasksHtml(prelim, { text: UI_T.detail_prelim })}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_labs} (${labs.duration_seconds||0} ${UI_T.sec}${ended(labs)})</h4>${listHtml(labs.ordered)}${tasksHtml(labs)}</div>
-    <div class="rv-detail-block"><h4>${UI_T.detail_final} (${final.duration_seconds||0} ${UI_T.sec}${ended(final)})</h4>${tasksHtml(final, { diagnosis: UI_T.diagnosis_lbl, treatment_plan: UI_T.treatment_lbl })}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_anamnesis} (${anamnesis.duration_seconds||0} ${UI_T.sec}${ended(anamnesis)})</h4>${materialsHtml('anamnesis')}${chatHtml(anamnesis.transcript)}${tasksHtml(anamnesis)}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_exam} (${exam.duration_seconds||0} ${UI_T.sec}${ended(exam)})</h4>${materialsHtml('exam')}${orderedHtml('exam')}${tasksHtml(exam)}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_prelim} (${prelim.duration_seconds||0} ${UI_T.sec}${ended(prelim)})</h4>${materialsHtml('preliminary_diagnosis')}${tasksHtml(prelim, { text: UI_T.detail_prelim })}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_labs} (${labs.duration_seconds||0} ${UI_T.sec}${ended(labs)})</h4>${materialsHtml('labs')}${orderedHtml('labs')}${tasksHtml(labs)}</div>
+    <div class="rv-detail-block"><h4>${UI_T.detail_final} (${final.duration_seconds||0} ${UI_T.sec}${ended(final)})</h4>${materialsHtml('final')}${tasksHtml(final, { diagnosis: UI_T.diagnosis_lbl, treatment_plan: UI_T.treatment_lbl })}</div>
   `;
 }
 
 // ── GRADE ─────────────────────────────────────────────
 function showGrading(a){
-  document.getElementById('at-grade').innerHTML = Grade.summary(a);
+  document.getElementById('at-grade').innerHTML = Grade.summary(a) + Grade.diagnosis(a);
   document.getElementById('at-more').innerHTML = Grade.details(a, true);
   const failed = a.status==='submitted' && !a.voided_at && a.grading?.state==='failed';
   document.getElementById('at-grading').innerHTML = !failed ? '' : `<div class="point-item bad">${

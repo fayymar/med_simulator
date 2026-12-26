@@ -15,6 +15,7 @@ def q(n, text=None):
     return {"id": f"44444444-4444-4444-8444-{n:012d}", "text": text or f"Question {n}?"}
 
 
+VITALS = "Vital signs (BP, HR, RR, SpO2, t°)"
 QUESTION = [q(0, "What brings you here?")]
 
 
@@ -182,6 +183,7 @@ def test_finish_saves_and_reviews(app, student, staff):
     assert review["positive_points"] == ["Stage 1: asked about the main complaint."]
 
     detail = student.get(f"/api/attempts/{attempt_id}").json()
+    assert detail["correct_diagnosis"] == case["correct_diagnosis"]
     assert detail["evaluation"] == review and detail["status"] == "completed"
     assert (detail["diagnosis"], detail["treatment_plan"]) == ("DIAGNOSIS-MARK", "PLAN-MARK")
     assert detail["duration_seconds"] < 30
@@ -190,6 +192,9 @@ def test_finish_saves_and_reviews(app, student, staff):
         {"role": "patient", "text": "ANSWER-MARK"}]
     assert staff.get(f"/api/admin/attempts/{attempt_id}").json() == {
         **detail, "student_id": STUDENT_A, "started_at": app.db.tables["attempts"][0]["started_at"], "revisions": [], "exam": None,
+        "shown": {"exam": {"materials": None, "results": [{
+            "key": "vitals", "label": VITALS, "available": True, "title": VITALS, "images": [],
+            "rows": case["exam"]["vitals"]["rows"]}]}},
         "grading": {"state": "done", "tries": 1, "last_error": None, "due_at": app.db.tables["grading_jobs"][0]["due_at"]}}
     [saved] = app.db.tables["attempts"]
     assert saved["organization_id"] == ORG_A
@@ -300,6 +305,43 @@ def test_an_old_page_cannot_start_or_finish_without_the_clock(app, student):
     assert app.db.tables["attempts"][0]["status"] == "in_progress"
 
 
+def test_instructors_see_what_the_student_was_shown(app, student, staff):
+    case = json.loads((ROOT / f"cases/{CASE_IDS[0]}.json").read_text(encoding="utf-8"))["en"]
+    attempt_id = start(app, student)
+    path = f"/api/admin/attempts/{attempt_id}"
+    given = order(student, attempt_id, "labs", ["adrenal_ct", "electrolytes", "troponin"]).json()["results"]
+    assert staff.get(path).json()["shown"] == {}  # not finished yet
+    # The finished work, with a description of the image.
+    answers = {**ANSWERS["labs"], f"image_{given[0]['images'][0]['id']}": "IMAGE-MARK"}
+    advance(student, attempt_id, "labs", answers)
+    submit(student, attempt_id)
+
+    # A newer version of the case changes nothing: the attempt keeps its own.
+    version = next(v for v in app.db.tables["case_versions"] if v["id"] == app.db.tables["attempts"][0]["case_version_id"])
+    newer = json.loads(json.dumps(version)) | {"id": "66666666-6666-4666-8666-666666666666", "number": 2}
+    newer["content"]["en"]["labs"] = {}
+    version["status"] = "archived"
+    app.db.tables["case_versions"].append(newer)
+
+    ct, electrolytes, troponin = staff.get(path).json()["shown"]["labs"]["results"]
+    [image] = ct["images"]
+    assert staff.get(image["src"]).content == (ROOT / f"images/cases/{CASE_IDS[0]}/ct-adrenal.png").read_bytes()
+    assert (ct["rows"], ct["report"]) == ([], case["labs"]["adrenal_ct"]["rows"])
+    assert [electrolytes, troponin] == given[1:]
+    assert electrolytes["rows"] == case["labs"]["electrolytes"]["rows"] and not troponin["available"]
+    # The student still gets neither the report nor the staff addresses.
+    own = student.get(f"/api/attempts/{attempt_id}").json()
+    assert "shown" not in own and "report" not in json.dumps(given)
+    assert student.get(image["src"]).status_code == 401
+
+
+def test_an_annulled_attempt_does_not_give_away_the_diagnosis(app, student, staff):
+    attempt_id = start(app, student)
+    assert finish(student, attempt_id).json()["correct_diagnosis"]
+    assert staff.post(f"/api/admin/attempts/{attempt_id}/annul", json={"reason": "Fire alarm"}).status_code == 200
+    assert student.get(f"/api/attempts/{attempt_id}").json()["correct_diagnosis"] is None
+
+
 # ── History ──────────────────────────────────────────
 def test_history(app, student):
     first, second, unfinished = (start(app, student, slug) for slug in (CASE_IDS[0], CASE_IDS[1], CASE_IDS[2]))
@@ -324,7 +366,8 @@ def test_attempts_made_before_phase_1_stay_readable(app, student, staff):
     app.db.tables["attempts"].append(old)
     assert student.get(f"/api/attempts/{old['id']}").json()["blocks"] == old["blocks"]
     assert student.post(f"/api/attempts/{old['id']}/review", json={}).json()["evaluation"] == old["evaluation"]
-    assert staff.get(f"/api/admin/attempts/{old['id']}").json()["case_title"] == "Old case"
+    seen = staff.get(f"/api/admin/attempts/{old['id']}").json()
+    assert (seen["case_title"], seen["shown"]) == ("Old case", {})
     assert student.get(f"/api/attempts/{old['id']}/assets/{old['id']}").status_code == 404
 
 

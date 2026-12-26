@@ -48,13 +48,14 @@ Errors are `{"detail": "text for the user"}`: 400 invalid, 401 not signed in, 40
 | `POST /api/attempts/{id}/orders` | `{page, stage, keys}` or `{page, stage, text, as_written?}`: results of examinations or investigations, and the tasks of the stage |
 | `GET /api/attempts/{id}/assets/{id}` | An image, once its investigation has been ordered |
 | `POST /api/attempts/{id}/finish` | Only for attempts started before phase 2 |
-| `POST /api/attempts/{id}/review` | Waits up to 15 seconds for the result: `{evaluation, grade}`, or 409 with the code `pending` (ask again), `failed` or `withheld`. `{retry: true}` puts a failed one into the queue again |
+| `POST /api/attempts/{id}/review` | Waits up to 15 seconds for the result: `{evaluation, grade, correct_diagnosis}`, or 409 with the code `pending` (ask again), `failed` or `withheld`. `{retry: true}` puts a failed one into the queue again |
 | `GET /api/attempts`, `GET /api/attempts/{id}` | Own results |
 | `GET /api/exams`, `GET /api/exams/{id}` | Own exams: state, window, what comes next (`{run, number}`) |
 | `POST /api/exams/{id}/start` | `{run, number, minutes, page}`: starts the next case, or goes on with the running one; returns the state of the attempt |
 | `POST /api/feedback` | |
 | `POST /api/admin/login`, `/logout`, `GET /api/admin/me` | |
-| `GET /api/admin/students`, `/students/{id}/attempts`, `/attempts/{id}`, `/attempts/{id}/assets/{id}` | |
+| `GET /api/admin/students`, `/students/{id}/attempts` | |
+| `GET /api/admin/attempts/{id}`, `/attempts/{id}/assets/{id}` | The work with `shown`: `{stage: {materials, results}}`, what the student was shown; an image of it |
 | `GET /api/admin/cases`, `POST /api/admin/cases` | Cases with their versions; `{title}`: a new empty draft |
 | `POST /api/admin/cases/import`, `GET /api/admin/case-template` | A .docx file as the body: a draft; the Word template |
 | `GET /api/admin/case-editor` | Catalogue, stages, levels |
@@ -124,6 +125,8 @@ the current state), `elsewhere`, `missing` (422, with the list), `no_pause`, `re
 - **Images**: each opened image adds a required task `image_<asset ID>` to its stage. Images that were not opened add
   nothing. The reviewer model cannot see images: it gets the written report of the case instead.
   The student gets an image without its report, which would give away the description.
+- **Checking the work**: instructors see the same results and images, taken from the case version of the attempt, with the
+  student's description next to each image. They also get the report of the images (`report`), marked as not shown to the student.
 
 ## Difficulty
 
@@ -187,6 +190,8 @@ submitted ─(database trigger)─▶ job: pending ─▶ running ─▶ done, a
   server takes up to `GRADERS` (8) jobs at once, whether or not the student is waiting. If it stops, it gives them back; if it dies,
   they are taken again after 5.5 minutes. The last two tries use the other AI provider, if it has a key; `evaluation.model` says
   which one answered. When all fail, the work stays and there is no score; the student or an instructor can ask again.
+- **The correct diagnosis** is part of every result, with or without a rubric. It follows the same rules as the result: not in an
+  unpublished exam, not while an exam closes the case, not for an annulled attempt.
 - **Without the AI** (`api/scoring.py`): an unanswered question, a missing order and an undescribed image get 0 points, and a
   criterion that only asks for orders is counted. An image that was not opened costs points once: if another criterion of the stage
   requires the investigation that shows it, the image's own criterion does not apply; otherwise it gets 0.
